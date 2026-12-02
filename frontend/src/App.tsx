@@ -2,6 +2,7 @@ import { LanguageProvider } from './context/LanguageContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartWishlistProvider } from './context/CartWishlistContext';
 import { ChatbotProvider } from './context/ChatbotContext';
+import { ChatProvider } from './context/ChatContext';
 import { ToastProvider } from './context/ToastContext';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
@@ -570,8 +571,10 @@ function App() {
         <AuthProvider>
           <CartWishlistProvider>
             <ChatbotProvider>
-              <MainRouter />
-              <ChatbotWidget />
+              <ChatProvider>
+                <MainRouter />
+                <ChatbotWidget />
+              </ChatProvider>
             </ChatbotProvider>
           </CartWishlistProvider>
         </AuthProvider>
