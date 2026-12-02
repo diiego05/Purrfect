@@ -53,6 +53,7 @@ import { InstructorRefundLogsPage } from './components/Instructor/InstructorRefu
 
 import { BannerCarousel } from './components/Banner/BannerCarousel';
 import { ChatbotWidget } from './components/Chatbot/ChatbotWidget';
+import { ChatWorkspace } from './components/Chat/ChatWorkspace';
 import './App.css';
 
 function MainRouter() {
@@ -76,6 +77,22 @@ function MainRouter() {
           <VNPayReturnPage />
         </main>
         <Footer />
+      </div>
+    );
+  }
+
+  // Tin nhắn & Hỗ trợ trực tiếp (Student / Chung)
+  if (
+    normalizedPath === '/messages' ||
+    normalizedPath === '/tin-nhan' ||
+    normalizedPath === '/chat'
+  ) {
+    return (
+      <div className="app-layout">
+        <Header />
+        <main className="main-content">
+          <ChatWorkspace mode="PAGE" />
+        </main>
       </div>
     );
   }
@@ -479,6 +496,18 @@ function MainRouter() {
     );
   }
 
+  // Tin nhắn Giảng viên
+  if (
+    normalizedPath === '/instructor/messages' ||
+    normalizedPath === '/instructor/tin-nhan'
+  ) {
+    return (
+      <InstructorLayout activeTab="messages" pageTitle="Tin nhắn trực tiếp">
+        <ChatWorkspace mode="EMBEDDED" />
+      </InstructorLayout>
+    );
+  }
+
   // Quản lý Hoàn tiền & Rút tiền
   if (
     normalizedPath === '/admin/refunds' ||
@@ -529,6 +558,18 @@ function MainRouter() {
     normalizedPath === '/become-instructor'
   ) {
     return <InstructorApplyPage />;
+  }
+
+  // Tin nhắn Hỗ trợ Admin
+  if (
+    normalizedPath === '/admin/messages' ||
+    normalizedPath === '/admin/tin-nhan'
+  ) {
+    return (
+      <AdminLayout activeTab="messages" pageTitle="Tin nhắn hỗ trợ">
+        <ChatWorkspace mode="EMBEDDED" />
+      </AdminLayout>
+    );
   }
 
   // 4. Chi tiết khóa học (Course Detail)
