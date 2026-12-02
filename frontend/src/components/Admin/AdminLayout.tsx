@@ -1,7 +1,9 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useChat } from '../../context/ChatContext';
 import {
   IconlyCategory,
+  IconlyChat,
   IconlyDiscount,
   IconlySetting,
   IconlyUserGroup,
@@ -25,7 +27,8 @@ interface AdminLayoutProps {
     | 'refunds'
     | 'moderation'
     | 'instructor-applications'
-    | 'statistics';
+    | 'statistics'
+    | 'messages';
   pageTitle?: string;
 }
 
@@ -35,6 +38,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   pageTitle = 'Quản lý danh mục',
 }) => {
   const { user, isAuthenticated, isLoading, logout, navigate } = useAuth();
+  const { totalUnreadCount } = useChat();
 
   if (isLoading) {
     return (
@@ -226,6 +230,31 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
               <IconlyDiscount size={18} color="currentColor" />
             </div>
             <span>Hoàn tiền & Rút tiền</span>
+          </button>
+
+          <button
+            type="button"
+            className={`admin-nav-item ${activeTab === 'messages' ? 'active' : ''}`}
+            onClick={() => navigate('/admin/messages')}
+          >
+            <div className="admin-nav-icon">
+              <IconlyChat size={18} color="currentColor" />
+            </div>
+            <span style={{ flex: 1, textAlign: 'left' }}>Tin nhắn hỗ trợ</span>
+            {totalUnreadCount > 0 && (
+              <span
+                style={{
+                  background: '#dc2626',
+                  color: '#fff',
+                  borderRadius: '999px',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  padding: '1px 7px',
+                }}
+              >
+                {totalUnreadCount > 99 ? '99+' : totalUnreadCount}
+              </span>
+            )}
           </button>
         </nav>
 
