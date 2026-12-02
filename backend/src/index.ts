@@ -36,6 +36,7 @@ import refundRoutes from './routes/refundRoutes';
 import withdrawalRoutes from './routes/withdrawalRoutes';
 
 import moderationRoutes from './routes/moderationRoutes';
+import chatRoutes from './routes/chatRoutes';
 import instructorApplicationRoutes from './routes/instructorApplicationRoutes';
 import adminStatisticsRoutes from './routes/adminStatisticsRoutes';
 
@@ -137,6 +138,8 @@ app.use('/api/refunds', refundRoutes);
 app.use('/api/v1/refunds', refundRoutes);
 app.use('/api/withdrawals', withdrawalRoutes);
 app.use('/api/v1/withdrawals', withdrawalRoutes);
+app.use('/api/v1/chat', chatRoutes);
+app.use('/api/chat', chatRoutes);
 app.use('/api/v1', moderationRoutes);
 app.use('/api', moderationRoutes);
 app.use('/api/v1/admin/moderation', moderationRoutes);
