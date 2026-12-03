@@ -690,10 +690,11 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   };
 
   const openContactModal = async () => {
+    setContactSearch('');
     setShowContactModal(true);
     setLoadingContacts(true);
     try {
-      const list = await chatApi.getContacts(contactSearch);
+      const list = await chatApi.getContacts('');
       setContacts(list);
     } catch (err) {
       showToast(
@@ -724,6 +725,8 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         courseId: contact.courseId,
       });
       setShowContactModal(false);
+      setFilterTab('ALL');
+      setSearchQuery('');
       setSelectedConvId(conv._id);
       setMobileShowThread(true);
       await loadConversations();

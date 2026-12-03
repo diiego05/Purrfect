@@ -20,7 +20,8 @@ export const authenticateToken = async (
     const cookieToken =
       (req as any).cookies?.accessToken ||
       (req as any).cookies?.purr_access_token;
-    const token = cookieToken || headerToken;
+    // Ưu tiên Bearer token của tab hiện tại (tránh bị ghi đè phiên bởi cookie dùng chung khi mở nhiều tab khác tài khoản)
+    const token = headerToken || cookieToken;
 
     if (!token) {
       res.status(401).json({
