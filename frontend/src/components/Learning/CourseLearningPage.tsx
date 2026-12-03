@@ -6,7 +6,9 @@ import {
 } from '../../services/courseApi';
 import { paymentApi } from '../../services/paymentApi';
 import { useAuth } from '../../context/AuthContext';
+import { useChat } from '../../context/ChatContext';
 import {
+  IconlyChat,
   IconlyPlay,
   IconlyDocument,
   IconlyLock,
@@ -36,6 +38,7 @@ interface ActiveLectureState {
 
 export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
   const { navigate, isAuthenticated, user, currentPath } = useAuth();
+  const { openDirectChat } = useChat();
 
   const [course, setCourse] = useState<Course | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -477,6 +480,36 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
             <span>
               {isCurrentCompleted ? 'Đã hoàn thành' : 'Đánh dấu hoàn thành'}
             </span>
+          </button>
+
+          <button
+            type="button"
+            className="btn-learning-sidebar-toggle"
+            onClick={() => {
+              const instId =
+                typeof course.instructorId === 'object' &&
+                course.instructorId?._id
+                  ? String(course.instructorId._id)
+                  : typeof course.instructorId === 'string'
+                    ? course.instructorId
+                    : '';
+              if (instId && user?.id !== instId) {
+                void openDirectChat({
+                  targetUserId: instId,
+                  targetType: 'DIRECT',
+                  courseId: course._id,
+                });
+              } else {
+                void openDirectChat({
+                  targetType: 'SUPPORT',
+                  courseId: course._id,
+                });
+              }
+            }}
+            title="Nhắn hỏi giảng viên hoặc hỗ trợ khóa học"
+          >
+            <IconlyChat size={16} color="currentColor" />
+            <span className="sidebar-toggle-text">Hỏi giảng viên</span>
           </button>
 
           <button
