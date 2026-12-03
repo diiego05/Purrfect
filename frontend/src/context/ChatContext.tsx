@@ -43,6 +43,7 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const activeConvRef = useRef<string | null>(null);
   const userIdRef = useRef<string | null>(null);
+  const userRoleRef = useRef<string | null>(null);
 
   useEffect(() => {
     activeConvRef.current = activeConversationId;
@@ -50,7 +51,8 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({
 
   useEffect(() => {
     userIdRef.current = user?.id || null;
-  }, [user?.id]);
+    userRoleRef.current = user?.role || null;
+  }, [user?.id, user?.role]);
 
   const refreshUnreadCount = useCallback(async () => {
     if (!isAuthenticated) {
@@ -135,7 +137,13 @@ export const ChatProvider: React.FC<{ children: React.ReactNode }> = ({
         const msg = payload?.message;
         if (!msg) return;
         const isOwn = msg.senderId === userIdRef.current;
-        if (!isOwn && activeConvRef.current !== payload.conversationId) {
+        const isCoAdminSupportReply =
+          userRoleRef.current === 'ADMIN' && msg.senderRole === 'ADMIN';
+        if (
+          !isOwn &&
+          !isCoAdminSupportReply &&
+          activeConvRef.current !== payload.conversationId
+        ) {
           const preview =
             msg.content ||
             (msg.attachments?.[0]?.fileType === 'IMAGE'
