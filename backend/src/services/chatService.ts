@@ -1038,15 +1038,21 @@ export const listChatContacts = async (params: {
         .select('courseId')
         .lean(),
     ]);
-    const courseIds = Array.from(
+    const candidateCourseIds = Array.from(
       new Set([
         ...paidOrders.map((o) => o.courseId?.toString()).filter(Boolean),
         ...enrolls.map((e) => e.courseId?.toString()).filter(Boolean),
       ] as string[]),
     );
-    if (courseIds.length > 0) {
+    const validCourseIds: string[] = [];
+    for (const cid of candidateCourseIds) {
+      if (await hasValidCourseEnrollment(user._id.toString(), cid)) {
+        validCourseIds.push(cid);
+      }
+    }
+    if (validCourseIds.length > 0) {
       const courses = await Course.find({
-        _id: { $in: courseIds },
+        _id: { $in: validCourseIds },
         isDeleted: false,
         instructorId: { $ne: null },
       })
@@ -1111,8 +1117,9 @@ export const listChatContacts = async (params: {
         if (!stu || stu.role !== 'STUDENT' || !rec.courseId) continue;
         const stuId = String(stu._id);
         if (seenStudents.has(stuId)) continue;
-        seenStudents.add(stuId);
         const cid = rec.courseId.toString();
+        if (!(await hasValidCourseEnrollment(stuId, cid))) continue;
+        seenStudents.add(stuId);
         contacts.push({
           contactType: 'DIRECT',
           userId: stuId,
