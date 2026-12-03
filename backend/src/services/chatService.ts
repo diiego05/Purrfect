@@ -99,6 +99,114 @@ export interface ChatContactDTO {
 }
 
 const OBJECT_ID_REGEX = /^[a-f\d]{24}$/i;
+const SAFE_LOCAL_FILE_URL_REGEX = /^\/api\/v1\/chat\/files\/[a-zA-Z0-9._%-]+$/;
+const SAFE_CLOUDINARY_PUBLIC_ID_REGEX = /^purrfect\/chat\/[a-zA-Z0-9/_-]+$/;
+
+export const ALLOWED_CHAT_IMAGE_MIMES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
+
+export const ALLOWED_CHAT_FILE_MIMES = new Set([
+  'application/pdf',
+  'text/plain',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/zip',
+  'application/x-zip-compressed',
+]);
+
+export const ALLOWED_CHAT_MIMES = new Set([
+  ...ALLOWED_CHAT_IMAGE_MIMES,
+  ...ALLOWED_CHAT_FILE_MIMES,
+]);
+
+export const isTrustedCloudinaryUrl = (rawUrl: string): boolean => {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:' || parsed.hostname !== 'res.cloudinary.com') {
+      return false;
+    }
+    const configuredCloud = (
+      process.env.CLOUDINARY_NAME ||
+      process.env.CLOUDINARY_CLOUD_NAME ||
+      ''
+    ).trim();
+    if (configuredCloud && !parsed.pathname.startsWith(`/${configuredCloud}/`)) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const sanitizeAndValidateAttachments = (
+  rawAttachments: unknown,
+): IAttachment[] => {
+  if (!Array.isArray(rawAttachments) || rawAttachments.length === 0) return [];
+  if (rawAttachments.length > 3) {
+    throw new ChatHttpError(400, 'Mỗi tin nhắn chỉ được đính kèm tối đa 3 tệp');
+  }
+
+  return rawAttachments.map((item) => {
+    const att = item as Partial<IAttachment>;
+    const url = typeof att?.url === 'string' ? att.url.trim() : '';
+    const mimeType =
+      typeof att?.mimeType === 'string' ? att.mimeType.trim().toLowerCase() : '';
+    const fileName =
+      typeof att?.fileName === 'string' && att.fileName.trim()
+        ? att.fileName.trim().slice(0, 200)
+        : 'attachment';
+    const size = Number(att?.size);
+
+    const isLocalUrl = SAFE_LOCAL_FILE_URL_REGEX.test(url) && !url.includes('..');
+    const isCloudUrl = isTrustedCloudinaryUrl(url);
+    if (!isLocalUrl && !isCloudUrl) {
+      throw new ChatHttpError(400, 'Đường dẫn tệp đính kèm không hợp lệ');
+    }
+
+    if (!ALLOWED_CHAT_MIMES.has(mimeType)) {
+      throw new ChatHttpError(400, 'Định dạng tệp đính kèm không được hỗ trợ');
+    }
+
+    if (!Number.isFinite(size) || size < 0 || size > 10 * 1024 * 1024) {
+      throw new ChatHttpError(400, 'Kích thước tệp đính kèm không hợp lệ');
+    }
+
+    const expectedFileType = ALLOWED_CHAT_IMAGE_MIMES.has(mimeType)
+      ? ('IMAGE' as const)
+      : ('FILE' as const);
+
+    let cloudinaryPublicId: string | undefined;
+    let resourceType: string | undefined;
+    if (isCloudUrl && typeof att?.cloudinaryPublicId === 'string') {
+      const pid = att.cloudinaryPublicId.trim();
+      if (!SAFE_CLOUDINARY_PUBLIC_ID_REGEX.test(pid)) {
+        throw new ChatHttpError(400, 'Mã định danh Cloudinary không hợp lệ');
+      }
+      cloudinaryPublicId = pid;
+      resourceType =
+        att.resourceType === 'image' || att.resourceType === 'raw'
+          ? att.resourceType
+          : expectedFileType === 'IMAGE'
+            ? 'image'
+            : 'raw';
+    }
+
+    return {
+      url,
+      fileName,
+      fileType: expectedFileType,
+      mimeType,
+      size,
+      cloudinaryPublicId,
+      resourceType,
+    };
+  });
+};
 
 export const isValidObjectIdString = (val: unknown): val is string =>
   typeof val === 'string' && OBJECT_ID_REGEX.test(val.trim());
@@ -748,9 +856,7 @@ export const sendDirectMessage = async (params: {
   assertConversationAccess(conv, sender);
 
   const cleanContent = typeof content === 'string' ? content.trim() : '';
-  const cleanAttachments = Array.isArray(attachments)
-    ? attachments.slice(0, 3)
-    : [];
+  const cleanAttachments = sanitizeAndValidateAttachments(attachments);
 
   if (!cleanContent && cleanAttachments.length === 0) {
     throw new ChatHttpError(
@@ -765,7 +871,6 @@ export const sendDirectMessage = async (params: {
   let msgCourseObjId: mongoose.Types.ObjectId | null = null;
   if (courseId && isValidObjectIdString(courseId)) {
     msgCourseObjId = await validateCourseContext(courseId);
-    conv.courseId = msgCourseObjId;
   }
 
   const created = await DirectMessage.create({
@@ -790,44 +895,59 @@ export const sendDirectMessage = async (params: {
       ? '[Hình ảnh]'
       : `[Tệp: ${cleanAttachments[0]?.fileName || 'đính kèm'}]`);
 
-  conv.lastMessageText = previewText.slice(0, 160);
-  conv.lastMessageAt = created.createdAt;
-  conv.lastSenderId = sender._id;
-  conv.lastSenderRole = sender.role;
-
   const recipientIds: string[] = [];
   let isSupportFromRequester = false;
 
+  const setFields: Record<string, unknown> = {
+    lastMessageText: previewText.slice(0, 160),
+    lastMessageAt: created.createdAt,
+    lastSenderId: sender._id,
+    lastSenderRole: sender.role,
+  };
+  const incFields: Record<string, number> = {};
+
+  if (msgCourseObjId) {
+    setFields.courseId = msgCourseObjId;
+  }
+
   if (conv.conversationType === 'SUPPORT') {
     if (sender.role === 'ADMIN') {
-      conv.assignedAdminId = sender._id;
-      conv.unreadByRequester = (conv.unreadByRequester || 0) + 1;
-      conv.unreadByAdmin = 0;
+      setFields.assignedAdminId = sender._id;
+      setFields.unreadByAdmin = 0;
+      incFields.unreadByRequester = 1;
       if (conv.supportRequesterId) {
         recipientIds.push(conv.supportRequesterId.toString());
       }
     } else {
       isSupportFromRequester = true;
-      conv.unreadByAdmin = (conv.unreadByAdmin || 0) + 1;
-      conv.unreadByRequester = 0;
+      setFields.unreadByRequester = 0;
+      incFields.unreadByAdmin = 1;
     }
   } else {
     for (const p of conv.participants) {
       const pid = p.toString();
       if (pid === sender._id.toString()) {
-        conv.unreadCounts.set(pid, 0);
+        setFields[`unreadCounts.${pid}`] = 0;
       } else {
-        conv.unreadCounts.set(pid, (conv.unreadCounts.get(pid) || 0) + 1);
+        incFields[`unreadCounts.${pid}`] = 1;
         recipientIds.push(pid);
       }
     }
   }
 
-  await conv.save();
+  const updateQuery: Record<string, unknown> = { $set: setFields };
+  if (Object.keys(incFields).length > 0) {
+    updateQuery.$inc = incFields;
+  }
+
+  const updatedConv =
+    (await Conversation.findByIdAndUpdate(conv._id, updateQuery, {
+      new: true,
+    })) || conv;
 
   return {
     message: formatMessageDTO(created),
-    conversation: conv,
+    conversation: updatedConv,
     recipientIds,
     isSupportFromRequester,
   };
@@ -857,27 +977,34 @@ export const markConversationAsRead = async (params: {
     conversationId: conv._id,
     isRead: false,
   };
+  const convReset: Record<string, number> = {};
 
   if (conv.conversationType === 'SUPPORT') {
     if (user.role === 'ADMIN') {
       msgFilter.senderRole = { $ne: 'ADMIN' };
-      conv.unreadByAdmin = 0;
+      convReset.unreadByAdmin = 0;
     } else {
       msgFilter.senderRole = 'ADMIN';
-      conv.unreadByRequester = 0;
+      convReset.unreadByRequester = 0;
     }
   } else {
     msgFilter.senderId = { $ne: user._id };
-    conv.unreadCounts.set(user._id.toString(), 0);
+    convReset[`unreadCounts.${user._id.toString()}`] = 0;
   }
 
-  const updateRes = await DirectMessage.updateMany(msgFilter, {
-    $set: { isRead: true, readAt },
-  });
-  await conv.save();
+  const [updateRes, updatedConv] = await Promise.all([
+    DirectMessage.updateMany(msgFilter, {
+      $set: { isRead: true, readAt },
+    }),
+    Conversation.findByIdAndUpdate(
+      conv._id,
+      { $set: convReset },
+      { new: true },
+    ),
+  ]);
 
   return {
-    conversation: conv,
+    conversation: updatedConv || conv,
     readAt,
     updatedCount: updateRes.modifiedCount || 0,
   };

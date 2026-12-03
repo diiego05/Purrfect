@@ -105,15 +105,31 @@ const getAvatarFallback = (name: string, email?: string) =>
     email || name || 'purrfect',
   )}`;
 
+const isDirectCloudinaryImageUrl = (
+  url: string,
+  fileType: string,
+): boolean => {
+  if (fileType !== 'IMAGE') return false;
+  try {
+    const parsed = new URL(url);
+    return (
+      parsed.protocol === 'https:' && parsed.hostname === 'res.cloudinary.com'
+    );
+  } catch {
+    return false;
+  }
+};
+
 const ProtectedImageAttachment: React.FC<{
   messageId: string;
   index: number;
   attachment: ChatAttachment;
   onPreview: (url: string, name: string) => void;
 }> = ({ messageId, index, attachment, onPreview }) => {
-  const isDirectPublicCloudinary =
-    attachment.url.includes('res.cloudinary.com') &&
-    attachment.fileType === 'IMAGE';
+  const isDirectPublicCloudinary = isDirectCloudinaryImageUrl(
+    attachment.url,
+    attachment.fileType,
+  );
   const [src, setSrc] = useState<string>(
     isDirectPublicCloudinary ? attachment.url : '',
   );
@@ -319,28 +335,28 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         if (active) setLoadingMessages(false);
       });
 
-    if (socket && isConnected) {
-      socket.emit('chat:conversation:join', { conversationId: selectedConvId });
-    }
-
     return () => {
       active = false;
       setActiveConversationId(null);
-      if (socket && selectedConvId) {
-        socket.emit('chat:conversation:leave', {
-          conversationId: selectedConvId,
-        });
-      }
     };
   }, [
     selectedConvId,
     isAuthenticated,
-    socket,
-    isConnected,
     setActiveConversationId,
     refreshUnreadCount,
     showToast,
   ]);
+
+  // Tách join/leave room Socket riêng để reconnect không xóa/tải lại lịch sử tin nhắn
+  useEffect(() => {
+    if (!selectedConvId || !socket || !isConnected) return;
+    socket.emit('chat:conversation:join', { conversationId: selectedConvId });
+    return () => {
+      socket.emit('chat:conversation:leave', {
+        conversationId: selectedConvId,
+      });
+    };
+  }, [selectedConvId, socket, isConnected]);
 
   // Real-time Socket listeners
   useEffect(() => {
@@ -384,6 +400,8 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             : `[Tệp: ${msg.attachments?.[0]?.fileName || 'đính kèm'}]`);
         const isViewing = payload.conversationId === selectedConvId;
         const isOwn = msg.senderId === user?.id;
+        const isCoAdminReply =
+          user?.role === 'ADMIN' && msg.senderRole === 'ADMIN';
         const updated: ChatConversationItem = {
           ...target,
           lastMessageText: preview,
@@ -391,7 +409,9 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
           lastSenderId: msg.senderId,
           lastSenderRole: msg.senderRole,
           unreadCount:
-            isViewing || isOwn ? 0 : (target.unreadCount || 0) + 1,
+            isViewing || isOwn || isCoAdminReply
+              ? 0
+              : (target.unreadCount || 0) + 1,
         };
         return [updated, ...prev.filter((c) => c._id !== payload.conversationId)];
       });
@@ -400,6 +420,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
     const handleMessagesRead = (payload: {
       conversationId: string;
       readerId: string;
+      readerRole?: string;
       readAt: string;
     }) => {
       if (
@@ -408,11 +429,48 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       ) {
         return;
       }
+      // Không đánh dấu "Đã xem" tin nhắn của Admin khi chỉ có Admin khác mở hộp thư chung
+      if (
+        activeConversation?.conversationType === 'SUPPORT' &&
+        user?.role === 'ADMIN' &&
+        payload.readerRole === 'ADMIN'
+      ) {
+        return;
+      }
       setMessages((prev) =>
-        prev.map((m) =>
-          m.senderId === user?.id && !m.isRead
+        prev.map((m) => {
+          const isTargetMsg =
+            activeConversation?.conversationType === 'SUPPORT' &&
+            user?.role === 'ADMIN' &&
+            payload.readerRole !== 'ADMIN'
+              ? m.senderRole === 'ADMIN'
+              : m.senderId === user?.id;
+          return isTargetMsg && !m.isRead
             ? { ...m, isRead: true, readAt: payload.readAt }
-            : m,
+            : m;
+        }),
+      );
+    };
+
+    const handleUnreadSync = (payload: {
+      conversationId?: string;
+      unreadCount?: number;
+    }) => {
+      if (
+        !payload?.conversationId ||
+        typeof payload.unreadCount !== 'number'
+      ) {
+        return;
+      }
+      setConversations((prev) =>
+        prev.map((c) =>
+          c._id === payload.conversationId
+            ? {
+                ...c,
+                unreadCount:
+                  c._id === selectedConvId ? 0 : payload.unreadCount!,
+              }
+            : c,
         ),
       );
     };
@@ -445,16 +503,22 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
     socket.on('chat:message:new', handleNewMessage);
     socket.on('chat:messages:read', handleMessagesRead);
     socket.on('chat:typing', handleTyping);
+    socket.on('chat:unread:update', handleUnreadSync);
+    socket.on('chat:admin-unread:refresh', handleUnreadSync);
 
     return () => {
       socket.off('chat:message:new', handleNewMessage);
       socket.off('chat:messages:read', handleMessagesRead);
       socket.off('chat:typing', handleTyping);
+      socket.off('chat:unread:update', handleUnreadSync);
+      socket.off('chat:admin-unread:refresh', handleUnreadSync);
     };
   }, [
     socket,
     selectedConvId,
+    activeConversation?.conversationType,
     user?.id,
+    user?.role,
     loadConversations,
     refreshUnreadCount,
   ]);
@@ -540,18 +604,29 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       let sentMsg: ChatMessageItem | undefined;
       if (socket && isConnected) {
         sentMsg = await new Promise<ChatMessageItem>((resolve, reject) => {
-          socket.emit(
+          socket.timeout(10000).emit(
             'chat:message:send',
             {
               conversationId: selectedConvId,
               content: text,
               attachments: attachmentsToSend,
             },
-            (ack: {
-              success: boolean;
-              data?: ChatMessageItem;
-              message?: string;
-            }) => {
+            (
+              timeoutErr: Error | null,
+              ack?: {
+                success: boolean;
+                data?: ChatMessageItem;
+                message?: string;
+              },
+            ) => {
+              if (timeoutErr) {
+                reject(
+                  new Error(
+                    'Hết thời gian phản hồi kết nối. Vui lòng thử gửi lại.',
+                  ),
+                );
+                return;
+              }
               if (ack?.success && ack.data) {
                 resolve(ack.data);
               } else {

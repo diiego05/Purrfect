@@ -76,7 +76,7 @@ export const emitNewMessageEvent = async (params: {
 
   // Dùng 1 lệnh chain .to(...).emit(...) để Socket.IO tự loại trùng nếu 1 socket ở nhiều room
   let emitter = ioInstance.to(`conv:${convId}`).to(`user:${senderId}`);
-  if (isSupportFromRequester) {
+  if (conversation.conversationType === 'SUPPORT' || isSupportFromRequester) {
     emitter = emitter.to('admins:support');
   }
   for (const rid of recipientIds) {
@@ -95,7 +95,7 @@ export const emitNewMessageEvent = async (params: {
     });
   }
 
-  if (isSupportFromRequester) {
+  if (conversation.conversationType === 'SUPPORT' || isSupportFromRequester) {
     ioInstance.to('admins:support').emit('chat:admin-unread:refresh', {
       conversationId: convId,
       unreadCount: conversation.unreadByAdmin || 0,
@@ -222,12 +222,23 @@ export const initChatSocket = (httpServer: http.Server): Server => {
             ack?.({ success: false, message: 'ID hội thoại không hợp lệ' });
             return;
           }
+          const freshUser = await User.findById(userIdStr);
+          if (!freshUser || freshUser.status === 'BLOCKED') {
+            ack?.({ success: false, message: 'Tài khoản của bạn đã bị khóa' });
+            socket.disconnect(true);
+            return;
+          }
+          if (freshUser.role !== 'ADMIN') {
+            await socket.leave('admins:support');
+          }
+          socket.data.user = freshUser;
+
           const conv = await Conversation.findById(convId);
           if (!conv) {
             ack?.({ success: false, message: 'Không tìm thấy hội thoại' });
             return;
           }
-          assertConversationAccess(conv, user);
+          assertConversationAccess(conv, freshUser);
           await socket.join(`conv:${convId}`);
           ack?.({ success: true });
         } catch (err: unknown) {
