@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useChat } from '../../context/ChatContext';
 import { toast } from '../../context/ToastContext';
 import type { EnrolledStudentItem } from '../../types/instructorCourse';
 import {
@@ -20,6 +21,7 @@ import './InstructorStudentsPage.css';
 
 export const InstructorStudentsPage: React.FC = () => {
   const { navigate } = useAuth();
+  const { openDirectChat } = useChat();
 
   // State dữ liệu
   const [loading, setLoading] = useState<boolean>(true);
@@ -666,6 +668,25 @@ export const InstructorStudentsPage: React.FC = () => {
                             >
                               Xóa
                             </button>
+
+                            {/* Nút Nhắn tin (chỉ cho tài khoản học viên thật trong DB & không bị chặn) */}
+                            {/^[a-f\d]{24}$/i.test(item.student.id) &&
+                              item.status !== 'BLOCKED' && (
+                                <button
+                                  type="button"
+                                  className="btn-table-action preview"
+                                  title={`Nhắn tin trực tiếp với ${item.student.name}`}
+                                  onClick={() =>
+                                    void openDirectChat({
+                                      targetUserId: item.student.id,
+                                      targetType: 'DIRECT',
+                                      courseId: item.course.id,
+                                    })
+                                  }
+                                >
+                                  Nhắn tin
+                                </button>
+                              )}
 
                             {/* Nút Xem trang khóa học */}
                             <button

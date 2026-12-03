@@ -1,6 +1,8 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useChat } from '../../context/ChatContext';
 import {
+  IconlyChat,
   IconlyPlay,
   IconlyGraph,
   IconlyLogout,
@@ -22,7 +24,8 @@ interface InstructorLayoutProps {
     | 'students'
     | 'reviews'
     | 'withdrawals'
-    | 'refunds';
+    | 'refunds'
+    | 'messages';
   pageTitle?: string;
   onQuickCreate?: () => void;
 }
@@ -33,6 +36,7 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
   pageTitle = 'Quản lý khóa học',
 }) => {
   const { user, isAuthenticated, isLoading, logout, navigate } = useAuth();
+  const { totalUnreadCount } = useChat();
 
   if (isLoading) {
     return (
@@ -170,6 +174,31 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
               <IconlyStar size={18} color="currentColor" />
             </div>
             <span>Đánh giá & Phản hồi</span>
+          </button>
+
+          <button
+            type="button"
+            className={`instructor-nav-item ${activeTab === 'messages' ? 'active' : ''}`}
+            onClick={() => navigate('/instructor/messages')}
+          >
+            <div className="instructor-nav-icon">
+              <IconlyChat size={18} color="currentColor" />
+            </div>
+            <span style={{ flex: 1, textAlign: 'left' }}>Tin nhắn</span>
+            {totalUnreadCount > 0 && (
+              <span
+                style={{
+                  background: '#dc2626',
+                  color: '#fff',
+                  borderRadius: '999px',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  padding: '1px 7px',
+                }}
+              >
+                {totalUnreadCount > 99 ? '99+' : totalUnreadCount}
+              </span>
+            )}
           </button>
 
           <div className="instructor-nav-section-label">

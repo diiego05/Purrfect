@@ -10,6 +10,7 @@ import {
   recordCourseInteraction,
 } from '../../services/courseApi';
 import { useAuth } from '../../context/AuthContext';
+import { useChat } from '../../context/ChatContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatVND } from '../../utils/format';
 import { paymentApi } from '../../services/paymentApi';
@@ -43,6 +44,7 @@ interface CourseDetailPageProps {
 
 export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
   const { navigate, isAuthenticated, user } = useAuth();
+  const { openDirectChat } = useChat();
   const { language, t } = useLanguage();
   const { addToCart, isInCart, toggleWishlist, isInWishlist } =
     useCartWishlist();
@@ -1254,7 +1256,14 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
                   </div>
                 </div>
                 <p className="instructor-bio-text">{instructorBio}</p>
-                <div style={{ marginTop: '18px' }}>
+                <div
+                  style={{
+                    marginTop: '18px',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '10px',
+                  }}
+                >
                   <button
                     type="button"
                     className="btn-view-instructor-courses"
@@ -1266,6 +1275,35 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
                   >
                     Xem tất cả khóa học của giảng viên {instructorName} →
                   </button>
+                  {(!user || user.id !== instructorId) && (
+                    <button
+                      type="button"
+                      className="btn-view-instructor-courses"
+                      style={{
+                        background: '#0056d2',
+                        color: '#ffffff',
+                        borderColor: '#0056d2',
+                      }}
+                      onClick={() => {
+                        if (instructorId) {
+                          void openDirectChat({
+                            targetUserId: instructorId,
+                            targetType: 'DIRECT',
+                            courseId: course._id,
+                          });
+                        } else {
+                          void openDirectChat({
+                            targetType: 'SUPPORT',
+                            courseId: course._id,
+                          });
+                        }
+                      }}
+                    >
+                      {instructorId
+                        ? 'Nhắn cho giảng viên'
+                        : 'Hỗ trợ về khóa học'}
+                    </button>
+                  )}
                 </div>
               </section>
             </div>

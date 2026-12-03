@@ -1,3 +1,4 @@
+import http from 'http';
 import path from 'path';
 import dotenv from 'dotenv';
 dotenv.config();
@@ -10,6 +11,7 @@ import express, {
 import cors from 'cors';
 import multer from 'multer';
 import { connectDB } from './config/db';
+import { initChatSocket } from './socket/chatSocket';
 import authRoutes from './routes/authRoutes';
 import courseRoutes from './routes/courseRoutes';
 import categoryRoutes from './routes/categoryRoutes';
@@ -34,6 +36,7 @@ import refundRoutes from './routes/refundRoutes';
 import withdrawalRoutes from './routes/withdrawalRoutes';
 
 import moderationRoutes from './routes/moderationRoutes';
+import chatRoutes from './routes/chatRoutes';
 import instructorApplicationRoutes from './routes/instructorApplicationRoutes';
 import adminStatisticsRoutes from './routes/adminStatisticsRoutes';
 
@@ -135,6 +138,8 @@ app.use('/api/refunds', refundRoutes);
 app.use('/api/v1/refunds', refundRoutes);
 app.use('/api/withdrawals', withdrawalRoutes);
 app.use('/api/v1/withdrawals', withdrawalRoutes);
+app.use('/api/v1/chat', chatRoutes);
+app.use('/api/chat', chatRoutes);
 app.use('/api/v1', moderationRoutes);
 app.use('/api', moderationRoutes);
 app.use('/api/v1/admin/moderation', moderationRoutes);
@@ -241,7 +246,10 @@ const startServer = async () => {
   // Kết nối đến MongoDB trước khi mở cổng nhận request
   await connectDB();
 
-  app.listen(Number(PORT), '0.0.0.0', async () => {
+  const httpServer = http.createServer(app);
+  initChatSocket(httpServer);
+
+  httpServer.listen(Number(PORT), '0.0.0.0', async () => {
     console.log(`Server running on http://localhost:${PORT}`);
     console.log(`Auth routes available at http://localhost:${PORT}/api/auth`);
     console.log(
