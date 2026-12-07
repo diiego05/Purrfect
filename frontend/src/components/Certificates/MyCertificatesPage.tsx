@@ -332,7 +332,9 @@ export const MyCertificatesPage: React.FC = () => {
       setCertificates(data);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Không thể tải danh sách chứng chỉ',
+        err instanceof Error
+          ? err.message
+          : 'Không thể tải danh sách chứng chỉ',
       );
     } finally {
       setLoading(false);
@@ -622,8 +624,7 @@ export const MyCertificatesPage: React.FC = () => {
                 alignItems: 'center',
                 textAlign: 'center',
                 fontFamily: 'Inter, Arial, sans-serif',
-                background:
-                  'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
               }}
             >
               <div>
@@ -809,8 +810,7 @@ export const MyCertificatesPage: React.FC = () => {
                     marginTop: '12px',
                   }}
                 >
-                  Xác thực trực tuyến tại:{' '}
-                  {buildPublicVerifyUrl(pdfTargetCert)}
+                  Xác thực trực tuyến tại: {buildPublicVerifyUrl(pdfTargetCert)}
                 </div>
               </div>
             </div>

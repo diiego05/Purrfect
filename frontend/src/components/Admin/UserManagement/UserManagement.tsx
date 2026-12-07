@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '../../../context/AuthContext';
+import { useChat } from '../../../context/ChatContext';
 import { userApi } from '../../../services/userApi';
 import type {
   ManagedUser,
@@ -9,6 +11,7 @@ import type {
 } from '../../../types/user';
 import {
   IconlyUserGroup,
+  IconlyChat,
   IconlySearch,
   IconlyPlus,
   IconlyDelete,
@@ -36,6 +39,8 @@ const DEFAULT_NEW_USER: CreateUserData = {
 };
 
 export const UserManagement: React.FC = () => {
+  const { user: currentUser } = useAuth();
+  const { openDirectChat } = useChat();
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [stats, setStats] = useState<UserStats>({
@@ -498,6 +503,22 @@ export const UserManagement: React.FC = () => {
                       {/* Actions */}
                       <td style={{ textAlign: 'right' }}>
                         <div className="user-action-buttons">
+                          {u._id !== currentUser?.id && (
+                            <button
+                              type="button"
+                              className="user-action-btn"
+                              onClick={() =>
+                                void openDirectChat({
+                                  targetUserId: u._id,
+                                  targetType:
+                                    u.role === 'ADMIN' ? 'DIRECT' : 'SUPPORT',
+                                })
+                              }
+                              title={`Nhắn tin với ${u.fullName || u.email}`}
+                            >
+                              <IconlyChat size={15} color="#0056d2" />
+                            </button>
+                          )}
                           <button
                             type="button"
                             className={`user-action-btn ${isBlocked ? 'btn-unblock' : 'btn-block'}`}
