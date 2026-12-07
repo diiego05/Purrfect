@@ -704,28 +704,6 @@ export const AuthCard: React.FC<AuthCardProps> = ({ initialStep }) => {
             >
               {t('auth_btn_google', 'Tiếp tục với Google')}
             </button>
-
-            {/* Link chuyển sang Đăng ký */}
-            <div className="auth-switch-footer">
-              {t('auth_no_account', 'Chưa có tài khoản?')}{' '}
-              <button
-                type="button"
-                className="auth-switch-btn"
-                onClick={() => {
-                  resetMessages();
-                  setPassword('');
-                  setConfirmPassword('');
-                  setStep('REGISTER_EMAIL');
-                  if (
-                    window.location.pathname.replace(/\/+$/, '') === '/login'
-                  ) {
-                    window.history.pushState({}, '', '/register');
-                  }
-                }}
-              >
-                {t('auth_register_now', 'Đăng ký ngay')}
-              </button>
-            </div>
           </form>
         )}
 
@@ -1287,7 +1265,7 @@ export const AuthCard: React.FC<AuthCardProps> = ({ initialStep }) => {
                 <p
                   style={{
                     fontSize: '13.5px',
-                    color: '#3b82f6',
+                    color: '#27272a',
                     lineHeight: '1.55',
                     margin: 0,
                   }}
@@ -1416,15 +1394,6 @@ export const AuthCard: React.FC<AuthCardProps> = ({ initialStep }) => {
             </button>
           </form>
         )}
-      </div>
-
-      {/* CỘT PHẢI: MINH HỌA NỀN TRÙNG VỚI NỀN TỔNG THỂ */}
-      <div className="auth-illustration-column">
-        <img
-          src="/assets/Learning-bro.svg"
-          alt="Purrfect Learning Illustration"
-          className="auth-illustration-img"
-        />
       </div>
     </div>
   );

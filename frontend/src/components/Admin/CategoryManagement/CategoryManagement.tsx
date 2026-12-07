@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { categoryApi } from '../../../services/categoryApi';
 import type {
   CategoryItem,
@@ -16,6 +16,7 @@ import {
   IconlyTimeCircle,
   IconlyTick,
   IconlyClose,
+  IconlyShow,
 } from '../../Onboarding/IconlyIcons';
 import './CategoryManagement.css';
 
@@ -51,6 +52,8 @@ const matchesCategory = (
 };
 
 export const CategoryManagement: React.FC = () => {
+  const toastIdRef = useRef(0);
+
   // Data states
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [treeCategories, setTreeCategories] = useState<CategoryTreeNode[]>([]);
@@ -87,7 +90,7 @@ export const CategoryManagement: React.FC = () => {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const addToast = (type: 'success' | 'error', text: string) => {
-    const id = Date.now().toString();
+    const id = String(++toastIdRef.current);
     setToasts((prev) => [...prev, { id, type, text }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -113,8 +116,8 @@ export const CategoryManagement: React.FC = () => {
     setLoading(true);
     try {
       const [flatRes, treeRes] = await Promise.all([
-        categoryApi.getCategories(),
-        categoryApi.getCategoryTree(),
+        categoryApi.getAdminCategories(),
+        categoryApi.getAdminCategoryTree(),
       ]);
 
       if (flatRes.success && flatRes.data) {
@@ -137,8 +140,8 @@ export const CategoryManagement: React.FC = () => {
     const fetchInitialData = async () => {
       try {
         const [flatRes, treeRes] = await Promise.all([
-          categoryApi.getCategories(),
-          categoryApi.getCategoryTree(),
+          categoryApi.getAdminCategories(),
+          categoryApi.getAdminCategoryTree(),
         ]);
 
         if (!ignore) {
@@ -271,6 +274,32 @@ export const CategoryManagement: React.FC = () => {
     setDeleteErrorMessage(null);
   };
 
+  const handleToggleVisibility = async (cat: CategoryItem) => {
+    const willHide = !cat.isHidden;
+    try {
+      const res = await categoryApi.updateCategory(cat._id, {
+        isHidden: willHide,
+      });
+      if (!res.success) {
+        addToast(
+          'error',
+          res.message || 'Không thể cập nhật trạng thái danh mục',
+        );
+        return;
+      }
+      addToast(
+        'success',
+        willHide
+          ? `Đã ẩn danh mục "${cat.name}" khỏi học viên`
+          : `Đã hiển thị lại danh mục "${cat.name}"`,
+      );
+      await reloadData();
+    } catch (err) {
+      console.error(err);
+      addToast('error', 'Không thể cập nhật trạng thái danh mục');
+    }
+  };
+
   // Xác nhận Xóa danh mục
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
@@ -372,13 +401,6 @@ export const CategoryManagement: React.FC = () => {
       })
       .filter((node): node is CategoryTreeNode => node !== null);
   }, [treeCategories, searchQuery, filterType]);
-
-  // Tìm tên danh mục cha để hiển thị
-  const getParentName = (parentId?: string | null): string => {
-    if (!parentId) return 'Danh mục gốc';
-    const parent = categories.find((c) => c._id === parentId);
-    return parent ? parent.name : 'Không xác định';
-  };
 
   return (
     <div className="cat-mgmt-container">
@@ -494,10 +516,9 @@ export const CategoryManagement: React.FC = () => {
           <table className="cat-table">
             <thead>
               <tr>
-                <th style={{ width: '35%' }}>Danh mục ngành học</th>
-                <th style={{ width: '22%' }}>Đường dẫn tĩnh (Slug)</th>
-                <th style={{ width: '18%' }}>Cấp bậc / Danh mục cha</th>
-                <th style={{ width: '12%', textAlign: 'center' }}>Khóa học</th>
+                <th style={{ width: '45%' }}>Danh mục ngành học</th>
+                <th style={{ width: '27%' }}>Đường dẫn tĩnh (Slug)</th>
+                <th style={{ width: '15%', textAlign: 'center' }}>Khóa học</th>
                 <th style={{ width: '13%', textAlign: 'right' }}></th>
               </tr>
             </thead>
@@ -507,7 +528,7 @@ export const CategoryManagement: React.FC = () => {
                 filteredTreeCategories.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={5}
+                      colSpan={4}
                       style={{
                         textAlign: 'center',
                         padding: '3.5rem 1rem',
@@ -549,7 +570,7 @@ export const CategoryManagement: React.FC = () => {
                           <div className="cat-name-cell">
                             <span className="cat-icon-badge">
                               {rootNode.icon || (
-                                <IconlyFolder size={18} color="#3b82f6" />
+                                <IconlyFolder size={18} color="#27272a" />
                               )}
                             </span>
                             <div>
@@ -569,9 +590,6 @@ export const CategoryManagement: React.FC = () => {
                             /{rootNode.slug}
                           </span>
                         </td>
-                        <td>
-                          <span className="cat-badge-root">Danh mục gốc</span>
-                        </td>
                         <td style={{ textAlign: 'center' }}>
                           <span
                             className={`cat-course-count-pill ${
@@ -588,6 +606,18 @@ export const CategoryManagement: React.FC = () => {
                             className="cat-table-actions"
                             style={{ justifyContent: 'flex-end' }}
                           >
+                            <button
+                              type="button"
+                              className={`btn-icon-action visibility ${rootNode.isHidden ? 'is-hidden' : ''}`}
+                              title={
+                                rootNode.isHidden
+                                  ? 'Hiện danh mục'
+                                  : 'Ẩn danh mục'
+                              }
+                              onClick={() => handleToggleVisibility(rootNode)}
+                            >
+                              <IconlyShow size={15} color="currentColor" />
+                            </button>
                             <button
                               type="button"
                               className="btn-icon-action edit"
@@ -653,11 +683,6 @@ export const CategoryManagement: React.FC = () => {
                                 /{subNode.slug}
                               </span>
                             </td>
-                            <td>
-                              <span className="cat-badge-sub">
-                                ↳ {rootNode.name}
-                              </span>
-                            </td>
                             <td style={{ textAlign: 'center' }}>
                               <span
                                 className={`cat-course-count-pill ${
@@ -674,6 +699,20 @@ export const CategoryManagement: React.FC = () => {
                                 className="cat-table-actions"
                                 style={{ justifyContent: 'flex-end' }}
                               >
+                                <button
+                                  type="button"
+                                  className={`btn-icon-action visibility ${subNode.isHidden ? 'is-hidden' : ''}`}
+                                  title={
+                                    subNode.isHidden
+                                      ? 'Hiện danh mục'
+                                      : 'Ẩn danh mục'
+                                  }
+                                  onClick={() =>
+                                    handleToggleVisibility(subNode)
+                                  }
+                                >
+                                  <IconlyShow size={15} color="currentColor" />
+                                </button>
                                 <button
                                   type="button"
                                   className="btn-icon-action edit"
@@ -703,7 +742,7 @@ export const CategoryManagement: React.FC = () => {
               ) : filteredFlatCategories.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={4}
                     style={{
                       textAlign: 'center',
                       padding: '3.5rem 1rem',
@@ -741,7 +780,7 @@ export const CategoryManagement: React.FC = () => {
                       <div className="cat-name-cell">
                         <span className="cat-icon-badge">
                           {cat.icon || (
-                            <IconlyFolder size={18} color="#3b82f6" />
+                            <IconlyFolder size={18} color="#27272a" />
                           )}
                         </span>
                         <div>
@@ -756,15 +795,6 @@ export const CategoryManagement: React.FC = () => {
                     </td>
                     <td>
                       <span className="cat-slug-pill">/{cat.slug}</span>
-                    </td>
-                    <td>
-                      {!cat.parentId ? (
-                        <span className="cat-badge-root">Danh mục gốc</span>
-                      ) : (
-                        <span className="cat-badge-sub">
-                          ↳ {getParentName(cat.parentId)}
-                        </span>
-                      )}
                     </td>
                     <td style={{ textAlign: 'center' }}>
                       <span
@@ -782,6 +812,14 @@ export const CategoryManagement: React.FC = () => {
                         className="cat-table-actions"
                         style={{ justifyContent: 'flex-end' }}
                       >
+                        <button
+                          type="button"
+                          className={`btn-icon-action visibility ${cat.isHidden ? 'is-hidden' : ''}`}
+                          title={cat.isHidden ? 'Hiện danh mục' : 'Ẩn danh mục'}
+                          onClick={() => handleToggleVisibility(cat)}
+                        >
+                          <IconlyShow size={15} color="currentColor" />
+                        </button>
                         <button
                           type="button"
                           className="btn-icon-action edit"

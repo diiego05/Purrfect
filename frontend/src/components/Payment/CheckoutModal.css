@@ -173,8 +173,8 @@
 }
 
 .checkout-coupon-input:focus {
-  border-color: #0056d2;
-  box-shadow: 0 0 0 3px rgba(0, 86, 210, 0.12);
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.12);
 }
 
 .btn-apply-coupon {
@@ -254,7 +254,7 @@
 .pricing-total-val {
   font-size: 1.35rem;
   font-weight: 800;
-  color: #0056d2;
+  color: #111111;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -267,7 +267,7 @@
 }
 
 .checkout-gateway-card {
-  border: 2px solid #0056d2;
+  border: 2px solid #111111;
   background-color: #f0f7ff;
   border-radius: 12px;
   padding: 14px 16px;
@@ -286,9 +286,9 @@
   justify-content: center;
   font-weight: 900;
   font-size: 11px;
-  color: #0056d2;
+  color: #111111;
   border: 1px solid #dbeafe;
-  box-shadow: 0 2px 4px rgba(0, 86, 210, 0.08);
+  box-shadow: 0 2px 4px rgba(17, 17, 17, 0.08);
   flex-shrink: 0;
 }
 
@@ -332,7 +332,7 @@
 }
 
 .bank-select-dropdown:focus {
-  border-color: #0056d2;
+  border-color: #111111;
 }
 
 /* Sandbox Credentials Helper Hint */
@@ -380,7 +380,7 @@
 
 .btn-modal-submit-vnpay {
   padding: 12px 24px;
-  background-color: #0056d2;
+  background-color: #111111;
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -393,11 +393,11 @@
   transition:
     background-color 0.15s ease,
     transform 0.1s ease;
-  box-shadow: 0 4px 12px rgba(0, 86, 210, 0.25);
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.25);
 }
 
 .btn-modal-submit-vnpay:hover:not(:disabled) {
-  background-color: #0041a8;
+  background-color: #27272a;
   transform: translateY(-1px);
 }
 

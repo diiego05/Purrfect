@@ -8,7 +8,6 @@ import type { Category } from '../../types/course';
 import {
   fetchInstructorCourses,
   submitCourseForApproval,
-  deleteOrDisableCourse,
   toggleCourseStatus,
   approveInstructorCourse,
   rejectInstructorCourse,
@@ -21,7 +20,6 @@ import {
   IconlyPlus,
   IconlyTick,
   IconlyEdit,
-  IconlyDelete,
   IconlySearch,
   IconlyStar,
   IconlyUserGroup,
@@ -29,9 +27,6 @@ import {
   IconlyDiscovery,
   IconlyBookmark,
   IconlyClose,
-  IconlyShow,
-  IconlyShield,
-  IconlyDanger,
 } from '../Onboarding/IconlyIcons';
 import { formatVND } from '../../utils/format';
 import './InstructorCoursesPage.css';
@@ -71,11 +66,6 @@ export const InstructorCoursesPage: React.FC = () => {
     null,
   );
   const [isCreatingNew, setIsCreatingNew] = useState<boolean>(false);
-
-  // Modal Xác nhận xóa / ngừng kinh doanh
-  const [deleteConfirmCourse, setDeleteConfirmCourse] =
-    useState<InstructorCourse | null>(null);
-  const [deleting, setDeleting] = useState<boolean>(false);
 
   // Modal xem danh sách học viên của khóa học
   const [viewingStudentsCourse, setViewingStudentsCourse] =
@@ -195,22 +185,6 @@ export const InstructorCoursesPage: React.FC = () => {
     }
   };
 
-  // Xác nhận xóa hoặc ngừng kinh doanh
-  const handleConfirmDelete = async () => {
-    if (!deleteConfirmCourse) return;
-    setDeleting(true);
-    try {
-      const res = await deleteOrDisableCourse(deleteConfirmCourse._id);
-      setToastMsg(res.message);
-      setDeleteConfirmCourse(null);
-      reloadCourses();
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Lỗi khi xóa khóa học');
-    } finally {
-      setDeleting(false);
-    }
-  };
-
   // Nếu người dùng chưa đăng nhập
   if (!isAuthenticated) {
     return (
@@ -225,7 +199,7 @@ export const InstructorCoursesPage: React.FC = () => {
               margin: '40px auto',
             }}
           >
-            <IconlyFolder size={48} color="#0056d2" />
+            <IconlyFolder size={48} color="#111111" />
             <h3
               style={{
                 fontSize: '20px',
@@ -360,15 +334,7 @@ export const InstructorCoursesPage: React.FC = () => {
            ========================================================================= */}
         <div className="instructor-header">
           <div className="instructor-header-left">
-            <span className="instructor-badge">
-              <IconlyAward size={15} color="#34d399" />
-              <span>Khu vực Giảng viên (Instructor Workspace)</span>
-            </span>
             <h1 className="instructor-title">Quản lý khóa học giảng dạy</h1>
-            <p className="instructor-subtitle">
-              Khởi tạo mới, tổ chức danh sách chương học, tải lên video nén
-              chuẩn hóa & trích xuất transcript tự động phục vụ trợ lý RAG AI.
-            </p>
           </div>
 
           <button
@@ -590,7 +556,7 @@ export const InstructorCoursesPage: React.FC = () => {
                             }}
                             style={{
                               cursor: 'pointer',
-                              color: '#0056d2',
+                              color: '#111111',
                               fontWeight: 600,
                               padding: '2px 6px',
                               background: '#eff6ff',
@@ -598,7 +564,7 @@ export const InstructorCoursesPage: React.FC = () => {
                             }}
                             title="Xem danh sách học viên ghi danh khóa học này"
                           >
-                            <IconlyUserGroup size={14} color="#0056d2" />
+                            <IconlyUserGroup size={14} color="#111111" />
                             <span>
                               {(c.totalStudents || 0).toLocaleString('vi-VN')}{' '}
                               học viên
@@ -713,47 +679,18 @@ export const InstructorCoursesPage: React.FC = () => {
                           type="button"
                           className="btn-action-secondary"
                           style={{
-                            color: '#0056d2',
+                            color: '#111111',
                             borderColor: '#bfdbfe',
                             background: '#eff6ff',
                           }}
                           onClick={() => setViewingStudentsCourse(c)}
                           title="Xem danh sách học viên ghi danh khóa học này"
                         >
-                          <IconlyUserGroup size={14} color="#0056d2" />
+                          <IconlyUserGroup size={14} color="#111111" />
                           <span>
                             Học viên (
                             {(c.totalStudents || 0).toLocaleString('vi-VN')})
                           </span>
-                        </button>
-
-                        {/* Quản lý 5 mã giảm giá cho khóa học */}
-                        <button
-                          type="button"
-                          className="btn-action-secondary"
-                          style={{
-                            color: '#7c3aed',
-                            borderColor: '#ddd6fe',
-                            background: '#f5f3ff',
-                          }}
-                          onClick={() =>
-                            navigate(`/instructor/courses/${c._id}/coupons`)
-                          }
-                          title="Quản lý mã giảm giá của khóa học (tối đa 5 mã giảm 10%)"
-                        >
-                          <span>Mã giảm giá</span>
-                        </button>
-
-                        {/* Xem trực tiếp trang khóa học */}
-                        <button
-                          type="button"
-                          className="btn-action-secondary"
-                          onClick={() =>
-                            navigate(`/courses/${c.slug || c._id}`)
-                          }
-                        >
-                          <IconlyShow size={14} color="currentColor" />
-                          <span>Xem</span>
                         </button>
 
                         {/* Tạm dừng kinh doanh / Mở bán lại */}
@@ -776,16 +713,6 @@ export const InstructorCoursesPage: React.FC = () => {
                             </span>
                           </button>
                         )}
-
-                        {/* Xóa khóa học */}
-                        <button
-                          type="button"
-                          className="btn-action-danger"
-                          onClick={() => setDeleteConfirmCourse(c)}
-                          title="Xóa khóa học"
-                        >
-                          <IconlyDelete size={15} color="#dc2626" />
-                        </button>
                       </div>
                     </div>
                   );
@@ -840,7 +767,7 @@ export const InstructorCoursesPage: React.FC = () => {
                         padding: '6px 12px',
                         border: p === page ? 'none' : '1px solid #e2e8f0',
                         borderRadius: '6px',
-                        background: p === page ? '#0056d2' : '#ffffff',
+                        background: p === page ? '#111111' : '#ffffff',
                         color: p === page ? '#ffffff' : '#334155',
                         fontWeight: p === page ? 600 : 500,
                         cursor: 'pointer',
@@ -885,134 +812,6 @@ export const InstructorCoursesPage: React.FC = () => {
           </>
         )}
       </div>
-
-      {/* =========================================================================
-          MODAL XÁC NHẬN XÓA / NGỪNG KINH DOANH
-         ========================================================================= */}
-      {deleteConfirmCourse && (
-        <div
-          className="editor-modal-backdrop"
-          onClick={() => setDeleteConfirmCourse(null)}
-        >
-          <div
-            className="playlist-modal-dialog"
-            style={{ maxWidth: '480px' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="playlist-modal-header">
-              <h3
-                className="playlist-modal-title"
-                style={{
-                  color: '#f87171',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                }}
-              >
-                <IconlyDanger size={20} color="#f87171" />
-                <span>Xác nhận thao tác xóa</span>
-              </h3>
-              <button
-                type="button"
-                className="playlist-modal-close-btn"
-                onClick={() => setDeleteConfirmCourse(null)}
-              >
-                <IconlyClose size={16} color="currentColor" />
-              </button>
-            </div>
-
-            <div className="playlist-modal-body">
-              {deleteConfirmCourse.status === 'PUBLISHED' &&
-              (deleteConfirmCourse.totalStudents || 0) > 0 ? (
-                <div
-                  style={{
-                    fontSize: '13.5px',
-                    color: '#334155',
-                    lineHeight: 1.6,
-                  }}
-                >
-                  <p style={{ margin: '0 0 12px 0' }}>
-                    Khóa học{' '}
-                    <strong style={{ color: '#0f172a' }}>
-                      "{deleteConfirmCourse.title}"
-                    </strong>{' '}
-                    đã xuất bản và hiện có{' '}
-                    <strong style={{ color: '#0f172a' }}>
-                      {deleteConfirmCourse.totalStudents}
-                    </strong>{' '}
-                    học viên đã đăng ký học.
-                  </p>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: '8px',
-                      background: '#fffbeb',
-                      border: '1px solid #fde68a',
-                      color: '#92400e',
-                      padding: '10px 14px',
-                      borderRadius: '8px',
-                      fontSize: '12.5px',
-                    }}
-                  >
-                    <IconlyShield size={18} color="#d97706" />
-                    <div>
-                      <strong>Lưu ý:</strong> Để bảo toàn quyền lợi học tập của
-                      học viên cũ, hệ thống sẽ chuyển khóa học sang trạng thái{' '}
-                      <strong>"Ngừng kinh doanh" (DISABLED)</strong> thay vì xóa
-                      vĩnh viễn.
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <p
-                  style={{
-                    fontSize: '14px',
-                    color: '#334155',
-                    lineHeight: 1.6,
-                    margin: 0,
-                  }}
-                >
-                  Bạn có chắc chắn muốn xóa khóa học{' '}
-                  <strong style={{ color: '#0f172a' }}>
-                    "{deleteConfirmCourse.title}"
-                  </strong>{' '}
-                  không? Thao tác này sẽ gỡ bỏ dữ liệu bài giảng.
-                </p>
-              )}
-            </div>
-
-            <div className="playlist-modal-footer">
-              <button
-                type="button"
-                className="playlist-btn-secondary"
-                onClick={() => setDeleteConfirmCourse(null)}
-                disabled={deleting}
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                className={
-                  deleteConfirmCourse.status === 'PUBLISHED' &&
-                  (deleteConfirmCourse.totalStudents || 0) > 0
-                    ? 'playlist-btn-warning'
-                    : 'playlist-btn-danger'
-                }
-                onClick={handleConfirmDelete}
-                disabled={deleting}
-              >
-                {deleting
-                  ? 'Đang xử lý...'
-                  : deleteConfirmCourse.status === 'PUBLISHED' &&
-                      (deleteConfirmCourse.totalStudents || 0) > 0
-                    ? 'Chuyển sang Ngừng bán'
-                    : 'Xóa khóa học'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Modal xem danh sách học viên của khóa học */}
       {viewingStudentsCourse && (

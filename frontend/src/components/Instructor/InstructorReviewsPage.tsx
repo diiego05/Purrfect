@@ -717,7 +717,7 @@ export const InstructorReviewsPage: React.FC = () => {
                       padding: '6px 12px',
                       border: p === page ? 'none' : '1px solid #e2e8f0',
                       borderRadius: '6px',
-                      background: p === page ? '#0056d2' : '#ffffff',
+                      background: p === page ? '#111111' : '#ffffff',
                       color: p === page ? '#ffffff' : '#334155',
                       fontWeight: p === page ? 600 : 500,
                       cursor: 'pointer',

@@ -97,13 +97,13 @@
 }
 
 .user-btn--primary {
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
 }
 
 .user-btn--primary:hover:not(:disabled) {
-  background: #00409a;
-  box-shadow: 0 4px 14px rgba(0, 86, 210, 0.25);
+  background: #27272a;
+  box-shadow: 0 4px 14px rgba(17, 17, 17, 0.25);
 }
 
 .user-btn--outline {
@@ -114,7 +114,7 @@
 
 .user-btn--outline:hover:not(:disabled) {
   background: #f1f5f9;
-  color: #0056d2;
+  color: #111111;
   border-color: #94a3b8;
 }
 
@@ -156,7 +156,7 @@
 
 .user-stat-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 86, 210, 0.08);
+  box-shadow: 0 6px 16px rgba(17, 17, 17, 0.08);
 }
 
 .stat-card-icon {
@@ -171,7 +171,7 @@
 
 .stat-card-icon.icon-blue {
   background: #eff6ff;
-  color: #0056d2;
+  color: #111111;
 }
 .stat-card-icon.icon-green {
   background: #ecfdf5;
@@ -253,8 +253,8 @@
 }
 
 .user-search-input:focus {
-  border-color: #0056d2;
-  box-shadow: 0 0 0 3px rgba(0, 86, 210, 0.15);
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.15);
 }
 
 .user-search-input::placeholder {
@@ -307,7 +307,7 @@
 }
 
 .user-select:focus {
-  border-color: #0056d2;
+  border-color: #111111;
 }
 
 /* Table Card */
@@ -333,7 +333,7 @@
   width: 24px;
   height: 24px;
   border: 3px solid #e2e8f0;
-  border-top-color: #0056d2;
+  border-top-color: #111111;
   border-radius: 50%;
   animation: user-spin 0.7s linear infinite;
 }
@@ -477,7 +477,7 @@
 
 .user-role-select.role-admin {
   background: #eff6ff;
-  color: #0056d2;
+  color: #111111;
   border-color: #bfdbfe;
 }
 
@@ -682,8 +682,8 @@
 
 .form-input:focus,
 .form-select:focus {
-  border-color: #0056d2;
-  box-shadow: 0 0 0 3px rgba(0, 86, 210, 0.15);
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.15);
 }
 
 .user-alert-error {

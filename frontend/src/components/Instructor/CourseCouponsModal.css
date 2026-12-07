@@ -113,7 +113,7 @@
 }
 
 .quota-val {
-  background: #2563eb;
+  background: #111111;
   color: #ffffff;
   padding: 2px 10px;
   border-radius: 20px;
@@ -144,7 +144,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #2563eb;
+  background: #111111;
   color: #ffffff;
   border: none;
   padding: 8px 14px;
@@ -156,7 +156,7 @@
 }
 
 .btn-open-create-coupon:hover {
-  background: #1d4ed8;
+  background: #111111;
 }
 
 .create-coupon-card {
@@ -229,8 +229,8 @@
 
 .create-coupon-grid input:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  border-color: #111111;
+  box-shadow: 0 0 0 2px rgba(17, 17, 17, 0.15);
 }
 
 .form-hint {
@@ -278,7 +278,7 @@
 }
 
 .create-coupon-actions .btn-primary {
-  background: #2563eb;
+  background: #111111;
   color: #ffffff;
   border: none;
   padding: 8px 16px;
@@ -319,7 +319,7 @@
 
 .btn-create-first {
   margin-top: 12px;
-  background: #2563eb;
+  background: #111111;
   color: #fff;
   border: none;
   padding: 8px 16px;
@@ -383,7 +383,7 @@
   border-radius: 4px;
   font-size: 0.7rem;
   padding: 2px 6px;
-  color: #2563eb;
+  color: #111111;
   cursor: pointer;
   font-weight: 600;
 }

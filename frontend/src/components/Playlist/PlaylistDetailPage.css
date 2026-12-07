@@ -43,7 +43,7 @@
 
 .playlist-back-btn:hover {
   background: #f1f5f9;
-  color: #0056d2;
+  color: #111111;
   border-color: #cbd5e1;
 }
 
@@ -61,7 +61,7 @@
 }
 
 .playlist-breadcrumbs span.clickable:hover {
-  color: #0056d2;
+  color: #111111;
 }
 
 .playlist-breadcrumbs .crumb-separator {
@@ -203,7 +203,7 @@
   align-items: center;
   gap: 4px;
   background-color: #eff6ff;
-  color: #1d4ed8;
+  color: #111111;
   font-size: 12px;
   font-weight: 700;
   padding: 4px 10px;
@@ -301,7 +301,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
   border: none;
   padding: 10px 20px;
@@ -310,11 +310,11 @@
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 2px 4px rgba(0, 86, 210, 0.2);
+  box-shadow: 0 2px 4px rgba(17, 17, 17, 0.2);
 }
 
 .btn-playlist-primary:hover {
-  background: #00419e;
+  background: #27272a;
 }
 
 .btn-playlist-follow {
@@ -322,7 +322,7 @@
   align-items: center;
   gap: 8px;
   background: #eff6ff;
-  color: #0056d2;
+  color: #111111;
   border: 1px solid #bfdbfe;
   padding: 10px 20px;
   border-radius: 8px;
@@ -433,7 +433,7 @@
 .playlist-role-notice.info {
   background-color: #eff6ff;
   border: 1px solid #bfdbfe;
-  color: #1e40af;
+  color: #27272a;
 }
 
 .playlist-role-notice.owner {
@@ -511,7 +511,7 @@
 }
 
 .playlist-course-heading:hover {
-  color: #0056d2;
+  color: #111111;
 }
 
 .playlist-course-meta-tags {
@@ -533,7 +533,7 @@
 .playlist-course-price-tag {
   font-size: 13.5px;
   font-weight: 700;
-  color: #0056d2;
+  color: #111111;
 }
 
 /* Actions on each course item */
@@ -545,7 +545,7 @@
 }
 
 .btn-course-enroll {
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
   border: none;
   font-size: 13px;
@@ -558,7 +558,7 @@
 }
 
 .btn-course-enroll:hover {
-  background: #00419e;
+  background: #27272a;
 }
 
 .btn-reorder-icon {
@@ -664,7 +664,7 @@
   width: 44px;
   height: 44px;
   border: 3.5px solid #e2e8f0;
-  border-top-color: #0056d2;
+  border-top-color: #111111;
   border-radius: 50%;
   animation: playlist-spin 0.8s linear infinite;
 }
@@ -856,8 +856,8 @@
 .playlist-input:focus,
 .playlist-textarea:focus {
   outline: none;
-  border-color: #0056d2;
-  box-shadow: 0 0 0 3px rgba(0, 86, 210, 0.12);
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.12);
 }
 
 .playlist-textarea {

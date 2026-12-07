@@ -5,7 +5,6 @@ import { CourseCard } from './CourseCard';
 
 interface CourseSectionProps {
   title: string;
-  subtitle?: string;
   courses: Course[];
   viewAllLink?: string;
   onCourseClick?: (course: Course) => void;
@@ -14,7 +13,6 @@ interface CourseSectionProps {
 
 export const CourseSection: FC<CourseSectionProps> = ({
   title,
-  subtitle,
   courses,
   viewAllLink = '#',
   onCourseClick,
@@ -31,7 +29,6 @@ export const CourseSection: FC<CourseSectionProps> = ({
       <div className="course-section-header">
         <div className="course-section-title-wrap">
           <h2 className="course-section-title">{title}</h2>
-          {subtitle && <p className="course-section-subtitle">{subtitle}</p>}
         </div>
         <a href={viewAllLink} className="course-section-view-all">
           <span>{language === 'vi' ? 'Xem tất cả' : 'View All'}</span>

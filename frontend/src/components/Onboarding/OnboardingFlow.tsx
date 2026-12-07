@@ -106,7 +106,7 @@ const SKILL_LEVELS = [
 
 // Iconly Category Icons (Bước 2)
 const renderCategoryIcon = (slug: string, isSelected: boolean) => {
-  const color = isSelected ? '#ffffff' : '#2563eb';
+  const color = isSelected ? '#ffffff' : '#111111';
   switch (slug) {
     case 'development':
       return <IconlyCode size={24} color={color} />;
@@ -131,7 +131,7 @@ const renderCategoryIcon = (slug: string, isSelected: boolean) => {
 
 // Iconly Level Icons (Bước 4)
 const renderLevelIcon = (id: string, isSelected: boolean) => {
-  const color = isSelected ? '#ffffff' : '#2563eb';
+  const color = isSelected ? '#ffffff' : '#111111';
   switch (id) {
     case 'Beginner':
       return <IconlyDiscovery size={30} color={color} />;
@@ -591,7 +591,7 @@ export const OnboardingFlow: React.FC = () => {
                   >
                     <span className="skill-pill-plus">
                       {isSelected ? (
-                        <IconlyTick size={13} color="#2563eb" />
+                        <IconlyTick size={13} color="#111111" />
                       ) : (
                         '+'
                       )}

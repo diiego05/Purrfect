@@ -27,6 +27,7 @@ export interface CategoryTreeNode {
   description?: string;
   icon?: string;
   parentId?: string | null;
+  isHidden: boolean;
   courseCount: number;
   children: CategoryTreeNode[];
   createdAt: Date;
@@ -44,8 +45,14 @@ export const getCategories = async (
   try {
     const isTree = req.query.tree === 'true';
 
-    // Lấy tất cả danh mục
-    const categories = await Category.find().sort({ createdAt: 1 }).lean();
+    const includeHidden =
+      req.query.includeHidden === 'true' &&
+      (req as AuthRequest).user?.role === 'ADMIN';
+    const categories = await Category.find(
+      includeHidden ? {} : { isHidden: { $ne: true } },
+    )
+      .sort({ createdAt: 1 })
+      .lean();
 
     // Đếm số khóa học theo từng categoryId
     const courseCounts = await Course.aggregate([
@@ -64,6 +71,7 @@ export const getCategories = async (
       ...cat,
       _id: cat._id.toString(),
       parentId: cat.parentId ? cat.parentId.toString() : null,
+      isHidden: Boolean(cat.isHidden),
       courseCount: countMap.get(cat._id.toString()) || 0,
     }));
 
@@ -88,6 +96,7 @@ export const getCategories = async (
         description: cat.description || '',
         icon: cat.icon || '',
         parentId: cat.parentId,
+        isHidden: cat.isHidden,
         courseCount: cat.courseCount,
         children: [],
         createdAt: cat.createdAt,
@@ -145,6 +154,14 @@ export const getCategoryByIdentifier = async (
       return;
     }
 
+    if (category.isHidden) {
+      res.status(404).json({
+        success: false,
+        message: 'Danh mục hiện đang ẩn',
+      });
+      return;
+    }
+
     const courseCount = await Course.countDocuments({
       categoryId: category._id,
       isDeleted: false,
@@ -175,7 +192,7 @@ export const createCategory = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const { name, slug, description, parentId, icon } = req.body;
+    const { name, slug, description, parentId, icon, isHidden } = req.body;
 
     if (!name || typeof name !== 'string' || !name.trim()) {
       res.status(400).json({
@@ -237,6 +254,7 @@ export const createCategory = async (
       description: description ? description.trim() : '',
       parentId: validParentId,
       icon: icon ? icon.trim() : '',
+      isHidden: Boolean(isHidden),
     }).save();
 
     // Ghi nhật ký kiểm toán (Audit Log)
@@ -279,7 +297,7 @@ export const updateCategory = async (
 ): Promise<void> => {
   try {
     const id = String(req.params.id);
-    const { name, slug, description, parentId, icon } = req.body;
+    const { name, slug, description, parentId, icon, isHidden } = req.body;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       res.status(400).json({
@@ -303,6 +321,7 @@ export const updateCategory = async (
       slug: category.slug,
       parentId: category.parentId,
       icon: category.icon,
+      isHidden: category.isHidden,
     };
 
     if (name && typeof name === 'string') {
@@ -334,6 +353,10 @@ export const updateCategory = async (
 
     if (icon !== undefined) {
       category.icon = typeof icon === 'string' ? icon.trim() : '';
+    }
+
+    if (isHidden !== undefined) {
+      category.isHidden = Boolean(isHidden);
     }
 
     if (parentId !== undefined) {
@@ -398,6 +421,7 @@ export const updateCategory = async (
             slug: category.slug,
             parentId: category.parentId,
             icon: category.icon,
+            isHidden: category.isHidden,
           },
         },
         ipAddress: req.ip || '',

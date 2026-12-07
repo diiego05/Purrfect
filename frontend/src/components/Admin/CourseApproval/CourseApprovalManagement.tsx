@@ -443,7 +443,7 @@ export const CourseApprovalManagement: React.FC = () => {
                                   style={{
                                     fontSize: '10.5px',
                                     fontWeight: 700,
-                                    color: '#0056d2',
+                                    color: '#111111',
                                     background: '#eff6ff',
                                     border: '1px solid #bfdbfe',
                                     padding: '1px 5px',
@@ -566,7 +566,7 @@ export const CourseApprovalManagement: React.FC = () => {
                               </span>
                             </>
                           ) : course.price === 0 ? (
-                            <span style={{ color: '#0056d2', fontWeight: 700 }}>
+                            <span style={{ color: '#111111', fontWeight: 700 }}>
                               Miễn phí
                             </span>
                           ) : (
@@ -721,7 +721,7 @@ export const CourseApprovalManagement: React.FC = () => {
               <div
                 style={{ display: 'flex', alignItems: 'center', gap: '10px' }}
               >
-                <IconlyAward size={22} color="#0056d2" />
+                <IconlyAward size={22} color="#111111" />
                 <div>
                   <h3 className="approval-modal-title">
                     Kiểm duyệt Khóa học: {inspectingCourse.title}
@@ -856,7 +856,7 @@ export const CourseApprovalManagement: React.FC = () => {
                                       gap: '8px',
                                     }}
                                   >
-                                    <IconlyPlay size={14} color="#0056d2" />
+                                    <IconlyPlay size={14} color="#111111" />
                                     <span
                                       style={{
                                         fontWeight: 600,
@@ -871,7 +871,7 @@ export const CourseApprovalManagement: React.FC = () => {
                                           fontSize: '10px',
                                           fontWeight: 700,
                                           background: '#eff6ff',
-                                          color: '#0056d2',
+                                          color: '#111111',
                                           border: '1px solid #bfdbfe',
                                           padding: '1px 6px',
                                           borderRadius: '4px',
@@ -1114,7 +1114,7 @@ export const CourseApprovalManagement: React.FC = () => {
                           <span
                             style={{
                               fontSize: '12.5px',
-                              color: '#0056d2',
+                              color: '#111111',
                               display: 'block',
                               marginBottom: '6px',
                             }}

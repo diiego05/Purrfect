@@ -500,7 +500,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
                   ? language === 'vi'
                     ? 'Đang chuyển hướng VNPAY...'
                     : 'Redirecting to VNPAY...'
-                  : t('checkout_btn_pay', 'Thanh toán ngay qua VNPAY')}
+                  : t('checkout_btn_pay', 'Thanh Toán')}
               </button>
 
               <div className="checkout-trust-perks">
@@ -513,7 +513,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
                   </span>
                 </div>
                 <div className="trust-perk-item">
-                  <IconlyAward size={17} color="#2563eb" />
+                  <IconlyAward size={17} color="#111111" />
                   <span>
                     {language === 'vi'
                       ? 'Cấp chứng chỉ tốt nghiệp xác thực'

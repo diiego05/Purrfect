@@ -1,7 +1,7 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type InteractionType =
-  'SEARCH' | 'VIEW' | 'CART' | 'ENROLL' | 'PROGRESS' | 'RATING';
+  'SEARCH' | 'VIEW' | 'CART' | 'PLAYLIST' | 'ENROLL' | 'PROGRESS' | 'RATING';
 
 export interface IUserInteraction extends Document {
   _id: mongoose.Types.ObjectId;
@@ -30,7 +30,15 @@ const userInteractionSchema = new Schema<IUserInteraction>(
     },
     actionType: {
       type: String,
-      enum: ['SEARCH', 'VIEW', 'CART', 'ENROLL', 'PROGRESS', 'RATING'],
+      enum: [
+        'SEARCH',
+        'VIEW',
+        'CART',
+        'PLAYLIST',
+        'ENROLL',
+        'PROGRESS',
+        'RATING',
+      ],
       required: true,
       index: true,
     },

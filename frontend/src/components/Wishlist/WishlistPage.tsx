@@ -2,17 +2,12 @@ import React from 'react';
 import { useCartWishlist } from '../../context/CartWishlistContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { formatVND } from '../../utils/format';
-import {
-  IconlyHeart,
-  IconlyDelete,
-  IconlyTimeCircle,
-  IconlyStar,
-} from '../Onboarding/IconlyIcons';
+import { IconlyHeart } from '../Onboarding/IconlyIcons';
+import { CourseCard } from '../Courses/CourseCard';
 import './WishlistPage.css';
 
 export const WishlistPage: React.FC = () => {
-  const { wishlistItems, wishlistCount, toggleWishlist } = useCartWishlist();
+  const { wishlistItems, wishlistCount } = useCartWishlist();
   const { navigate } = useAuth();
   const { language } = useLanguage();
 
@@ -79,112 +74,12 @@ export const WishlistPage: React.FC = () => {
             {wishlistItems.map((item) => {
               const c = item.courseId;
               if (!c) return null;
-              const hasDiscount =
-                c.discountPrice &&
-                c.discountPrice > 0 &&
-                c.discountPrice < c.price;
-              const effectivePrice = hasDiscount
-                ? (c.discountPrice as number)
-                : c.price;
-
-              const instructorName =
-                typeof c.instructorId === 'object' && c.instructorId?.name
-                  ? c.instructorId.name
-                  : 'Purrfect Academy';
-
               return (
-                <div key={item._id || c._id} className="wishlist-card">
-                  <div
-                    className="wishlist-card-thumb-wrap"
-                    onClick={() => handleGoToCourse(c.slug)}
-                  >
-                    <img
-                      src={
-                        c.thumbnailUrl || '/assets/advanced_digital_skills.jpg'
-                      }
-                      alt={c.title}
-                      className="wishlist-card-img"
-                    />
-                    <button
-                      type="button"
-                      className="wishlist-remove-fav-btn"
-                      title={
-                        language === 'vi'
-                          ? 'Bỏ khỏi danh sách yêu thích'
-                          : 'Remove from wishlist'
-                      }
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleWishlist(c);
-                      }}
-                    >
-                      <IconlyHeart size={18} color="#e11d48" />
-                    </button>
-                  </div>
-
-                  <div className="wishlist-card-body">
-                    <div className="wishlist-card-meta-line">
-                      {c.level && (
-                        <span className="wishlist-meta-level">{c.level}</span>
-                      )}
-                      {c.averageRating ? (
-                        <span className="wishlist-meta-rating">
-                          <IconlyStar size={12} color="#f59e0b" />
-                          <span>{c.averageRating.toFixed(1)}</span>
-                        </span>
-                      ) : null}
-                      {c.durationText && (
-                        <span className="wishlist-meta-duration">
-                          <IconlyTimeCircle size={12} color="#64748b" />
-                          {c.durationText}
-                        </span>
-                      )}
-                    </div>
-
-                    <h3
-                      className="wishlist-card-title"
-                      onClick={() => handleGoToCourse(c.slug)}
-                    >
-                      {c.title}
-                    </h3>
-
-                    <p className="wishlist-card-instructor">{instructorName}</p>
-
-                    <div className="wishlist-card-price-row">
-                      <span className="wishlist-current-price">
-                        {formatVND(effectivePrice)}
-                      </span>
-                      {hasDiscount && (
-                        <span className="wishlist-original-price">
-                          {formatVND(c.price)}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="wishlist-card-actions">
-                      <button
-                        type="button"
-                        className="wishlist-buy-now-btn"
-                        onClick={() => navigate(`/checkout/${c.slug || c._id}`)}
-                      >
-                        {language === 'vi' ? 'Học ngay' : 'Enroll Now'}
-                      </button>
-
-                      <button
-                        type="button"
-                        className="wishlist-delete-btn"
-                        title={
-                          language === 'vi'
-                            ? 'Xóa khỏi yêu thích'
-                            : 'Remove from wishlist'
-                        }
-                        onClick={() => toggleWishlist(c)}
-                      >
-                        <IconlyDelete size={16} color="#94a3b8" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                <CourseCard
+                  key={item._id || c._id}
+                  course={c}
+                  onClick={() => handleGoToCourse(c.slug)}
+                />
               );
             })}
           </div>

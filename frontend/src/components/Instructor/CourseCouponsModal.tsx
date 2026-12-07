@@ -209,7 +209,7 @@ export const CourseCouponsModal: React.FC<CourseCouponsModalProps> = ({
                 <div className="fixed-discount-box">
                   <span
                     className="discount-tag"
-                    style={{ background: '#2563eb' }}
+                    style={{ background: '#111111' }}
                   >
                     5 lượt dùng
                   </span>

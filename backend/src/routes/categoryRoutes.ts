@@ -12,6 +12,7 @@ const router = Router();
 
 // Routes công khai cho người dùng và khách
 router.get('/', getCategories);
+router.get('/admin/all', authenticateToken, requireAdmin, getCategories);
 router.get('/:identifier', getCategoryByIdentifier);
 
 // Routes quản trị viên (Admin only)

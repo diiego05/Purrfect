@@ -177,7 +177,7 @@ const translations: Record<Language, Record<string, string>> = {
     checkout_subtotal: 'Tạm tính:',
     checkout_discount: 'Giảm giá:',
     checkout_total: 'Tổng thanh toán:',
-    checkout_btn_pay: 'Thanh toán ngay qua VNPAY',
+    checkout_btn_pay: 'Thanh Toán',
     checkout_secure_badge: 'Thanh toán bảo mật SSL 256-bit',
 
     // Course Detail Fixed Elements

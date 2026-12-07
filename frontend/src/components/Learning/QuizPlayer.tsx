@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+} from 'react';
 import type {
   QuizDataItem,
   QuizQuestionItem,
@@ -59,6 +65,37 @@ function formatCountdown(ms: number): string {
   return `${pad(minutes)}:${pad(seconds)}`;
 }
 
+function shuffleForAttempt(questions: QuizQuestionItem[]): QuizQuestionItem[] {
+  const shuffled = questions.map((question) => {
+    if (question.type !== 'MULTIPLE_CHOICE' || !question.options?.length) {
+      return { ...question };
+    }
+    const choices = question.options.map((text, index) => ({ text, index }));
+    for (let index = choices.length - 1; index > 0; index--) {
+      const swapIndex = Math.floor(Math.random() * (index + 1));
+      [choices[index], choices[swapIndex]] = [
+        choices[swapIndex],
+        choices[index],
+      ];
+    }
+    return {
+      ...question,
+      options: choices.map((choice) => choice.text),
+      correctAnswer: choices.findIndex(
+        (choice) => choice.index === Number(question.correctAnswer),
+      ),
+    };
+  });
+  for (let index = shuffled.length - 1; index > 0; index--) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [
+      shuffled[swapIndex],
+      shuffled[index],
+    ];
+  }
+  return shuffled;
+}
+
 export const QuizPlayer: React.FC<QuizPlayerProps> = ({
   quizData,
   lectureTitle,
@@ -66,54 +103,63 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
   onNextLecture,
 }) => {
   // Dữ liệu câu hỏi dự phòng nếu bài học chưa có quizData
-  const defaultQuestions: QuizQuestionItem[] = [
-    {
-      id: 'q1',
-      type: 'MULTIPLE_CHOICE',
-      question: `Mục tiêu cốt lõi của bài học "${lectureTitle}" là gì?`,
-      options: [
-        'Nắm vững kiến thức nền tảng và phương pháp áp dụng thực tiễn.',
-        'Học thuộc lòng lý thuyết mà không cần thực hành.',
-        'Bỏ qua các bước kiểm thử và kiểm soát chất lượng.',
-        'Chỉ tập trung vào giao diện bề ngoài.',
-      ],
-      correctAnswer: 0,
-      explanation:
-        'Bài học hướng tới việc giúp học viên làm chủ kiến thức và áp dụng vào dự án thực tế.',
-      points: 10,
-    },
-    {
-      id: 'q2',
-      type: 'MULTIPLE_CHOICE',
-      question: 'Khi triển khai giải pháp thực tế, yếu tố nào quan trọng nhất?',
-      options: [
-        'Tuân thủ quy trình chuẩn, xử lý ngoại lệ và đảm bảo độ tin cậy.',
-        'Viết mã nguồn ngắn nhất bất chấp lỗi tiềm ẩn.',
-        'Không cần viết tài liệu hướng dẫn.',
-        'Không cần kiểm tra dữ liệu đầu vào từ người dùng.',
-      ],
-      correctAnswer: 0,
-      explanation:
-        'Quy trình chuẩn hóa và xử lý ngoại lệ là tiêu chí sống còn của phần mềm chất lượng.',
-      points: 10,
-    },
-    {
-      id: 'q3',
-      type: 'ESSAY',
-      question:
-        'Hãy tóm tắt 2 điểm mấu chốt bạn đã tiếp thu được từ bài học này và cách bạn sẽ áp dụng vào thực tế.',
-      sampleAnswer:
-        'Học viên cần nêu được 2 điểm cốt lõi của bài học và một ví dụ hoặc tình huống cụ thể sẽ áp dụng.',
-      explanation:
-        'Barem chấm: Nêu đúng 2 điểm (6đ), Đưa ra tình huống áp dụng hợp lý (4đ).',
-      points: 20,
-    },
-  ];
+  const defaultQuestions = useMemo<QuizQuestionItem[]>(
+    () => [
+      {
+        id: 'q1',
+        type: 'MULTIPLE_CHOICE',
+        question: `Mục tiêu cốt lõi của bài học "${lectureTitle}" là gì?`,
+        options: [
+          'Nắm vững kiến thức nền tảng và phương pháp áp dụng thực tiễn.',
+          'Học thuộc lòng lý thuyết mà không cần thực hành.',
+          'Bỏ qua các bước kiểm thử và kiểm soát chất lượng.',
+          'Chỉ tập trung vào giao diện bề ngoài.',
+        ],
+        correctAnswer: 0,
+        explanation:
+          'Bài học hướng tới việc giúp học viên làm chủ kiến thức và áp dụng vào dự án thực tế.',
+        points: 10,
+      },
+      {
+        id: 'q2',
+        type: 'MULTIPLE_CHOICE',
+        question:
+          'Khi triển khai giải pháp thực tế, yếu tố nào quan trọng nhất?',
+        options: [
+          'Tuân thủ quy trình chuẩn, xử lý ngoại lệ và đảm bảo độ tin cậy.',
+          'Viết mã nguồn ngắn nhất bất chấp lỗi tiềm ẩn.',
+          'Không cần viết tài liệu hướng dẫn.',
+          'Không cần kiểm tra dữ liệu đầu vào từ người dùng.',
+        ],
+        correctAnswer: 0,
+        explanation:
+          'Quy trình chuẩn hóa và xử lý ngoại lệ là tiêu chí sống còn của phần mềm chất lượng.',
+        points: 10,
+      },
+      {
+        id: 'q3',
+        type: 'ESSAY',
+        question:
+          'Hãy tóm tắt 2 điểm mấu chốt bạn đã tiếp thu được từ bài học này và cách bạn sẽ áp dụng vào thực tế.',
+        sampleAnswer:
+          'Học viên cần nêu được 2 điểm cốt lõi của bài học và một ví dụ hoặc tình huống cụ thể sẽ áp dụng.',
+        explanation:
+          'Barem chấm: Nêu đúng 2 điểm (6đ), Đưa ra tình huống áp dụng hợp lý (4đ).',
+        points: 20,
+      },
+    ],
+    [lectureTitle],
+  );
 
-  const questions =
-    quizData?.questions && quizData.questions.length > 0
-      ? quizData.questions
-      : defaultQuestions;
+  const questions = useMemo(
+    () =>
+      shuffleForAttempt(
+        quizData?.questions && quizData.questions.length > 0
+          ? quizData.questions
+          : defaultQuestions,
+      ),
+    [quizData, defaultQuestions],
+  );
 
   const passingScorePercent = quizData?.passingScore || 80;
   const timeLimitMinutes = quizData?.timeLimitMinutes || 15;
@@ -745,7 +791,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
               {isSubmitted && isMC && q.explanation && (
                 <div className="ai-explanation-box">
                   <div className="ai-exp-header">
-                    <IconlyDocument size={15} color="#0056d2" />
+                    <IconlyDocument size={15} color="#111111" />
                     <span>Giải thích chi tiết từ Trợ lý AI Purrfect</span>
                   </div>
                   <p className="ai-exp-content">{q.explanation}</p>

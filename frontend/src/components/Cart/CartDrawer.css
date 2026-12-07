@@ -79,7 +79,7 @@
   min-width: 22px;
   height: 22px;
   padding: 0 6px;
-  background-color: #2563eb;
+  background-color: #111111;
   color: #ffffff;
   font-size: 0.75rem;
   font-weight: 700;
@@ -151,7 +151,7 @@
 }
 
 .cart-explore-btn {
-  background-color: #2563eb;
+  background-color: #111111;
   color: #ffffff;
   border: none;
   padding: 0.75rem 1.5rem;
@@ -163,7 +163,7 @@
 }
 
 .cart-explore-btn:hover {
-  background-color: #1d4ed8;
+  background-color: #111111;
   transform: translateY(-1px);
 }
 
@@ -234,7 +234,7 @@
 }
 
 .cart-item-title:hover {
-  color: #2563eb;
+  color: #111111;
 }
 
 .cart-item-meta {
@@ -259,7 +259,7 @@
 .cart-item-current-price {
   font-size: 1rem;
   font-weight: 700;
-  color: #2563eb;
+  color: #111111;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -293,7 +293,7 @@
 }
 
 .cart-action-buy-now {
-  color: #2563eb;
+  color: #111111;
   font-weight: 600;
 }
 
@@ -344,7 +344,7 @@
 .cart-summary-total {
   font-size: 1.35rem;
   font-weight: 800;
-  color: #2563eb;
+  color: #111111;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -364,7 +364,7 @@
 
 .cart-checkout-btn {
   flex: 1;
-  background-color: #2563eb;
+  background-color: #111111;
   color: #ffffff;
   border: none;
   padding: 0.85rem 1rem;
@@ -377,8 +377,8 @@
 }
 
 .cart-checkout-btn:hover {
-  background-color: #1d4ed8;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+  background-color: #111111;
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.25);
 }
 
 .cart-clear-btn {

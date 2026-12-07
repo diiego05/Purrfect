@@ -70,6 +70,8 @@ export interface Course {
   shortDescriptionEn?: string;
   description?: string;
   descriptionEn?: string;
+  learningOutcomes?: string[];
+  skillNames?: string[];
   thumbnailUrl: string;
   badge?: string;
   price: number;
