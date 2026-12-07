@@ -279,7 +279,7 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: linear-gradient(135deg, #0056d2 0%, #2563eb 100%);
+  background: linear-gradient(135deg, #111111 0%, #111111 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -326,18 +326,18 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background-color: #0056d2;
+  background-color: #111111;
   border: 2px solid #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(0, 86, 210, 0.35);
+  box-shadow: 0 2px 8px rgba(17, 17, 17, 0.35);
 }
 
 .avatar-change-btn:hover:not(:disabled) {
-  background-color: #0046b3;
+  background-color: #27272a;
   transform: scale(1.08);
 }
 
@@ -492,8 +492,8 @@
 }
 
 .form-input:focus {
-  border-color: #0056d2;
-  box-shadow: 0 0 0 3px rgba(0, 86, 210, 0.15);
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.15);
 }
 
 .form-input--disabled {
@@ -561,8 +561,8 @@
 }
 
 .form-textarea:focus {
-  border-color: #0056d2;
-  box-shadow: 0 0 0 3px rgba(0, 86, 210, 0.15);
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.15);
 }
 
 /* Action Buttons Bar */
@@ -599,7 +599,7 @@
   padding: 0.75rem 1.6rem;
   border-radius: 10px;
   border: none;
-  background-color: #0056d2;
+  background-color: #111111;
   color: #ffffff;
   font-size: 0.92rem;
   font-weight: 700;
@@ -608,13 +608,13 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  box-shadow: 0 4px 14px rgba(0, 86, 210, 0.25);
+  box-shadow: 0 4px 14px rgba(17, 17, 17, 0.25);
 }
 
 .btn-profile-primary:hover:not(:disabled) {
-  background-color: #0046b3;
+  background-color: #27272a;
   transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(0, 86, 210, 0.32);
+  box-shadow: 0 6px 18px rgba(17, 17, 17, 0.32);
 }
 
 .btn-profile-primary:active:not(:disabled) {
@@ -653,7 +653,7 @@
   width: 40px;
   height: 40px;
   border: 3px solid #e2e8f0;
-  border-top-color: #0056d2;
+  border-top-color: #111111;
   border-radius: 50%;
   animation: profileSpin 0.8s linear infinite;
 }
@@ -703,7 +703,7 @@
 }
 
 .profile-login-btn {
-  background-color: #0056d2;
+  background-color: #111111;
   color: #ffffff;
   font-size: 1rem;
   font-weight: 700;
@@ -712,10 +712,10 @@
   border: none;
   cursor: pointer;
   transition: all 0.2s;
-  box-shadow: 0 4px 14px rgba(0, 86, 210, 0.25);
+  box-shadow: 0 4px 14px rgba(17, 17, 17, 0.25);
 }
 
 .profile-login-btn:hover {
-  background-color: #0046b3;
+  background-color: #27272a;
   transform: translateY(-1px);
 }

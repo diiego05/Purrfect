@@ -4,6 +4,7 @@ export interface CategoryItem {
   slug: string;
   description?: string;
   icon?: string;
+  isHidden?: boolean;
   parentId?: string | null;
   courseCount: number;
   createdAt?: string;
@@ -20,6 +21,7 @@ export interface CreateCategoryPayload {
   description?: string;
   parentId?: string | null;
   icon?: string;
+  isHidden?: boolean;
 }
 
 export interface UpdateCategoryPayload {
@@ -28,6 +30,7 @@ export interface UpdateCategoryPayload {
   description?: string;
   parentId?: string | null;
   icon?: string;
+  isHidden?: boolean;
 }
 
 export interface CategoryApiResponse<T> {

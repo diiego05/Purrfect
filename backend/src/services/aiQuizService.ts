@@ -22,6 +22,12 @@ export interface GradeEssayResult {
   improvements: string;
 }
 
+type GroundedQuizQuestion = IQuizQuestion & {
+  sourceEvidence?: unknown;
+};
+
+const QUIZ_AI_TIMEOUT_MS = 20_000;
+
 interface GenerativeModel {
   generateContent(
     options: unknown,
@@ -36,6 +42,16 @@ interface GoogleGenerativeAIConstructor {
 
 interface GenerativeAIModule {
   GoogleGenerativeAI?: GoogleGenerativeAIConstructor;
+}
+
+function normalizeGroundingText(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
 }
 
 /**
@@ -344,15 +360,142 @@ function createFallbackQuiz(params: GenerateQuizParams): IQuizData {
 }
 
 /**
+ * Phương án dự phòng miễn phí: tạo câu điền khuyết và tự luận trực tiếp từ
+ * câu trong tài liệu. Không gọi API, nên vẫn dùng được khi Gemini quá tải.
+ */
+function createDocumentFallbackQuiz(
+  params: GenerateQuizParams,
+  content: string,
+): IQuizData {
+  const topic = params.topic || 'Nội dung bài học';
+  const mcCount = Math.max(1, Math.min(params.multipleChoiceCount || 4, 10));
+  const essayCount = Math.max(0, Math.min(params.essayCount ?? 1, 5));
+  const fragments = content
+    .replace(/\r/g, '\n')
+    .replace(/[`*_>#]/g, ' ')
+    .split(/\n+|(?<=[.!?;:])\s+/)
+    .map((item) => item.replace(/\s+/g, ' ').trim())
+    .filter((item) => item.split(' ').length >= 5 && item.length <= 280);
+  const usableFragments = fragments.length
+    ? fragments
+    : [content.slice(0, 280)];
+  const stopWords = new Set([
+    'và',
+    'của',
+    'các',
+    'cho',
+    'trong',
+    'được',
+    'một',
+    'những',
+    'với',
+    'là',
+    'khi',
+    'này',
+    'theo',
+    'đến',
+    'từ',
+    'để',
+    'that',
+    'with',
+    'from',
+    'the',
+    'and',
+    'for',
+    'this',
+    'into',
+    'your',
+  ]);
+  const terms = Array.from(
+    new Set(
+      usableFragments.flatMap(
+        (item) => item.match(/[\p{L}\p{N}][\p{L}\p{N}-]{3,}/gu) || [],
+      ),
+    ),
+  ).filter((term) => !stopWords.has(term.toLowerCase()));
+  const questions: IQuizQuestion[] = [];
+
+  for (let index = 0; index < mcCount; index++) {
+    const source = usableFragments[index % usableFragments.length];
+    const sourceTerms = (source.match(/[\p{L}\p{N}][\p{L}\p{N}-]{3,}/gu) || [])
+      .filter((term) => !stopWords.has(term.toLowerCase()))
+      .sort((a, b) => b.length - a.length);
+    const answer = sourceTerms[0] || terms[index % terms.length] || 'nội dung';
+    const alternatives = terms
+      .filter((term) => term.toLowerCase() !== answer.toLowerCase())
+      .filter((term, termIndex, list) => list.indexOf(term) === termIndex)
+      .slice(index, index + 3);
+    while (alternatives.length < 3) {
+      alternatives.push(
+        `Phương án ${String.fromCharCode(66 + alternatives.length)}`,
+      );
+    }
+    const options = [answer, ...alternatives.slice(0, 3)];
+    const rotation = index % options.length;
+    const shuffledOptions = [
+      ...options.slice(rotation),
+      ...options.slice(0, rotation),
+    ];
+    const blankedSentence = source.replace(
+      new RegExp(answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'),
+      '_____',
+    );
+
+    questions.push({
+      id: `doc_mc_${Date.now()}_${index + 1}`,
+      type: 'MULTIPLE_CHOICE',
+      question: `Điền từ phù hợp vào chỗ trống theo tài liệu: “${blankedSentence}”`,
+      options: shuffledOptions,
+      correctAnswer: shuffledOptions.indexOf(answer),
+      explanation: `Đáp án được trích từ tài liệu: “${source}”`,
+      points: 10,
+    });
+  }
+
+  for (let index = 0; index < essayCount; index++) {
+    const source = usableFragments[(mcCount + index) % usableFragments.length];
+    questions.push({
+      id: `doc_essay_${Date.now()}_${index + 1}`,
+      type: 'ESSAY',
+      question: `Dựa vào tài liệu, hãy trình bày và giải thích ý chính trong nội dung sau: “${source}”`,
+      sampleAnswer: source,
+      explanation:
+        'Bài làm cần nêu đúng ý chính của đoạn trích và diễn đạt rõ ràng.',
+      points: 20,
+    });
+  }
+
+  return {
+    title: `Đề gợi ý từ tài liệu: ${topic}`,
+    description:
+      'Bộ câu hỏi dự phòng được tạo trực tiếp từ nội dung tài liệu. Giảng viên nên duyệt và chỉnh sửa trước khi xuất bản.',
+    passingScore: 80,
+    questions,
+  };
+}
+
+/**
  * Gọi Gemini API để sinh câu hỏi trắc nghiệm và tự luận từ nội dung bài học
  */
-export async function generateQuizWithAi(
-  params: GenerateQuizParams,
-): Promise<{ quiz: IQuizData; isAiGenerated: boolean; message?: string }> {
+export async function generateQuizWithAi(params: GenerateQuizParams): Promise<{
+  quiz: IQuizData | null;
+  isAiGenerated: boolean;
+  message?: string;
+}> {
   const apiKey = process.env.GEMINI_API_KEY;
+  const rawContent = (params.content || '').trim();
 
-  // Nếu là key mẫu hoặc chưa cấu hình, dùng bộ câu hỏi thông minh
+  // Không trả bộ đề template khi giảng viên đã dán tài liệu: template sẽ khiến
+  // UI hiểu nhầm là AI đã đọc tài liệu trong khi thực tế không hề bám nội dung.
   if (isSampleKey(apiKey)) {
+    if (rawContent) {
+      return {
+        quiz: createDocumentFallbackQuiz(params, rawContent),
+        isAiGenerated: false,
+        message:
+          'Gemini chưa được cấu hình hợp lệ. Hệ thống đã tạo bộ câu hỏi gợi ý trực tiếp từ tài liệu; vui lòng duyệt trước khi xuất bản.',
+      };
+    }
     return {
       quiz: createFallbackQuiz(params),
       isAiGenerated: false,
@@ -362,7 +505,7 @@ export async function generateQuizWithAi(
   }
 
   const topic = params.topic.trim();
-  const context = (params.content || '').trim().slice(0, 12000); // Giới hạn ký tự an toàn
+  const context = rawContent.slice(0, 12000); // Giới hạn ký tự an toàn
   const mcCount = Math.max(1, Math.min(params.multipleChoiceCount || 4, 10));
   const essayCount = Math.max(0, Math.min(params.essayCount ?? 1, 5));
   const difficulty = params.difficulty || 'Medium';
@@ -405,6 +548,7 @@ BẮT BUỘC TRẢ VỀ ĐÚNG 1 ĐỐI TƯỢNG JSON thuần túy (không kèm 
       ],
       "correctAnswer": 0,
       "explanation": "Giải thích chi tiết tại sao đáp án này đúng dựa vào bài giảng.",
+      "sourceEvidence": "Trích nguyên văn một câu hoặc cụm câu từ tài liệu chứng minh đáp án đúng",
       "points": ${difficulty === 'Hard' ? 15 : 10}
     },
     {
@@ -413,6 +557,7 @@ BẮT BUỘC TRẢ VỀ ĐÚNG 1 ĐỐI TƯỢNG JSON thuần túy (không kèm 
       "question": "Nội dung câu hỏi tự luận yêu cầu giải thích, so sánh hoặc phân tích?",
       "sampleAnswer": "Đáp án mẫu chi tiết cần nêu được các ý chính...",
       "explanation": "Tiêu chí chấm điểm cụ thể từng ý để làm barem chấm.",
+      "sourceEvidence": "Trích nguyên văn một câu hoặc cụm câu từ tài liệu làm căn cứ cho câu hỏi",
       "points": ${difficulty === 'Hard' ? 30 : difficulty === 'Easy' ? 10 : 20}
     }
   ]
@@ -427,16 +572,28 @@ Nội dung chi tiết bài giảng / Transcript:
 ${context || topic}
 """
 
+QUY TẮC BÁM SÁT TÀI LIỆU:
+- CHỈ được hỏi các kiến thức có mặt trong phần tài liệu phía trên; không dùng kiến thức nền bên ngoài.
+- Mỗi câu hỏi bắt buộc có sourceEvidence là đoạn trích NGUYÊN VĂN từ tài liệu, tối đa 180 ký tự.
+- Nếu tài liệu không đủ căn cứ, không được tự bịa thêm để đủ số lượng.
+- Đáp án đúng và explanation phải được chứng minh trực tiếp bởi sourceEvidence.
+
 Hãy tạo bộ câu hỏi theo đúng cấu trúc JSON yêu cầu.`;
 
   let responseJsonText = '';
 
-  // 1. Thử gọi REST API trực tiếp của Google Gemini với fetch
+  // Chỉ gọi một lần qua REST. Trước đây khi REST mất 45 giây, code còn gọi SDK
+  // nối tiếp không timeout nên UI có thể bị treo rất lâu.
+  let requestTimeout: ReturnType<typeof setTimeout> | undefined;
+  let requestErrorMessage = '';
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey!)}`;
-    const res = await fetch(endpoint, {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey!)}`;
+    const controller = new AbortController();
+    requestTimeout = setTimeout(() => controller.abort(), QUIZ_AI_TIMEOUT_MS);
+    let res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
       body: JSON.stringify({
         contents: [
           {
@@ -449,8 +606,44 @@ ${userPrompt}`,
             ],
           },
         ],
+        generationConfig: {
+          temperature: 0.2,
+          responseMimeType: 'application/json',
+        },
       }),
     });
+    // 503 là lỗi tạm thời của nhà cung cấp. Thử lại một lần sau thời gian ngắn
+    // trong cùng giới hạn 20 giây; không tạo chuỗi retry kéo dài.
+    if (res.status === 503 && !controller.signal.aborted) {
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      if (!controller.signal.aborted) {
+        res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  {
+                    text: `${systemPrompt}
+
+${userPrompt}`,
+                  },
+                ],
+              },
+            ],
+            generationConfig: {
+              temperature: 0.2,
+              responseMimeType: 'application/json',
+            },
+          }),
+        });
+      }
+    }
+
+    clearTimeout(requestTimeout);
+    requestTimeout = undefined;
 
     if (res.ok) {
       const data = (await res.json()) as {
@@ -464,21 +657,39 @@ ${userPrompt}`,
           .join('')
           .trim() || '';
     } else {
+      requestErrorMessage =
+        res.status === 503
+          ? 'Dịch vụ AI đang tạm quá tải. Hệ thống đã tự thử lại một lần; vui lòng thử lại sau ít phút.'
+          : `Dịch vụ AI phản hồi lỗi (${res.status}).`;
       console.warn('[AI Quiz] REST API returned status', res.status);
     }
   } catch (err) {
+    requestErrorMessage =
+      err instanceof Error && err.name === 'AbortError'
+        ? 'AI chưa phản hồi trong 20 giây. Vui lòng thử lại hoặc rút ngắn tài liệu.'
+        : 'Không thể kết nối đến dịch vụ AI lúc này. Vui lòng thử lại.';
     console.warn('[AI Quiz] Fetch error:', err);
+  } finally {
+    if (requestTimeout) clearTimeout(requestTimeout);
   }
 
-  // 2. Thử SDK nếu fetch thất bại
-  if (!responseJsonText) {
+  // SDK cũ chỉ được bật khi cấu hình tường minh; mặc định không chạy để không
+  // biến một request chậm thành hai request nối tiếp không giới hạn thời gian.
+  const enableLegacySdkFallback =
+    process.env.AI_QUIZ_ENABLE_LEGACY_SDK === 'true';
+  if (!responseJsonText && enableLegacySdkFallback) {
     try {
       const packageName = '@google/generative-ai';
       const mod = (await import(packageName)) as GenerativeAIModule;
-      if (mod.GoogleGenerativeAI) {
-        const genAI = new mod.GoogleGenerativeAI(apiKey!);
-        const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+      const GoogleGenerativeAI = mod.GoogleGenerativeAI;
+      if (GoogleGenerativeAI) {
+        const genAI = new GoogleGenerativeAI(apiKey!);
+        const model = genAI.getGenerativeModel({ model: 'gemini-3.8-flash' });
         const result = await model.generateContent({
+          generationConfig: {
+            temperature: 0.2,
+            responseMimeType: 'application/json',
+          },
           contents: [
             {
               role: 'user',
@@ -518,20 +729,44 @@ ${userPrompt}`,
         Array.isArray(parsed.questions) &&
         parsed.questions.length > 0
       ) {
+        const groundedQuestions = parsed.questions as GroundedQuizQuestion[];
+        const normalizedContext = normalizeGroundingText(context);
+        const invalidEvidenceCount = groundedQuestions.filter((question) => {
+          const evidence = String(question.sourceEvidence || '').trim();
+          const normalizedEvidence = normalizeGroundingText(evidence);
+          return (
+            normalizedEvidence.length >= 12 &&
+            !normalizedContext.includes(normalizedEvidence)
+          );
+        }).length;
+
+        // Gemini đôi khi diễn đạt lại evidence hoặc bỏ field này dù nội dung
+        // câu hỏi vẫn đúng. Evidence là lớp kiểm tra chất lượng, không nên làm
+        // hỏng toàn bộ đề; prompt vẫn yêu cầu mọi câu chỉ dựa trên tài liệu.
+        if (invalidEvidenceCount > 0) {
+          console.warn(
+            `[AI Quiz] ${invalidEvidenceCount} sourceEvidence không khớp nguyên văn; chấp nhận đề vì AI có thể paraphrase.`,
+          );
+        }
+
         // Chuẩn hóa id và format các câu hỏi
-        parsed.questions = parsed.questions.map((q, idx) => ({
-          ...q,
-          id: q.id || `q_${Date.now()}_${idx + 1}`,
-          points:
-            q.points ||
-            (q.type === 'ESSAY'
-              ? difficulty === 'Hard'
-                ? 30
-                : 20
-              : difficulty === 'Hard'
-                ? 15
-                : 10),
-        }));
+        parsed.questions = groundedQuestions.map((question, idx) => {
+          const q = { ...question };
+          delete q.sourceEvidence;
+          return {
+            ...q,
+            id: q.id || `q_${Date.now()}_${idx + 1}`,
+            points:
+              q.points ||
+              (q.type === 'ESSAY'
+                ? difficulty === 'Hard'
+                  ? 30
+                  : 20
+                : difficulty === 'Hard'
+                  ? 15
+                  : 10),
+          };
+        });
 
         return {
           quiz: parsed,
@@ -543,7 +778,17 @@ ${userPrompt}`,
     }
   }
 
-  // Nếu parse lỗi hoặc API không phản hồi, dùng bộ câu hỏi theo đúng độ khó đã cấu hình
+  // Có tài liệu đầu vào thì phải báo lỗi minh bạch, không được trả template không
+  // liên quan rồi gắn mác AI-generated.
+  if (rawContent) {
+    return {
+      quiz: createDocumentFallbackQuiz(params, rawContent),
+      isAiGenerated: false,
+      message: `${requestErrorMessage || 'AI chưa thể tạo đề lúc này.'} Hệ thống đã tạo bộ câu hỏi gợi ý trực tiếp từ tài liệu; vui lòng duyệt trước khi xuất bản.`,
+    };
+  }
+
+  // Không có tài liệu thì mới dùng bộ câu hỏi theo chủ đề làm fallback.
   return {
     quiz: createFallbackQuiz(params),
     isAiGenerated: false,
@@ -596,7 +841,7 @@ BẮT BUỘC TRẢ VỀ ĐÚNG 1 JSON thuần túy:
 }`;
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey!)}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey!)}`;
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

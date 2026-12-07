@@ -78,7 +78,7 @@ export const CartPage: React.FC = () => {
           /* Empty State */
           <div className="cart-page-empty-state">
             <div className="cart-page-empty-icon-circle">
-              <IconlyBuy size={56} color="#0056d2" />
+              <IconlyBuy size={56} color="#111111" />
             </div>
             <h2>
               {language === 'vi'

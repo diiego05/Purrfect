@@ -166,7 +166,7 @@
 
 .btn-next-lecture {
   padding: 8px 18px;
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -233,7 +233,7 @@
 
 .q-type-badge.badge-mc {
   background: #eff6ff;
-  color: #2563eb;
+  color: #111111;
   border: 1px solid #bfdbfe;
 }
 
@@ -281,15 +281,15 @@
 }
 
 .mc-option-btn:hover:not(:disabled) {
-  border-color: #0056d2;
+  border-color: #111111;
   background: #f0f7ff;
 }
 
 .mc-option-btn.opt-selected {
-  border-color: #0056d2;
+  border-color: #111111;
   background: #eff6ff;
   font-weight: 600;
-  color: #0056d2;
+  color: #111111;
 }
 
 .mc-option-btn.opt-is-correct {
@@ -321,7 +321,7 @@
 }
 
 .opt-selected .opt-letter {
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
 }
 
@@ -368,8 +368,8 @@
 }
 
 .essay-input-area:focus:not(:disabled) {
-  border-color: #0056d2;
-  box-shadow: 0 0 0 2px rgba(0, 86, 210, 0.15);
+  border-color: #111111;
+  box-shadow: 0 0 0 2px rgba(17, 17, 17, 0.15);
 }
 
 .ai-essay-review-panel {
@@ -425,7 +425,7 @@
   border-radius: 6px;
   font-size: 0.85rem;
   color: #334155;
-  border-left: 3px solid #0056d2;
+  border-left: 3px solid #111111;
 }
 
 /* AI Explanation Box */
@@ -435,7 +435,7 @@
   background: #ffffff;
   border: 1px solid #bae6fd;
   border-radius: 8px;
-  border-left: 4px solid #0056d2;
+  border-left: 4px solid #111111;
 }
 
 .ai-exp-header {
@@ -480,7 +480,7 @@
   align-items: center;
   gap: 8px;
   padding: 10px 24px;
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -782,7 +782,7 @@
 .quiz-live-timer strong {
   font-family: 'Consolas', monospace;
   font-size: 1.05rem;
-  color: #0056d2;
+  color: #111111;
 }
 
 .quiz-live-timer.urgent {

@@ -6,6 +6,7 @@ import { Order } from '../models/Order';
 import { UserInteraction } from '../models/UserInteraction';
 import { AuthRequest } from '../middlewares/auth';
 import cloudinary from '../config/cloudinary';
+import { invalidateHomeCourseListsCache } from './courseController';
 
 /**
  * Helper tạo slug từ tiêu đề tiếng Việt
@@ -239,7 +240,11 @@ export const getInstructorCourseById = async (
 
     res.status(200).json({
       success: true,
-      data: course,
+      // Khi giảng viên mở lại để soạn thảo, ưu tiên đúng bản nháp đã lưu;
+      // bản phát hành vẫn được giữ nguyên cho người học.
+      data: course.draftData
+        ? { ...course, ...(course.draftData as Record<string, unknown>) }
+        : course,
     });
   } catch (error) {
     console.error(
@@ -272,6 +277,8 @@ export const createCourseDraft = async (
       title,
       shortDescription,
       description,
+      learningOutcomes,
+      skillNames,
       categoryId,
       level,
       skillIds,
@@ -328,6 +335,20 @@ export const createCourseDraft = async (
       slug: uniqueSlug,
       shortDescription: shortDescription ? shortDescription.trim() : '',
       description: description ? description.trim() : '',
+      learningOutcomes: Array.isArray(learningOutcomes)
+        ? learningOutcomes
+            .filter((item) => typeof item === 'string')
+            .map((item) => item.trim())
+            .filter(Boolean)
+            .slice(0, 10)
+        : [],
+      skillNames: Array.isArray(skillNames)
+        ? skillNames
+            .filter((item) => typeof item === 'string')
+            .map((item) => item.trim())
+            .filter(Boolean)
+            .slice(0, 20)
+        : [],
       categoryId:
         categoryId && mongoose.Types.ObjectId.isValid(categoryId)
           ? categoryId
@@ -352,6 +373,7 @@ export const createCourseDraft = async (
     });
 
     await newCourse.save();
+    void invalidateHomeCourseListsCache();
 
     res.status(201).json({
       success: true,
@@ -413,6 +435,8 @@ export const updateCourse = async (
       title,
       shortDescription,
       description,
+      learningOutcomes,
+      skillNames,
       categoryId,
       level,
       skillIds,
@@ -437,6 +461,35 @@ export const updateCourse = async (
       return;
     }
 
+    // Khóa đã phát hành có một bản công khai riêng. Lưu nháp chỉ ghi phần
+    // chỉnh sửa, tuyệt đối không thay đổi status/nội dung bản đang bán.
+    if (course.status === 'PUBLISHED' && status === 'DRAFT') {
+      course.draftData = {
+        title,
+        shortDescription,
+        description,
+        learningOutcomes,
+        skillNames,
+        categoryId,
+        level,
+        skillIds,
+        thumbnailUrl,
+        price: newPrice,
+        discountPrice: newDiscountPrice > 0 ? newDiscountPrice : undefined,
+        sections,
+        savedAt: new Date().toISOString(),
+      };
+      course.markModified('draftData');
+      await course.save();
+      res.status(200).json({
+        success: true,
+        message:
+          'Đã lưu bản chỉnh sửa nháp. Khóa học đang phát hành không bị thay đổi.',
+        data: course,
+      });
+      return;
+    }
+
     if (title && title.trim()) {
       course.title = title.trim();
     }
@@ -445,6 +498,20 @@ export const updateCourse = async (
     }
     if (description !== undefined) {
       course.description = description.trim();
+    }
+    if (Array.isArray(learningOutcomes)) {
+      course.learningOutcomes = learningOutcomes
+        .filter((item) => typeof item === 'string')
+        .map((item) => item.trim())
+        .filter(Boolean)
+        .slice(0, 10);
+    }
+    if (Array.isArray(skillNames)) {
+      course.skillNames = skillNames
+        .filter((item) => typeof item === 'string')
+        .map((item) => item.trim())
+        .filter(Boolean)
+        .slice(0, 20);
     }
     if (categoryId && mongoose.Types.ObjectId.isValid(categoryId)) {
       course.categoryId = categoryId;
@@ -487,6 +554,7 @@ export const updateCourse = async (
     }
 
     await course.save();
+    void invalidateHomeCourseListsCache();
 
     res.status(200).json({
       success: true,
@@ -541,7 +609,7 @@ Yêu cầu định dạng:
 2. Trích xuất trung thực, chính xác, không bịa đặt, không thêm lời bình hay chào hỏi ngoài lời nói thực tế.
 3. Nếu tệp không có tiếng nói hoặc chỉ có nhạc nền, trả về: [00:00] (Không phát hiện giọng nói trong video).`;
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -875,6 +943,7 @@ export const submitCourseForApproval = async (
     course.status = 'PENDING_APPROVAL';
     course.rejectionReason = '';
     await course.save();
+    void invalidateHomeCourseListsCache();
 
     res.status(200).json({
       success: true,
@@ -940,6 +1009,7 @@ export const deleteOrDisableCourse = async (
       // Tự động chuyển sang trạng thái DISABLED thay vì xóa
       course.status = 'DISABLED';
       await course.save();
+      void invalidateHomeCourseListsCache();
 
       res.status(200).json({
         success: true,
@@ -955,6 +1025,7 @@ export const deleteOrDisableCourse = async (
     course.isDeleted = true;
     course.deletedAt = new Date();
     await course.save();
+    void invalidateHomeCourseListsCache();
 
     res.status(200).json({
       success: true,
@@ -1017,6 +1088,7 @@ export const toggleCourseStatus = async (
     }
 
     await course.save();
+    void invalidateHomeCourseListsCache();
 
     res.status(200).json({
       success: true,
@@ -1202,6 +1274,7 @@ export const approveCourse = async (
     course.publishedAt = new Date();
     course.rejectionReason = undefined;
     await course.save();
+    void invalidateHomeCourseListsCache();
 
     const populated = await Course.findById(course._id)
       .populate('categoryId', 'name slug')
@@ -1254,6 +1327,7 @@ export const rejectCourse = async (
         ? String(reason).trim()
         : 'Nội dung khóa học chưa đạt tiêu chuẩn phê duyệt.';
     await course.save();
+    void invalidateHomeCourseListsCache();
 
     const populated = await Course.findById(course._id)
       .populate('categoryId', 'name slug')
@@ -2369,6 +2443,7 @@ export const removeStudentFromCourse = async (
       if (course && (course.totalStudents || 0) > 0) {
         course.totalStudents -= 1;
         await course.save();
+        void invalidateHomeCourseListsCache();
       }
     }
 
@@ -2430,21 +2505,17 @@ export const enrollManualStudent = async (
       String(course.instructorId) !== String(req.user._id) &&
       req.user.role !== 'ADMIN'
     ) {
-      res
-        .status(403)
-        .json({
-          success: false,
-          message: 'Bạn không có quyền ghi danh cho khóa học này.',
-        });
+      res.status(403).json({
+        success: false,
+        message: 'Bạn không có quyền ghi danh cho khóa học này.',
+      });
       return;
     }
     if (paymentMethod !== 'FREE') {
-      res
-        .status(400)
-        .json({
-          success: false,
-          message: 'Ghi danh thủ công chỉ hỗ trợ hình thức miễn phí.',
-        });
+      res.status(400).json({
+        success: false,
+        message: 'Ghi danh thủ công chỉ hỗ trợ hình thức miễn phí.',
+      });
       return;
     }
 
@@ -2507,6 +2578,7 @@ export const enrollManualStudent = async (
     // Cập nhật số học viên của khóa học
     course.totalStudents = (course.totalStudents || 0) + 1;
     await course.save();
+    void invalidateHomeCourseListsCache();
 
     res.status(201).json({
       success: true,

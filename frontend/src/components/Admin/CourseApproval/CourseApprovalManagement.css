@@ -58,7 +58,7 @@
 .approval-stat-card:hover {
   transform: translateY(-2px);
   border-color: #bfdbfe;
-  box-shadow: 0 6px 16px rgba(0, 86, 210, 0.08);
+  box-shadow: 0 6px 16px rgba(17, 17, 17, 0.08);
 }
 
 .approval-stat-icon {
@@ -91,7 +91,7 @@
 
 .stat-icon-blue {
   background: #eff6ff;
-  color: #0056d2;
+  color: #111111;
   border: 1px solid #bfdbfe;
 }
 
@@ -150,12 +150,12 @@
 }
 
 .approval-tab-btn:hover {
-  color: #0056d2;
+  color: #111111;
   background: #f1f5f9;
 }
 
 .approval-tab-btn.active {
-  color: #0056d2;
+  color: #111111;
   background: #eff6ff;
   border-color: #bfdbfe;
   font-weight: 600;
@@ -171,7 +171,7 @@
 }
 
 .approval-tab-btn.active .approval-tab-badge {
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
 }
 
@@ -194,8 +194,8 @@
 }
 
 .approval-search-box:focus-within {
-  border-color: #0056d2;
-  box-shadow: 0 0 0 3px rgba(0, 86, 210, 0.12);
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.12);
 }
 
 .approval-search-box input {
@@ -288,7 +288,7 @@
 }
 
 .approval-course-title:hover {
-  color: #0056d2;
+  color: #111111;
 }
 
 .approval-course-sub {
@@ -457,7 +457,7 @@
 
 .btn-action-inspect:hover {
   background: #f1f5f9;
-  color: #0056d2;
+  color: #111111;
   border-color: #94a3b8;
 }
 
@@ -678,13 +678,13 @@
 
 .inspection-tab-btn:hover {
   background: #f1f5f9;
-  color: #0056d2;
+  color: #111111;
 }
 
 .inspection-tab-btn.active {
   background: #eff6ff;
   border-color: #bfdbfe;
-  color: #0056d2;
+  color: #111111;
   font-weight: 600;
 }
 
@@ -754,6 +754,6 @@
 
 .rejection-chip:hover {
   background: #eff6ff;
-  color: #0056d2;
+  color: #111111;
   border-color: #bfdbfe;
 }

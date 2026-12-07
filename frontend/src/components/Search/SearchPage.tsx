@@ -350,18 +350,6 @@ export const SearchPage: React.FC = () => {
             <div className="search-results-meta-line">
               <span className="search-results-count">
                 Tìm thấy <strong>{courses.length}</strong> khóa học
-                {courses.length > visibleCount && (
-                  <span
-                    style={{
-                      color: '#64748b',
-                      fontSize: '13px',
-                      marginLeft: '6px',
-                    }}
-                  >
-                    (Đang hiển thị {Math.min(visibleCount, courses.length)}{' '}
-                    khóa)
-                  </span>
-                )}
                 {debouncedQuery && (
                   <>
                     {' '}
@@ -434,7 +422,7 @@ export const SearchPage: React.FC = () => {
                         borderRadius: '24px',
                         fontSize: '0.9rem',
                         fontWeight: 600,
-                        color: '#0056d2',
+                        color: '#111111',
                         cursor: 'pointer',
                         boxShadow: '0 2px 6px rgba(0,0,0,0.04)',
                         transition: 'all 0.2s',
@@ -450,16 +438,13 @@ export const SearchPage: React.FC = () => {
                         ? 'Đang tải thêm khóa học...'
                         : `Xem thêm khóa học (còn ${courses.length - visibleCount} khóa)`}
                     </button>
-                    <span style={{ fontSize: '12px', color: '#94a3b8' }}>
-                      Tự động tải thêm khi cuộn trang
-                    </span>
                   </div>
                 )}
               </>
             ) : (
               <div className="search-empty-state">
                 <div className="search-empty-icon-wrap">
-                  <IconlySearch size={36} color="#0056d2" />
+                  <IconlySearch size={36} color="#111111" />
                 </div>
                 <h3 className="search-empty-title">
                   Không tìm thấy khóa học nào phù hợp

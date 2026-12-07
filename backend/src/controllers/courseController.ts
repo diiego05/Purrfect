@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
+import { deleteRedisKey, getRedisJson, setRedisJson } from '../config/redis';
 import { Readable } from 'stream';
 import cloudinary from '../config/cloudinary';
 import { Course, ICourse } from '../models/Course';
@@ -15,6 +16,13 @@ import {
 } from '../services/recommendationService';
 import { issueCertificate } from './certificateController';
 import { computeCourseProgress } from '../utils/courseProgress';
+
+const HOME_COURSE_LISTS_CACHE_KEY = 'home:course-lists:v1';
+const HOME_COURSE_LISTS_CACHE_TTL_SECONDS = 300;
+
+export const invalidateHomeCourseListsCache = async (): Promise<void> => {
+  await deleteRedisKey(HOME_COURSE_LISTS_CACHE_KEY);
+};
 
 // Danh sách dữ liệu mẫu chất lượng cao khởi tạo ban đầu
 export const initialCategories = [
@@ -524,28 +532,41 @@ export const getHomeCourses = async (
         .limit(8);
     }
 
-    const bestSellers = await Course.find({
-      status: 'PUBLISHED',
-      isDeleted: false,
-    })
-      .populate('categoryId', 'name slug')
-      .sort({ totalStudents: -1 })
-      .limit(8);
+    type HomeCourseLists = { bestSellers: ICourse[]; newReleases: ICourse[] };
+    let cachedLists = await getRedisJson<HomeCourseLists>(
+      HOME_COURSE_LISTS_CACHE_KEY,
+    );
 
-    const newReleases = await Course.find({
-      status: 'PUBLISHED',
-      isDeleted: false,
-    })
-      .populate('categoryId', 'name slug')
-      .sort({ createdAt: -1 })
-      .limit(8);
+    if (!cachedLists) {
+      const [bestSellers, newReleases] = await Promise.all([
+        Course.find({ status: 'PUBLISHED', isDeleted: false })
+          .populate('categoryId', 'name slug')
+          .sort({ totalStudents: -1 })
+          .limit(8)
+          .lean(),
+        Course.find({ status: 'PUBLISHED', isDeleted: false })
+          .populate('categoryId', 'name slug')
+          .sort({ createdAt: -1 })
+          .limit(8)
+          .lean(),
+      ]);
+      cachedLists = {
+        bestSellers: bestSellers as ICourse[],
+        newReleases: newReleases as ICourse[],
+      };
+      void setRedisJson(
+        HOME_COURSE_LISTS_CACHE_KEY,
+        cachedLists,
+        HOME_COURSE_LISTS_CACHE_TTL_SECONDS,
+      );
+    }
 
     res.status(200).json({
       success: true,
       data: {
         forYou,
-        bestSellers,
-        newReleases,
+        bestSellers: cachedLists.bestSellers,
+        newReleases: cachedLists.newReleases,
       },
     });
   } catch (error) {
@@ -705,7 +726,7 @@ export const getCourses = async (
  * Lấy chi tiết khóa học theo slug
  */
 export const getCourseBySlug = async (
-  req: Request,
+  req: AuthRequest,
   res: Response,
 ): Promise<void> => {
   try {
@@ -718,12 +739,18 @@ export const getCourseBySlug = async (
       slugAliases.push('tieng-trung-giao-tiep-thuong-mai-nguoi-di-lam');
     }
 
-    const query = isObjectId
+    const isDraftPreview = req.query.preview === 'draft';
+    const query: Record<string, unknown> = isObjectId
       ? {
           $or: [{ slug: { $in: slugAliases } }, { _id: slug }],
           isDeleted: false,
+          ...(isDraftPreview ? {} : { status: 'PUBLISHED' }),
         }
-      : { slug: { $in: slugAliases }, isDeleted: false };
+      : {
+          slug: { $in: slugAliases },
+          isDeleted: false,
+          ...(isDraftPreview ? {} : { status: 'PUBLISHED' }),
+        };
 
     const course = await Course.findOne(query)
       .populate('categoryId', 'name slug description')
@@ -741,9 +768,57 @@ export const getCourseBySlug = async (
       return;
     }
 
+    if (isDraftPreview) {
+      const userId = String(req.user?._id || '');
+      const courseOwner = course as unknown as {
+        instructorId?: { _id?: unknown } | unknown;
+      };
+      const instructorId = String(
+        (courseOwner.instructorId as { _id?: unknown })?._id ||
+          courseOwner.instructorId ||
+          '',
+      );
+      if (!userId || (req.user?.role !== 'ADMIN' && userId !== instructorId)) {
+        res.status(403).json({
+          success: false,
+          message: 'Bạn không có quyền xem thử bản nháp này',
+        });
+        return;
+      }
+    }
+
+    const courseData =
+      isDraftPreview && course.draftData
+        ? {
+            ...course.toObject(),
+            ...(course.draftData as Record<string, unknown>),
+          }
+        : course.toObject();
+
+    // Trang công khai/phòng học không nhận các chương, bài học hoặc quiz đã ẩn.
+    // Bản xem thử của giảng viên vẫn giữ nguyên toàn bộ cấu trúc để quản lý.
+    const publicCourseData = isDraftPreview
+      ? courseData
+      : {
+          ...courseData,
+          sections: Array.isArray(courseData.sections)
+            ? courseData.sections
+                .filter((section: { isHidden?: boolean }) => !section.isHidden)
+                .map((section: { lectures?: unknown[] }) => ({
+                  ...section,
+                  lectures: Array.isArray(section.lectures)
+                    ? section.lectures.filter(
+                        (lecture) =>
+                          !(lecture as { isHidden?: boolean }).isHidden,
+                      )
+                    : [],
+                }))
+            : [],
+        };
+
     res.status(200).json({
       success: true,
-      data: course,
+      data: publicCourseData,
     });
   } catch (error) {
     console.error('[CourseController] getCourseBySlug error:', error);

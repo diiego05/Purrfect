@@ -33,6 +33,28 @@ export const categoryApi = {
     );
   },
 
+  /** [Admin] Lấy cả danh mục đang ẩn để quản trị. */
+  async getAdminCategories(): Promise<CategoryApiResponse<CategoryItem[]>> {
+    const res = await authFetch(`${API_BASE}/admin/all?includeHidden=true`);
+    return parseJsonSafe<CategoryApiResponse<CategoryItem[]>>(
+      res,
+      'Không thể tải danh sách danh mục quản trị',
+    );
+  },
+
+  /** [Admin] Lấy cây danh mục bao gồm các mục đang ẩn. */
+  async getAdminCategoryTree(): Promise<
+    CategoryApiResponse<CategoryTreeNode[]>
+  > {
+    const res = await authFetch(
+      `${API_BASE}/admin/all?includeHidden=true&tree=true`,
+    );
+    return parseJsonSafe<CategoryApiResponse<CategoryTreeNode[]>>(
+      res,
+      'Không thể tải cấu trúc danh mục quản trị',
+    );
+  },
+
   /**
    * Lấy thông tin chi tiết danh mục theo ID hoặc Slug
    */

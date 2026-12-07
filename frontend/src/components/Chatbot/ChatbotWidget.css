@@ -19,7 +19,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
   color: #ffffff;
   border: none;
   border-radius: 9999px;
@@ -28,7 +28,7 @@
   font-weight: 600;
   cursor: pointer;
   box-shadow:
-    0 8px 24px rgba(99, 102, 241, 0.4),
+    0 8px 24px rgba(17, 17, 17, 0.28),
     0 2px 6px rgba(0, 0, 0, 0.1);
   transition:
     transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
@@ -39,7 +39,7 @@
 .chatbot-fab:hover {
   transform: translateY(-2px) scale(1.03);
   box-shadow:
-    0 12px 30px rgba(99, 102, 241, 0.5),
+    0 12px 30px rgba(17, 17, 17, 0.36),
     0 4px 10px rgba(0, 0, 0, 0.15);
 }
 
@@ -63,7 +63,7 @@
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  border: 2px solid rgba(236, 72, 153, 0.6);
+  border: 2px solid rgba(17, 17, 17, 0.5);
   animation: chatbot-pulse 2s infinite cubic-bezier(0.24, 0, 0.38, 1);
   pointer-events: none;
 }
@@ -133,7 +133,7 @@
    Header
    ========================================================================== */
 .chatbot-header {
-  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 60%, #4338ca 100%);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
   color: #ffffff;
   padding: 14px 16px;
   display: flex;
@@ -172,7 +172,7 @@
   height: 10px;
   border-radius: 50%;
   background: #10b981;
-  border: 2px solid #312e81;
+  border: 2px solid #111111;
 }
 
 .chatbot-title {
@@ -181,13 +181,6 @@
   font-weight: 700;
   color: #ffffff;
   line-height: 1.2;
-}
-
-.chatbot-subtitle {
-  font-size: 0.72rem;
-  color: #c7d2fe;
-  display: block;
-  margin-top: 2px;
 }
 
 .chatbot-header-actions {
@@ -255,13 +248,13 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #ede9fe;
+  background: #f4f4f5;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 1.1rem;
   flex-shrink: 0;
-  border: 1px solid #ddd6fe;
+  border: 1px solid #e4e4e7;
 }
 
 .chatbot-msg-content-wrapper {
@@ -279,10 +272,10 @@
 }
 
 .chatbot-bubble--user {
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
   color: #ffffff;
   border-bottom-right-radius: 4px;
-  box-shadow: 0 2px 6px rgba(99, 102, 241, 0.25);
+  box-shadow: 0 2px 6px rgba(17, 17, 17, 0.2);
 }
 
 .chatbot-bubble--assistant {
@@ -307,7 +300,7 @@
 .chatbot-dot {
   width: 7px;
   height: 7px;
-  background-color: #818cf8;
+  background-color: #27272a;
   border-radius: 50%;
   animation: chatbot-bounce 1.4s infinite ease-in-out both;
 }
@@ -381,8 +374,8 @@
 }
 
 .chatbot-course-card:hover {
-  border-color: #818cf8;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.1);
+  border-color: #27272a;
+  box-shadow: 0 2px 8px rgba(17, 17, 17, 0.1);
 }
 
 .chatbot-course-thumb {
@@ -397,7 +390,7 @@
   width: 52px;
   height: 42px;
   border-radius: 6px;
-  background: #e0e7ff;
+  background: #f4f4f5;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -441,7 +434,7 @@
 
 .chatbot-course-btn {
   background: transparent;
-  color: #4f46e5;
+  color: #111111;
   border: none;
   font-size: 0.72rem;
   font-weight: 600;
@@ -549,9 +542,9 @@
 }
 
 .chatbot-suggestion-chip:hover:not(:disabled) {
-  background: #ede9fe;
-  color: #4f46e5;
-  border-color: #a5b4fc;
+  background: #f4f4f5;
+  color: #111111;
+  border-color: #a3a3a3;
 }
 
 .chatbot-suggestion-chip:disabled {
@@ -585,12 +578,12 @@
 }
 
 .chatbot-input:focus {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.12);
 }
 
 .chatbot-send-btn {
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
   color: #ffffff;
   border: none;
   border-radius: 50%;
@@ -621,7 +614,7 @@
    ========================================================================== */
 .chatbot-streaming-cursor {
   display: inline-block;
-  color: #6366f1;
+  color: #111111;
   font-weight: 700;
   animation: chatbot-blink 0.8s infinite;
   margin-left: 2px;
@@ -639,7 +632,7 @@
 
 /* Inline links in AI messages */
 .chatbot-inline-link {
-  color: #4f46e5;
+  color: #111111;
   text-decoration: underline;
   font-weight: 600;
   cursor: pointer;

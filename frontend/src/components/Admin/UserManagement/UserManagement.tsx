@@ -257,7 +257,7 @@ export const UserManagement: React.FC = () => {
       <div className="user-mgmt-header">
         <div>
           <h1 className="user-mgmt-title">
-            <IconlyUserGroup size={28} color="#3b82f6" />
+            <IconlyUserGroup size={28} color="#27272a" />
             <span>Quản lý người dùng & Tài khoản</span>
           </h1>
           <p className="user-mgmt-subtitle">
@@ -285,7 +285,7 @@ export const UserManagement: React.FC = () => {
       <div className="user-stats-grid">
         <div className="user-stat-card">
           <div className="stat-card-icon icon-blue">
-            <IconlyUserGroup size={24} color="#3b82f6" />
+            <IconlyUserGroup size={24} color="#27272a" />
           </div>
           <div className="stat-card-info">
             <span className="stat-card-label">Tổng người dùng</span>

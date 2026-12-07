@@ -102,7 +102,7 @@
 }
 
 .onboarding-step-highlight {
-  color: #2563eb;
+  color: #111111;
 }
 
 .onboarding-progress-track {
@@ -114,7 +114,7 @@
 
 .onboarding-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #2563eb 0%, #3b82f6 100%);
+  background: linear-gradient(90deg, #111111 0%, #27272a 100%);
   border-radius: 9999px;
   transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -160,7 +160,7 @@
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #2563eb;
+  color: #111111;
   background-color: #eff6ff;
   border: 1px solid #dbeafe;
   border-radius: 9999px;
@@ -272,7 +272,7 @@
 .season-card-wrapper.selected .season-red-box {
   background-color: #6b1d28;
   box-shadow:
-    0 0 0 4px #2563eb,
+    0 0 0 4px #111111,
     0 18px 36px -6px rgba(89, 23, 32, 0.45);
 }
 
@@ -281,7 +281,7 @@
   top: -6px;
   left: 50%;
   transform: translateX(-50%);
-  background-color: #2563eb;
+  background-color: #111111;
   color: #ffffff;
   width: 24px;
   height: 24px;
@@ -291,7 +291,7 @@
   justify-content: center;
   font-size: 13px;
   font-weight: 700;
-  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.4);
+  box-shadow: 0 4px 10px rgba(17, 17, 17, 0.4);
   border: 2px solid #ffffff;
 }
 
@@ -307,7 +307,7 @@
 }
 
 .season-card-wrapper.selected .season-card-label {
-  color: #2563eb;
+  color: #111111;
 }
 
 .season-card-sublabel {
@@ -359,8 +359,8 @@
 }
 
 .onboarding-search-input:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.12);
 }
 
 .category-selection-grid {
@@ -390,9 +390,9 @@
 }
 
 .category-select-card.selected {
-  border-color: #2563eb;
+  border-color: #111111;
   background-color: #eff6ff;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.12);
 }
 
 .category-card-icon-wrap {
@@ -409,7 +409,7 @@
 }
 
 .category-select-card.selected .category-card-icon-wrap {
-  background-color: #2563eb;
+  background-color: #111111;
   color: #ffffff;
 }
 
@@ -425,7 +425,7 @@
 }
 
 .category-select-card.selected .category-card-name {
-  color: #1e40af;
+  color: #27272a;
 }
 
 .category-card-desc {
@@ -449,8 +449,8 @@
 }
 
 .category-select-card.selected .category-checkbox-indicator {
-  background-color: #2563eb;
-  border-color: #2563eb;
+  background-color: #111111;
+  border-color: #111111;
 }
 
 /* ==========================================================================
@@ -520,15 +520,15 @@
 
 .skill-pill-chip:hover {
   border-color: #93c5fd;
-  color: #2563eb;
+  color: #111111;
   transform: translateY(-1px);
 }
 
 .skill-pill-chip.selected {
   background-color: #eff6ff;
-  border-color: #2563eb;
-  color: #2563eb;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.15);
+  border-color: #111111;
+  color: #111111;
+  box-shadow: 0 2px 8px rgba(17, 17, 17, 0.15);
 }
 
 .skill-pill-plus {
@@ -539,7 +539,7 @@
 }
 
 .skill-pill-chip.selected .skill-pill-plus {
-  color: #2563eb;
+  color: #111111;
   transform: rotate(45deg);
 }
 
@@ -575,9 +575,9 @@
 }
 
 .level-card.selected {
-  border-color: #2563eb;
+  border-color: #111111;
   background-color: #fafcff;
-  box-shadow: 0 8px 24px -4px rgba(37, 99, 235, 0.18);
+  box-shadow: 0 8px 24px -4px rgba(17, 17, 17, 0.18);
 }
 
 .level-icon-badge {
@@ -593,7 +593,7 @@
 }
 
 .level-card.selected .level-icon-badge {
-  background-color: #2563eb;
+  background-color: #111111;
   color: #ffffff;
 }
 
@@ -605,7 +605,7 @@
 }
 
 .level-card.selected .level-card-title {
-  color: #2563eb;
+  color: #111111;
 }
 
 .level-card-desc {
@@ -629,14 +629,14 @@
 }
 
 .level-card.selected .level-radio-dot {
-  border-color: #2563eb;
+  border-color: #111111;
 }
 
 .level-card.selected .level-radio-dot::after {
   content: '';
   width: 10px;
   height: 10px;
-  background-color: #2563eb;
+  background-color: #111111;
   border-radius: 50%;
 }
 
@@ -687,11 +687,11 @@
   font-size: 15px;
   font-weight: 700;
   color: #ffffff;
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, #111111 0%, #111111 100%);
   border: none;
   border-radius: 12px;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 4px 14px rgba(17, 17, 17, 0.35);
   transition: all 0.2s ease;
   display: flex;
   align-items: center;
@@ -699,9 +699,9 @@
 }
 
 .onboarding-next-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  background: linear-gradient(135deg, #111111 0%, #27272a 100%);
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45);
+  box-shadow: 0 6px 20px rgba(17, 17, 17, 0.45);
 }
 
 .onboarding-next-btn:disabled {

@@ -2,6 +2,7 @@
 Collaborative Filtering Module using TruncatedSVD (Matrix Factorization)
 """
 from typing import List, Dict, Any, Optional, Set
+import hashlib
 import logging
 import numpy as np
 import pandas as pd
@@ -14,9 +15,9 @@ class SVDCollaborativeRecommender:
     def __init__(
         self,
         n_factors: int = 10,
-        min_interactions: int = 20,
-        min_users: int = 5,
-        min_courses: int = 5
+        min_interactions: int = 3,
+        min_users: int = 2,
+        min_courses: int = 2
     ):
         self.n_factors = n_factors
         self.min_interactions = min_interactions
@@ -31,6 +32,7 @@ class SVDCollaborativeRecommender:
         self.idx_to_course: Dict[int, str] = {}
         self.user_seen: Dict[str, Set[str]] = {}
         self.is_trained: bool = False
+        self._data_fingerprint: Optional[str] = None
 
     def _reset(self) -> None:
         self.user_factors = None
@@ -40,6 +42,7 @@ class SVDCollaborativeRecommender:
         self.idx_to_course = {}
         self.user_seen = {}
         self.is_trained = False
+        self._data_fingerprint = None
 
     def train(self, interactions: List[Dict[str, Any]]) -> bool:
         if not interactions or len(interactions) < self.min_interactions:
@@ -47,6 +50,18 @@ class SVDCollaborativeRecommender:
             return False
 
         try:
+            fingerprint_source = "\n".join(
+                sorted(
+                    f"{item.get('userId', '')}|{item.get('courseId', '')}|{item.get('rating', '')}"
+                    for item in interactions
+                )
+            )
+            data_fingerprint = hashlib.sha256(
+                fingerprint_source.encode("utf-8")
+            ).hexdigest()
+            if self.is_trained and data_fingerprint == self._data_fingerprint:
+                return True
+
             df = pd.DataFrame(interactions)
             required_cols = {"userId", "courseId", "rating"}
             if not required_cols.issubset(df.columns):
@@ -96,6 +111,7 @@ class SVDCollaborativeRecommender:
             self.item_factors = VT
             self.user_seen = local_user_seen
             self.is_trained = True
+            self._data_fingerprint = data_fingerprint
 
             return True
 

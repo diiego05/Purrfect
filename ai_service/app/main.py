@@ -38,9 +38,9 @@ app.add_middleware(
 cb_engine = ContentBasedRecommender()
 svd_engine = SVDCollaborativeRecommender(
     n_factors=10,
-    min_interactions=20,
-    min_users=5,
-    min_courses=5
+    min_interactions=3,
+    min_users=2,
+    min_courses=2
 )
 seq_engine = NextSequenceEngine()
 rag_engine = RAGChatbotEngine()
@@ -164,7 +164,9 @@ def get_recommendations(req: RecommendationRequest):
     onboarding_dict = req.onboarding.model_dump() if req.onboarding else {}
     enrolled_ids = {str(c.get("course_id") or "") for c in enrolled_dicts}
 
-    if req.interactions and not svd_engine.is_trained:
+    # Backend gửi tập interactions toàn hệ thống. Engine chỉ train lại khi dữ
+    # liệu thay đổi nhờ fingerprint, nên request lặp lại không tốn chi phí SVD.
+    if req.interactions:
         svd_engine.train([i.model_dump() for i in req.interactions])
 
     cb_scores = cb_engine.score_courses(
@@ -175,7 +177,9 @@ def get_recommendations(req: RecommendationRequest):
 
     user_id = req.user_id or ""
     all_course_ids = [str(c.get("course_id") or "") for c in course_dicts]
-    svd_scores = svd_engine.score_all_courses(user_id, all_course_ids, exclude_seen=False)
+    # Không đề xuất lại những khóa học người dùng đã tương tác; SVD sẽ ưu tiên
+    # các khóa học mới có khả năng phù hợp dựa trên hành vi tương tự.
+    svd_scores = svd_engine.score_all_courses(user_id, all_course_ids, exclude_seen=True)
     next_sequence_ids = set(seq_engine.find_next_courses(enrolled_dicts, course_dicts))
 
     has_svd_for_user = any(s is not None for s in svd_scores.values())

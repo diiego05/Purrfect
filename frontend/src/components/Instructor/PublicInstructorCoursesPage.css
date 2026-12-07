@@ -22,7 +22,7 @@
 }
 
 .public-ins-breadcrumb-container span.link {
-  color: #0056d2;
+  color: #111111;
   cursor: pointer;
 }
 
@@ -193,8 +193,8 @@
 }
 
 .public-ins-search-box:focus-within {
-  border-color: #0056d2;
-  box-shadow: 0 0 0 3px rgba(0, 86, 210, 0.12);
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.12);
 }
 
 .public-ins-search-box input {
@@ -307,7 +307,7 @@
   width: 36px;
   height: 36px;
   border: 3px solid #e2e8f0;
-  border-top-color: #0056d2;
+  border-top-color: #111111;
   border-radius: 50%;
   animation: publicInsSpin 0.8s linear infinite;
   margin: 0 auto 16px;
@@ -333,7 +333,7 @@
 
 .public-ins-btn-back {
   padding: 10px 20px;
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -371,18 +371,18 @@
 }
 
 .public-ins-pagination button:hover:not(:disabled) {
-  border-color: #0056d2;
-  color: #0056d2;
+  border-color: #111111;
+  color: #111111;
   background: #eff6ff;
   transform: translateY(-1px);
 }
 
 .public-ins-pagination button.active {
-  background: #0056d2;
-  border-color: #0056d2;
+  background: #111111;
+  border-color: #111111;
   color: #ffffff;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0, 86, 210, 0.25);
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.25);
 }
 
 .public-ins-pagination button:disabled {

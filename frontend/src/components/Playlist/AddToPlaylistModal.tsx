@@ -283,7 +283,7 @@ export const AddToPlaylistModal: React.FC<AddToPlaylistModalProps> = ({
                       <div key={pl._id} className="playlist-picker-item">
                         <div className="playlist-picker-left">
                           <div className="playlist-picker-icon">
-                            <IconlyFolder size={20} color="#0056d2" />
+                            <IconlyFolder size={20} color="#111111" />
                           </div>
                           <div className="playlist-picker-meta">
                             <span
@@ -389,8 +389,8 @@ export const AddToPlaylistModal: React.FC<AddToPlaylistModalProps> = ({
                 className="playlist-btn-toggle-create"
                 onClick={() => setShowCreateForm(true)}
               >
-                <IconlyPlus size={16} color="#0056d2" />
-                <span>+ {t('playlist_create_new')}</span>
+                <IconlyPlus size={16} color="#111111" />
+                <span>{t('playlist_create_new')}</span>
               </button>
             )
           )}

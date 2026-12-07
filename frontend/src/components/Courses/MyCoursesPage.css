@@ -72,7 +72,7 @@
 
 .stats-icon-blue {
   background: #eff6ff;
-  color: #2563eb;
+  color: #111111;
 }
 
 .stats-icon-amber {
@@ -141,7 +141,7 @@
 
 .mc-tab-btn.active {
   background: #ffffff;
-  color: #0056d2;
+  color: #111111;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06);
 }
 
@@ -173,8 +173,8 @@
 }
 
 .my-courses-search-input:focus {
-  border-color: #0056d2;
-  box-shadow: 0 0 0 3px rgba(0, 86, 210, 0.12);
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.12);
 }
 
 /* Grid of Courses */
@@ -249,7 +249,7 @@
 
 .badge-in-progress {
   background: #eff6ff;
-  color: #1d4ed8;
+  color: #111111;
   border: 1px solid #bfdbfe;
 }
 
@@ -288,7 +288,7 @@
 }
 
 .my-course-title:hover {
-  color: #0056d2;
+  color: #111111;
 }
 
 .my-course-instructor-meta {
@@ -344,7 +344,7 @@
 
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #0056d2 0%, #2563eb 100%);
+  background: linear-gradient(90deg, #111111 0%, #111111 100%);
   border-radius: 999px;
   transition: width 0.4s ease;
 }
@@ -368,7 +368,7 @@
   justify-content: center;
   gap: 6px;
   padding: 10px 16px;
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -382,7 +382,7 @@
 }
 
 .btn-mc-learn:hover {
-  background: #0045a8;
+  background: #27272a;
   transform: translateY(-1px);
 }
 
@@ -448,7 +448,7 @@
   align-items: center;
   justify-content: center;
   margin-bottom: 20px;
-  color: #0056d2;
+  color: #111111;
 }
 
 .empty-title {
@@ -471,7 +471,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
   border: none;
   padding: 12px 28px;
@@ -483,8 +483,8 @@
 }
 
 .btn-mc-explore:hover {
-  background: #0045a8;
-  box-shadow: 0 4px 12px rgba(0, 86, 210, 0.25);
+  background: #27272a;
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.25);
 }
 
 /* Responsive */

@@ -27,7 +27,6 @@ import {
   IconlyPlay,
   IconlyBuy,
   IconlyHeart,
-  IconlyArrowLeft,
   IconlyClose,
   IconlyLock,
   IconlyEdit,
@@ -43,6 +42,8 @@ interface CourseDetailPageProps {
 }
 
 export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
+  const isDraftPreview =
+    new URLSearchParams(window.location.search).get('preview') === 'draft';
   const { navigate, isAuthenticated, user } = useAuth();
   const { openDirectChat } = useChat();
   const { language, t } = useLanguage();
@@ -92,7 +93,7 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
   useEffect(() => {
     let isMounted = true;
 
-    fetchCourseBySlug(slug).then((data) => {
+    fetchCourseBySlug(slug, { previewDraft: isDraftPreview }).then((data) => {
       if (isMounted) {
         setCourse(data);
         setLoading(false);
@@ -118,7 +119,7 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
     return () => {
       isMounted = false;
     };
-  }, [slug, isAuthenticated]);
+  }, [slug, isAuthenticated, isDraftPreview]);
 
   // Tải danh sách đánh giá từ API
   const loadReviews = useCallback(() => {
@@ -301,51 +302,7 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
           }m`,
           lectures: sec.lectures || [],
         }))
-      : [
-          {
-            title: 'Module 1: Nền tảng cốt lõi & Thiết lập công cụ',
-            lessons: 3,
-            duration: '1h 05m',
-            lectures: [
-              {
-                title: '1. Giới thiệu tổng quan và mục tiêu đầu ra',
-                type: 'VIDEO',
-                contentUrl:
-                  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-                durationMinutes: 15,
-                isPreview: true,
-              },
-              {
-                title: '2. Hướng dẫn cài đặt và cấu hình môi trường',
-                type: 'VIDEO',
-                durationMinutes: 20,
-              },
-              {
-                title: '3. Bài tập thực hành có chấm điểm',
-                type: 'DOCUMENT',
-                durationMinutes: 30,
-              },
-            ],
-          },
-          {
-            title: 'Module 2: Các kỹ thuật và thao tác thực chiến',
-            lessons: 8,
-            duration: '3h 40m',
-            lectures: [],
-          },
-          {
-            title: 'Module 3: Dự án thực tế chuẩn doanh nghiệp',
-            lessons: 10,
-            duration: '4h 30m',
-            lectures: [],
-          },
-          {
-            title: 'Module 4: Kiểm tra đánh giá & Cấp chứng chỉ tốt nghiệp',
-            lessons: 4,
-            duration: '1h 35m',
-            lectures: [],
-          },
-        ];
+      : [];
 
   const instructorObjId =
     course?.instructorId && typeof course.instructorId === 'object'
@@ -588,28 +545,16 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
       ? course.instructorId.bio
       : 'Với hơn 10 năm kinh nghiệm trong ngành và từng đào tạo hàng chục nghìn học viên trên toàn cầu, giảng viên mang đến phương pháp giảng dạy trực quan, dễ hiểu và tập trung 100% vào ứng dụng thực tiễn.';
 
-  const statusBadgeText = (() => {
-    switch (course.status) {
-      case 'PUBLISHED':
-        return 'Đã xuất bản';
-      case 'PENDING_APPROVAL':
-        return 'Chờ phê duyệt';
-      case 'REJECTED':
-        return 'Bị từ chối';
-      case 'DISABLED':
-      case 'ARCHIVED':
-        return 'Ngừng kinh doanh';
-      default:
-        return 'Bản nháp';
-    }
-  })();
-
   // Lấy danh sách kỹ năng
-  const skillsList: string[] = Array.isArray(course.skillIds)
-    ? (course.skillIds as Array<SkillItem | string | null>)
-        .filter((s): s is SkillItem | string => Boolean(s))
-        .map((s) => (typeof s === 'object' && s.name ? s.name : String(s)))
-    : [];
+  const skillsList: string[] =
+    course.skillNames && course.skillNames.length > 0
+      ? course.skillNames
+      : Array.isArray(course.skillIds)
+        ? (course.skillIds as Array<SkillItem | string | null>)
+            .filter((s): s is SkillItem | string => Boolean(s))
+            .map((s) => (typeof s === 'object' && s.name ? s.name : String(s)))
+        : [];
+  const learningOutcomes = course.learningOutcomes?.filter(Boolean) || [];
 
   const courseId = course._id || course.id || '';
   const inCart = courseId ? isInCart(courseId) : false;
@@ -617,44 +562,6 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
 
   return (
     <div className="course-detail-page">
-      {isOwnerOrAdmin && (
-        <div className="instructor-preview-bar">
-          <div className="instructor-preview-bar-inner">
-            <div className="instructor-preview-left">
-              <button
-                type="button"
-                className="btn-back-instructor"
-                onClick={() =>
-                  navigate(
-                    user?.role === 'ADMIN'
-                      ? '/admin/courses'
-                      : '/instructor/courses',
-                  )
-                }
-              >
-                <IconlyArrowLeft size={15} color="currentColor" />
-                <span>Quay lại Quản lý khóa học</span>
-              </button>
-              <span
-                className={`course-status-pill status-${(course.status || 'DRAFT').toLowerCase()}`}
-              >
-                {statusBadgeText}
-              </span>
-            </div>
-            <div className="instructor-preview-right">
-              <button
-                type="button"
-                className="btn-open-course-player"
-                onClick={() => handleStartLearning()}
-              >
-                <IconlyPlay size={14} color="#ffffff" />
-                <span>Trình phát khóa học</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* 1. HERO BANNER THEO MẪU */}
       <section className="course-hero-banner">
         <div className="banner-inner-container">
@@ -806,7 +713,7 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
                           : 'Free Preview'
                       }
                     >
-                      <IconlyPlay size={16} color="#0056d2" />
+                      <IconlyPlay size={16} color="#111111" />
                       <span>{language === 'vi' ? 'Xem trước' : 'Preview'}</span>
                     </button>
                     <button
@@ -820,7 +727,7 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
                         }
                       }}
                     >
-                      <IconlyBuy size={18} color="#0056d2" />
+                      <IconlyBuy size={18} color="#111111" />
                       <span>
                         {inCart
                           ? language === 'vi'
@@ -862,7 +769,7 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
                     'Lưu khóa học vào Playlist',
                   )}
                 >
-                  <IconlyFolder size={18} color="#0056d2" />
+                  <IconlyFolder size={18} color="#111111" />
                   <span>{t('cd_btn_add_playlist', 'Lưu vào Playlist')}</span>
                 </button>
                 <div className="banner-students-enrolled">
@@ -876,13 +783,6 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
                   {t('cd_students_enrolled_suffix', 'đã đăng ký')}
                 </div>
               </div>
-            </div>
-
-            {/* Họa tiết vòng tròn vector trang trí bên phải */}
-            <div className="banner-decor-col" aria-hidden="true">
-              <div className="abstract-circle-ring ring-outer" />
-              <div className="abstract-circle-ring ring-middle" />
-              <div className="abstract-circle-ring ring-inner" />
             </div>
           </div>
         </div>
@@ -986,30 +886,22 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
               <section className="detail-section-card">
                 <h2 className="section-heading">{t('cd_what_you_learn')}</h2>
                 <div className="learning-outcomes-grid">
-                  <div className="outcome-item">
-                    <span className="outcome-check">
-                      <IconlyTick size={14} color="#059669" />
-                    </span>
-                    <span>{t('cd_outcome_1')}</span>
-                  </div>
-                  <div className="outcome-item">
-                    <span className="outcome-check">
-                      <IconlyTick size={14} color="#059669" />
-                    </span>
-                    <span>{t('cd_outcome_2')}</span>
-                  </div>
-                  <div className="outcome-item">
-                    <span className="outcome-check">
-                      <IconlyTick size={14} color="#059669" />
-                    </span>
-                    <span>{t('cd_outcome_3')}</span>
-                  </div>
-                  <div className="outcome-item">
-                    <span className="outcome-check">
-                      <IconlyTick size={14} color="#059669" />
-                    </span>
-                    <span>{t('cd_outcome_4')}</span>
-                  </div>
+                  {(learningOutcomes.length > 0
+                    ? learningOutcomes
+                    : [
+                        t('cd_outcome_1'),
+                        t('cd_outcome_2'),
+                        t('cd_outcome_3'),
+                        t('cd_outcome_4'),
+                      ]
+                  ).map((outcome, index) => (
+                    <div className="outcome-item" key={`${outcome}-${index}`}>
+                      <span className="outcome-check">
+                        <IconlyTick size={14} color="#059669" />
+                      </span>
+                      <span>{outcome}</span>
+                    </div>
+                  ))}
                 </div>
               </section>
 
@@ -1073,123 +965,129 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
                 )}
 
                 <div className="syllabus-accordion">
-                  {normalizedSections.map(
-                    (
-                      mod: {
-                        title: string;
-                        lessons: number;
-                        duration: string;
-                        lectures: CourseLecture[];
-                      },
-                      idx: number,
-                    ) => (
-                      <div key={idx} className="module-item">
-                        <button
-                          type="button"
-                          className="module-toggle-btn"
-                          onClick={() =>
-                            setExpandedModule(
-                              expandedModule === idx ? null : idx,
-                            )
-                          }
-                        >
-                          <div className="module-title-left">
-                            <span className="module-index">0{idx + 1}</span>
-                            <span className="module-name">{mod.title}</span>
-                          </div>
-                          <div className="module-meta-right">
-                            <span>
-                              {mod.lessons} bài học • {mod.duration}
-                            </span>
-                            <span className="module-arrow">
-                              {expandedModule === idx ? '▲' : '▼'}
-                            </span>
-                          </div>
-                        </button>
-                        {expandedModule === idx && (
-                          <div className="module-content-drawer">
-                            <ul className="lesson-list">
-                              {mod.lectures && mod.lectures.length > 0 ? (
-                                mod.lectures.map(
-                                  (lec: CourseLecture, lIdx: number) => {
-                                    const unlocked = canAccessLecture(lec);
-                                    return (
-                                      <li
-                                        key={lIdx}
-                                        className={`clickable-lesson ${!unlocked ? 'locked-lesson' : ''}`}
-                                        role="button"
-                                        tabIndex={0}
-                                        onClick={() =>
-                                          openLecturePlayer(idx, lIdx, lec)
-                                        }
-                                        onKeyDown={(e) => {
-                                          if (
-                                            e.key === 'Enter' ||
-                                            e.key === ' '
-                                          ) {
-                                            e.preventDefault();
-                                            openLecturePlayer(idx, lIdx, lec);
+                  {normalizedSections.length === 0 ? (
+                    <div className="empty-lesson-row">
+                      Nội dung chương trình học đang được cập nhật.
+                    </div>
+                  ) : (
+                    normalizedSections.map(
+                      (
+                        mod: {
+                          title: string;
+                          lessons: number;
+                          duration: string;
+                          lectures: CourseLecture[];
+                        },
+                        idx: number,
+                      ) => (
+                        <div key={idx} className="module-item">
+                          <button
+                            type="button"
+                            className="module-toggle-btn"
+                            onClick={() =>
+                              setExpandedModule(
+                                expandedModule === idx ? null : idx,
+                              )
+                            }
+                          >
+                            <div className="module-title-left">
+                              <span className="module-index">0{idx + 1}</span>
+                              <span className="module-name">{mod.title}</span>
+                            </div>
+                            <div className="module-meta-right">
+                              <span>
+                                {mod.lessons} bài học • {mod.duration}
+                              </span>
+                              <span className="module-arrow">
+                                {expandedModule === idx ? '▲' : '▼'}
+                              </span>
+                            </div>
+                          </button>
+                          {expandedModule === idx && (
+                            <div className="module-content-drawer">
+                              <ul className="lesson-list">
+                                {mod.lectures && mod.lectures.length > 0 ? (
+                                  mod.lectures.map(
+                                    (lec: CourseLecture, lIdx: number) => {
+                                      const unlocked = canAccessLecture(lec);
+                                      return (
+                                        <li
+                                          key={lIdx}
+                                          className={`clickable-lesson ${!unlocked ? 'locked-lesson' : ''}`}
+                                          role="button"
+                                          tabIndex={0}
+                                          onClick={() =>
+                                            openLecturePlayer(idx, lIdx, lec)
                                           }
-                                        }}
-                                      >
-                                        <span className="lesson-title-cell">
-                                          <span className="lesson-play-badge">
-                                            {unlocked ? (
-                                              <IconlyPlay
-                                                size={14}
-                                                color="#0056d2"
-                                              />
+                                          onKeyDown={(e) => {
+                                            if (
+                                              e.key === 'Enter' ||
+                                              e.key === ' '
+                                            ) {
+                                              e.preventDefault();
+                                              openLecturePlayer(idx, lIdx, lec);
+                                            }
+                                          }}
+                                        >
+                                          <span className="lesson-title-cell">
+                                            <span className="lesson-play-badge">
+                                              {unlocked ? (
+                                                <IconlyPlay
+                                                  size={14}
+                                                  color="#111111"
+                                                />
+                                              ) : (
+                                                <IconlyLock
+                                                  size={14}
+                                                  color="#64748b"
+                                                />
+                                              )}
+                                            </span>
+                                            <span>{lec.title}</span>
+                                          </span>
+                                          <div className="lesson-tags-cell">
+                                            {lec.isPreview ? (
+                                              <span className="lesson-tag lesson-tag-preview">
+                                                Xem thử
+                                              </span>
+                                            ) : unlocked ? (
+                                              <span className="lesson-tag lesson-tag-play">
+                                                Vào học
+                                              </span>
                                             ) : (
-                                              <IconlyLock
-                                                size={14}
-                                                color="#64748b"
-                                              />
+                                              <span className="lesson-tag lesson-tag-lock">
+                                                Học viên
+                                              </span>
                                             )}
-                                          </span>
-                                          <span>{lec.title}</span>
-                                        </span>
-                                        <div className="lesson-tags-cell">
-                                          {lec.isPreview ? (
-                                            <span className="lesson-tag lesson-tag-preview">
-                                              Xem thử
+                                            <span className="lesson-tag">
+                                              {lec.type === 'DOCUMENT'
+                                                ? 'Tài liệu'
+                                                : 'Video'}{' '}
+                                              {lec.durationMinutes
+                                                ? `${lec.durationMinutes}m`
+                                                : ''}
                                             </span>
-                                          ) : unlocked ? (
-                                            <span className="lesson-tag lesson-tag-play">
-                                              Vào học
-                                            </span>
-                                          ) : (
-                                            <span className="lesson-tag lesson-tag-lock">
-                                              Học viên
-                                            </span>
-                                          )}
-                                          <span className="lesson-tag">
-                                            {lec.type === 'DOCUMENT'
-                                              ? 'Tài liệu'
-                                              : 'Video'}{' '}
-                                            {lec.durationMinutes
-                                              ? `${lec.durationMinutes}m`
-                                              : ''}
-                                          </span>
-                                        </div>
-                                      </li>
-                                    );
-                                  },
-                                )
-                              ) : (
-                                <li className="empty-lesson-row">
-                                  <span>
-                                    Chương này chưa có bài giảng chi tiết
-                                  </span>
-                                  <span className="lesson-tag">
-                                    Đang cập nhật
-                                  </span>
-                                </li>
-                              )}
-                            </ul>
-                          </div>
-                        )}
-                      </div>
-                    ),
+                                          </div>
+                                        </li>
+                                      );
+                                    },
+                                  )
+                                ) : (
+                                  <li className="empty-lesson-row">
+                                    <span>
+                                      Chương này chưa có bài giảng chi tiết
+                                    </span>
+                                    <span className="lesson-tag">
+                                      Đang cập nhật
+                                    </span>
+                                  </li>
+                                )}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+                      ),
+                    )
                   )}
                 </div>
               </section>
@@ -1216,7 +1114,7 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
                   <div>
                     <h2
                       className="instructor-fullname"
-                      style={{ cursor: 'pointer', color: '#0056d2' }}
+                      style={{ cursor: 'pointer', color: '#111111' }}
                       onClick={() => {
                         const targetParam =
                           instructorId || encodeURIComponent(instructorName);
@@ -1236,7 +1134,7 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
                         </span>
                       </span>
                       <span className="stat-item">
-                        <IconlyUserGroup size={16} color="#0056d2" />
+                        <IconlyUserGroup size={16} color="#111111" />
                         <span>
                           <strong>
                             {(course.totalStudents ?? 0).toLocaleString(
@@ -1247,7 +1145,7 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
                         </span>
                       </span>
                       <span className="stat-item">
-                        <IconlyAward size={16} color="#0056d2" />
+                        <IconlyAward size={16} color="#111111" />
                         <span>
                           <strong>12</strong> Khóa học đã xuất bản
                         </span>

@@ -105,7 +105,7 @@ export const CourseCard: FC<CourseCardProps> = ({ course, onClick }) => {
               }
             }}
           >
-            <IconlyBuy size={16} color={inCart ? '#2563eb' : '#ffffff'} />
+            <IconlyBuy size={16} color={inCart ? '#111111' : '#ffffff'} />
           </button>
         </div>
       </div>

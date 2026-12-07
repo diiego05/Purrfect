@@ -195,7 +195,7 @@ export const InstructorCourseCouponsPage: React.FC<
             </div>
 
             <div className="create-coupon-grid">
-              <div className="form-group">
+              <div className="form-group coupon-code-field">
                 <label>
                   Mã giảm giá <span className="req">*</span>
                 </label>
@@ -212,7 +212,7 @@ export const InstructorCourseCouponsPage: React.FC<
                 </span>
               </div>
 
-              <div className="form-group">
+              <div className="form-group coupon-rule-field">
                 <label>Mức giảm giá</label>
                 <div className="fixed-discount-box">
                   <span className="discount-tag">Giảm 10%</span>
@@ -220,7 +220,7 @@ export const InstructorCourseCouponsPage: React.FC<
                 </div>
               </div>
 
-              <div className="form-group">
+              <div className="form-group coupon-rule-field">
                 <label>Số lượt sử dụng tối đa</label>
                 <div className="fixed-discount-box">
                   <span className="discount-tag secondary">5 lượt dùng</span>

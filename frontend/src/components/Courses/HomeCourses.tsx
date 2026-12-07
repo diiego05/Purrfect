@@ -10,7 +10,7 @@ import { CourseSection } from './CourseSection';
 import './Courses.css';
 
 export const HomeCourses: FC = () => {
-  const { isAuthenticated, token, navigate } = useAuth();
+  const { token, navigate } = useAuth();
   const { language } = useLanguage();
   const [data, setData] = useState<HomeCoursesData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -111,15 +111,6 @@ export const HomeCourses: FC = () => {
             title={
               language === 'vi' ? 'Dành riêng cho bạn' : 'Recommended for You'
             }
-            subtitle={
-              language === 'vi'
-                ? isAuthenticated
-                  ? 'Được AI đề xuất dựa trên khảo sát định hướng & hành vi học tập của bạn'
-                  : 'Được chọn lọc và đề xuất dựa trên xu hướng phát triển kỹ năng hàng đầu'
-                : isAuthenticated
-                  ? 'AI-recommended based on your goals and learning behavior'
-                  : 'Curated and recommended based on top industry skill trends'
-            }
             courses={data.forYou}
             viewAllLink="#for-you"
             onCourseClick={handleCourseClick}
@@ -133,11 +124,6 @@ export const HomeCourses: FC = () => {
                 ? 'Khóa học bán chạy nhất'
                 : 'Best Selling Courses'
             }
-            subtitle={
-              language === 'vi'
-                ? 'Các chương trình học được cộng đồng học viên tin cậy và đăng ký nhiều nhất'
-                : 'Most popular and highly trusted courses in the community'
-            }
             courses={data.bestSellers}
             viewAllLink="#best-sellers"
             onCourseClick={handleCourseClick}
@@ -147,11 +133,6 @@ export const HomeCourses: FC = () => {
           <CourseSection
             sectionId="new-releases"
             title={language === 'vi' ? 'Khóa học mới ra mắt' : 'New Releases'}
-            subtitle={
-              language === 'vi'
-                ? 'Cập nhật những công nghệ đột phá và kiến thức mới nhất hiện nay'
-                : 'Stay ahead with breakthrough technologies and latest industry skills'
-            }
             courses={data.newReleases}
             viewAllLink="#new-releases"
             onCourseClick={handleCourseClick}

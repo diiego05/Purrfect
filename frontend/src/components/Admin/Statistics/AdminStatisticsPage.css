@@ -29,7 +29,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #2563eb;
+  color: #111111;
   border: 1px solid #dbeafe;
 }
 
@@ -100,7 +100,7 @@
 .admin-stats-refresh-btn:hover {
   background: #f8fafc;
   border-color: #cbd5e1;
-  color: #0056d2;
+  color: #111111;
 }
 
 .admin-stats-refresh-btn.rotating svg {
@@ -149,8 +149,8 @@
 
 .admin-stats-tab-btn.active {
   background: #ffffff;
-  color: #0056d2;
-  box-shadow: 0 2px 6px rgba(0, 86, 210, 0.12);
+  color: #111111;
+  box-shadow: 0 2px 6px rgba(17, 17, 17, 0.12);
 }
 
 .tab-pill-badge {
@@ -158,12 +158,12 @@
   padding: 2px 7px;
   border-radius: 12px;
   background: #eff6ff;
-  color: #0056d2;
+  color: #111111;
   font-weight: 700;
 }
 
 .admin-stats-tab-btn.active .tab-pill-badge {
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
 }
 
@@ -172,7 +172,7 @@
   padding: 2px 8px;
   border-radius: 12px;
   background: #eff6ff;
-  color: #0056d2;
+  color: #111111;
   font-weight: 700;
   border: 1px solid #bfdbfe;
   cursor: pointer;
@@ -181,13 +181,13 @@
 }
 
 .tab-pill-select:hover {
-  border-color: #0056d2;
+  border-color: #111111;
 }
 
 .admin-stats-tab-btn.active .tab-pill-select {
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
-  border-color: #0056d2;
+  border-color: #111111;
 }
 
 .admin-stats-tab-btn.active .tab-pill-select option {
@@ -250,7 +250,7 @@
 
 .kpi-card-icon.blue {
   background: #eff6ff;
-  color: #2563eb;
+  color: #111111;
 }
 .kpi-card-icon.green {
   background: #f0fdf4;
@@ -377,7 +377,7 @@
 }
 
 .legend-dot.blue {
-  background: #0056d2;
+  background: #111111;
 }
 .legend-dot.green {
   background: #10b981;
@@ -414,11 +414,11 @@
 
 .chart-line-path {
   fill: none;
-  stroke: #0056d2;
+  stroke: #111111;
   stroke-width: 3.5;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 4px 8px rgba(0, 86, 210, 0.22));
+  filter: drop-shadow(0 4px 8px rgba(17, 17, 17, 0.22));
 }
 
 .chart-area-fill {
@@ -427,7 +427,7 @@
 
 .chart-point-dot {
   fill: #ffffff;
-  stroke: #0056d2;
+  stroke: #111111;
   stroke-width: 3;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -436,11 +436,11 @@
 .chart-point-dot:hover {
   r: 6.5;
   stroke-width: 3.5;
-  filter: drop-shadow(0 0 6px rgba(0, 86, 210, 0.45));
+  filter: drop-shadow(0 0 6px rgba(17, 17, 17, 0.45));
 }
 
 .chart-point-dot.current {
-  fill: #0056d2;
+  fill: #111111;
   stroke: #ffffff;
   stroke-width: 2.5;
 }
@@ -488,7 +488,7 @@
 .inst-bar-fill {
   width: 100%;
   border-radius: 6px 6px 0 0;
-  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+  background: linear-gradient(180deg, #27272a 0%, #111111 100%);
   transition: height 0.3s ease;
 }
 
@@ -504,7 +504,7 @@
 }
 
 .inst-month-lbl.active {
-  color: #0056d2;
+  color: #111111;
   font-weight: 700;
 }
 
@@ -699,7 +699,7 @@
 
 .ai-tag.svd {
   background: #eff6ff;
-  color: #1d4ed8;
+  color: #111111;
   border: 1px solid #bfdbfe;
   font-weight: 600;
 }
@@ -729,7 +729,7 @@
 }
 .ai-tag.gemini {
   background: #eff6ff;
-  color: #1d4ed8;
+  color: #111111;
   border: 1px solid #bfdbfe;
 }
 .ai-tag.rag {
@@ -773,7 +773,7 @@
   width: 40px;
   height: 40px;
   border: 3px solid #e2e8f0;
-  border-top-color: #0056d2;
+  border-top-color: #111111;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }

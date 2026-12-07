@@ -4,6 +4,7 @@ import { AuthRequest } from '../middlewares/auth';
 import { Playlist } from '../models/Playlist';
 import { Course } from '../models/Course';
 import { User } from '../models/User';
+import { recordInteraction } from '../services/recommendationService';
 
 export const MAX_PLAYLISTS_PER_USER = 15;
 export const MAX_COURSES_PER_PLAYLIST = 30;
@@ -581,6 +582,15 @@ export const addCourseToPlaylist = async (
 
     playlist.courses.push(new mongoose.Types.ObjectId(courseId));
     await playlist.save();
+
+    // Lưu khóa học vào playlist là một tín hiệu quan tâm mạnh, dùng cho
+    // collaborative filtering ở trang gợi ý cá nhân.
+    await recordInteraction({
+      userId: req.user._id,
+      courseId,
+      actionType: 'PLAYLIST',
+      metadata: { playlistId: playlist._id.toString() },
+    });
 
     await playlist.populate({
       path: 'courses',

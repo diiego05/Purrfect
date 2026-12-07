@@ -131,7 +131,7 @@ export const InstructorRefundLogsPage: React.FC = () => {
       <div className="rl-kpi-grid">
         <div className="rl-kpi-card total">
           <div className="rl-kpi-icon">
-            <IconlyDocument size={22} color="#0056d2" />
+            <IconlyDocument size={22} color="#111111" />
           </div>
           <div className="rl-kpi-meta">
             <span className="rl-kpi-label">Tổng yêu cầu hoàn trả</span>

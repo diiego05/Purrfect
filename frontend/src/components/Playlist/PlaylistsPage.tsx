@@ -528,7 +528,7 @@ export const PlaylistsPage: React.FC = () => {
         <div className="playlists-header-top">
           <div className="playlists-title-group">
             <div className="playlists-badge">
-              <IconlyFolder size={14} color="#0056d2" />
+              <IconlyFolder size={14} color="#111111" />
               <span>Khám phá & Bộ sưu tập khóa học</span>
             </div>
             <h1 className="playlists-main-title">
@@ -739,7 +739,7 @@ export const PlaylistsPage: React.FC = () => {
                         >
                           <IconlyHeart
                             size={14}
-                            color={pl.isFollowedByMe ? '#166534' : '#0056d2'}
+                            color={pl.isFollowedByMe ? '#166534' : '#111111'}
                           />
                           <span>
                             {pl.isFollowedByMe ? 'Đang theo dõi' : 'Theo dõi'}
@@ -891,7 +891,7 @@ export const PlaylistsPage: React.FC = () => {
                             title="Chỉnh sửa thông tin"
                             onClick={() => handleOpenEditModal(pl)}
                           >
-                            <IconlyEdit size={16} color="#0056d2" />
+                            <IconlyEdit size={16} color="#111111" />
                           </button>
                           <button
                             type="button"

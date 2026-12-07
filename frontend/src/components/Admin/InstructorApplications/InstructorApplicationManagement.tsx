@@ -175,49 +175,6 @@ export const InstructorApplicationManagement: React.FC = () => {
 
   return (
     <div className="ia-management-root">
-      {/* KPI Cards */}
-      <div className="ia-kpi-row">
-        <div className="ia-kpi-card">
-          <div className="ia-kpi-icon ia-kpi-total">
-            <IconlyWork size={20} color="#6366f1" />
-          </div>
-          <div className="ia-kpi-info">
-            <span className="ia-kpi-value">{summary.total}</span>
-            <span className="ia-kpi-label">Tổng số đơn</span>
-          </div>
-        </div>
-
-        <div className="ia-kpi-card">
-          <div className="ia-kpi-icon ia-kpi-pending">
-            <IconlyTimeCircle size={20} color="#f59e0b" />
-          </div>
-          <div className="ia-kpi-info">
-            <span className="ia-kpi-value">{summary.pending}</span>
-            <span className="ia-kpi-label">Đang chờ duyệt</span>
-          </div>
-        </div>
-
-        <div className="ia-kpi-card">
-          <div className="ia-kpi-icon ia-kpi-approved">
-            <IconlyTick size={20} color="#10b981" />
-          </div>
-          <div className="ia-kpi-info">
-            <span className="ia-kpi-value">{summary.approved}</span>
-            <span className="ia-kpi-label">Đã phê duyệt</span>
-          </div>
-        </div>
-
-        <div className="ia-kpi-card">
-          <div className="ia-kpi-icon ia-kpi-rejected">
-            <IconlyClose size={20} color="#ef4444" />
-          </div>
-          <div className="ia-kpi-info">
-            <span className="ia-kpi-value">{summary.rejected}</span>
-            <span className="ia-kpi-label">Đã từ chối</span>
-          </div>
-        </div>
-      </div>
-
       {/* Toolbar */}
       <div className="ia-toolbar">
         <div className="ia-tabs">
