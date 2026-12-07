@@ -626,9 +626,6 @@ export const AdminRefundManagement: React.FC = () => {
                   </strong>{' '}
                   (tỷ lệ cấu hình: 1.000 VNĐ = 1 point) và cộng trực tiếp vào ví
                   điểm của học viên.
-                  <br />✓ Đơn hàng sẽ chuyển sang trạng thái REFUNDED, quyền
-                  truy cập bài học sẽ được thu hồi vĩnh viễn và doanh thu sẽ
-                  được trừ khỏi báo cáo của giảng viên.
                 </div>
               ) : (
                 <div className="adm-form-group">

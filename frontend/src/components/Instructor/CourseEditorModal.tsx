@@ -183,6 +183,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
         fileSize: file.size,
         durationMinutes: newLectureDuration,
         isPreview: newLectureIsPreview,
+        file,
       });
 
       // Thêm bài giảng đã xử lý nén & trích xuất transcript vào Section
@@ -196,13 +197,13 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
           },
         ];
 
-        setSections(
-          sections.map((sec, idx) =>
-            idx === addingLectureSectionIdx
-              ? { ...sec, lectures: updatedLectures }
-              : sec,
-          ),
+        const updatedSections = sections.map((sec, idx) =>
+          idx === addingLectureSectionIdx
+            ? { ...sec, lectures: updatedLectures }
+            : sec,
         );
+        setSections(updatedSections);
+        await updateInstructorCourse(course._id, { sections: updatedSections });
 
         setAddingLectureSectionIdx(null);
       }
@@ -319,13 +320,13 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
         },
       ];
 
-      setSections(
-        sections.map((sec, idx) =>
-          idx === addingLectureSectionIdx
-            ? { ...sec, lectures: updatedLectures }
-            : sec,
-        ),
+      const updatedSections = sections.map((sec, idx) =>
+        idx === addingLectureSectionIdx
+          ? { ...sec, lectures: updatedLectures }
+          : sec,
       );
+      setSections(updatedSections);
+      await updateInstructorCourse(course._id, { sections: updatedSections });
 
       setAddingLectureSectionIdx(null);
     } catch (err) {
@@ -971,7 +972,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                 <div
                   style={{
                     background: '#f8fafc',
-                    border: '1.5px dashed #0056d2',
+                    border: '1.5px dashed #111111',
                     borderRadius: '12px',
                     padding: '18px',
                     display: 'flex',
@@ -1320,7 +1321,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                       style={{
                         width: '100%',
                         background: '#ffffff',
-                        border: '1px solid #0056d2',
+                        border: '1px solid #111111',
                         borderRadius: '6px',
                         color: '#0f172a',
                         fontFamily: 'monospace',
@@ -1372,7 +1373,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                     <button
                       type="button"
                       style={{
-                        background: '#0056d2',
+                        background: '#111111',
                         border: 'none',
                         borderRadius: '6px',
                         padding: '6px 14px',

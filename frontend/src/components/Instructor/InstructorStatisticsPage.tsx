@@ -177,33 +177,28 @@ export const InstructorStatisticsPage: React.FC = () => {
 
   return (
     <div className="instructor-stats-page-container">
-      {/* Thanh công cụ thao tác */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'flex-end',
-          gap: '10px',
-          marginBottom: '16px',
-        }}
-      >
-        <button
-          type="button"
-          className="btn-stats-header"
-          onClick={handleRefresh}
-          title="Tải lại dữ liệu"
-        >
-          <IconlyRefresh size={15} color="currentColor" />
-          <span>Làm mới</span>
-        </button>
-        <button
-          type="button"
-          className="btn-stats-header primary"
-          onClick={handleExportCSV}
-          title="Xuất báo cáo ra file Excel CSV"
-        >
-          <IconlyDocument size={15} color="#ffffff" />
-          <span>Xuất báo cáo CSV</span>
-        </button>
+      <div className="instructor-stats-topbar">
+        <h1 className="instructor-stats-title">Thống kê</h1>
+        <div className="instructor-stats-actions">
+          <button
+            type="button"
+            className="btn-stats-header"
+            onClick={handleRefresh}
+            title="Tải lại dữ liệu"
+          >
+            <IconlyRefresh size={15} color="currentColor" />
+            <span>Làm mới</span>
+          </button>
+          <button
+            type="button"
+            className="btn-stats-header primary"
+            onClick={handleExportCSV}
+            title="Xuất báo cáo ra file Excel CSV"
+          >
+            <IconlyDocument size={15} color="#ffffff" />
+            <span>Xuất báo cáo CSV</span>
+          </button>
+        </div>
       </div>
 
       {/* Tabs chuyển đổi phần xem */}
@@ -328,7 +323,7 @@ export const InstructorStatisticsPage: React.FC = () => {
                             </span>
                           </td>
                           <td>
-                            <strong style={{ color: '#0056d2' }}>
+                            <strong style={{ color: '#111111' }}>
                               {(c.totalStudents || 0).toLocaleString('vi-VN')}
                             </strong>{' '}
                             <span
@@ -440,7 +435,7 @@ export const InstructorStatisticsPage: React.FC = () => {
                               p === coursePage ? 'none' : '1px solid #e2e8f0',
                             borderRadius: '6px',
                             background:
-                              p === coursePage ? '#0056d2' : '#ffffff',
+                              p === coursePage ? '#111111' : '#ffffff',
                             color: p === coursePage ? '#ffffff' : '#334155',
                             cursor: 'pointer',
                             fontWeight: p === coursePage ? 600 : 500,
@@ -683,7 +678,7 @@ export const InstructorStatisticsPage: React.FC = () => {
                             )}
                           </td>
                           <td>
-                            <strong style={{ color: '#0056d2' }}>
+                            <strong style={{ color: '#111111' }}>
                               {m.enrollmentsCount}
                             </strong>{' '}
                             <span
@@ -812,7 +807,7 @@ export const InstructorStatisticsPage: React.FC = () => {
                               p === coursePage ? 'none' : '1px solid #e2e8f0',
                             borderRadius: '6px',
                             background:
-                              p === coursePage ? '#0056d2' : '#ffffff',
+                              p === coursePage ? '#111111' : '#ffffff',
                             color: p === coursePage ? '#ffffff' : '#334155',
                             cursor: 'pointer',
                             fontWeight: p === coursePage ? 600 : 500,

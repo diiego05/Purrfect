@@ -27,7 +27,7 @@
 }
 
 .wishlist-breadcrumb-link:hover {
-  color: #2563eb;
+  color: #111111;
 }
 
 .wishlist-breadcrumb-separator {
@@ -249,7 +249,7 @@
 }
 
 .wishlist-card-title:hover {
-  color: #2563eb;
+  color: #111111;
 }
 
 .wishlist-card-instructor {
@@ -293,7 +293,7 @@
   justify-content: center;
   gap: 6px;
   background-color: #eff6ff;
-  color: #2563eb;
+  color: #111111;
   border: 1px solid #bfdbfe;
   padding: 8px 10px;
   border-radius: 8px;
@@ -319,7 +319,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: #0056d2;
+  background-color: #111111;
   color: #ffffff;
   border: none;
   padding: 8px 16px;
@@ -332,7 +332,7 @@
 }
 
 .wishlist-buy-now-btn:hover {
-  background-color: #0041a8;
+  background-color: #27272a;
 }
 
 .wishlist-delete-btn {

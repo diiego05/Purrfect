@@ -295,12 +295,12 @@
 }
 
 .wishlist-action-add-cart {
-  color: #2563eb;
+  color: #111111;
   font-weight: 600;
 }
 
 .wishlist-action-add-cart:hover {
-  color: #1d4ed8;
+  color: #111111;
   text-decoration: underline;
 }
 

@@ -8,6 +8,29 @@
   margin: 0 auto;
 }
 
+.instructor-stats-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.instructor-stats-title {
+  margin: 0;
+  color: #0f172a;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.instructor-stats-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 /* 1. Header */
 .stats-page-header {
   display: flex;
@@ -40,7 +63,7 @@
 }
 
 .btn-back-breadcrumb:hover {
-  color: #0056d2;
+  color: #111111;
 }
 
 .stats-header-title {
@@ -85,14 +108,14 @@
 }
 
 .btn-stats-header.primary {
-  background: #0056d2;
-  border-color: #0056d2;
+  background: #111111;
+  border-color: #111111;
   color: #ffffff;
 }
 
 .btn-stats-header.primary:hover {
-  background: #0046ad;
-  border-color: #0046ad;
+  background: #27272a;
+  border-color: #27272a;
 }
 
 /* 2. Tabs chuyển đổi */
@@ -125,7 +148,7 @@
 
 .stats-tab-btn.active {
   background: #ffffff;
-  color: #0056d2;
+  color: #111111;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
@@ -149,7 +172,7 @@
   width: 40px;
   height: 40px;
   border: 3.5px solid #e2e8f0;
-  border-top-color: #0056d2;
+  border-top-color: #111111;
   border-radius: 50%;
   animation: spinnerRotate 0.8s linear infinite;
 }
@@ -244,7 +267,7 @@
 }
 
 .stats-section-quick-total strong {
-  color: #0056d2;
+  color: #111111;
 }
 
 .stats-section-quick-total.green strong {
@@ -283,7 +306,7 @@
 .stat-highlight-card.blue {
   background: #f8fafc;
   border-color: #e2e8f0;
-  border-left: 4px solid #0056d2;
+  border-left: 4px solid #111111;
 }
 
 .stat-highlight-card.green {
@@ -377,7 +400,7 @@
 
 .month-bar-fill {
   width: 100%;
-  background: #3b82f6;
+  background: #27272a;
   border-radius: 6px 6px 0 0;
   transition:
     height 0.4s ease,
@@ -386,7 +409,7 @@
 }
 
 .month-bar-fill:hover {
-  background: #2563eb;
+  background: #111111;
 }
 
 .month-bar-fill.current-month {

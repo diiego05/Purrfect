@@ -173,7 +173,7 @@ export const WishlistDrawer: React.FC = () => {
                             openCart();
                           }}
                         >
-                          <IconlyBuy size={15} color="#2563eb" />
+                          <IconlyBuy size={15} color="#111111" />
                           <span>Thêm vào giỏ</span>
                         </button>
                         <button

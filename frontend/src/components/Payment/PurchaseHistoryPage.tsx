@@ -353,7 +353,7 @@ export const PurchaseHistoryPage: React.FC = () => {
     return (
       <div className="purchase-history-container">
         <div className="purchase-history-empty">
-          <IconlyShield size={48} color="#0056d2" />
+          <IconlyShield size={48} color="#111111" />
           <h2>{language === 'vi' ? 'Vui lòng đăng nhập' : 'Please Sign In'}</h2>
           <p>
             {language === 'vi'

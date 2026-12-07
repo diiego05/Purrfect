@@ -32,6 +32,7 @@ export interface LectureItem {
   fileSize?: number; // bytes (max 2GB)
   durationMinutes: number;
   isPreview: boolean;
+  isHidden?: boolean;
   order: number;
   compressionStatus?: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
   transcript?: string; // trích xuất phụ đề cho RAG Chatbot
@@ -43,6 +44,7 @@ export interface SectionItem {
   _id?: string;
   title: string;
   order: number;
+  isHidden?: boolean;
   lectures: LectureItem[];
 }
 
@@ -68,6 +70,8 @@ export interface InstructorCourse {
   slug: string;
   shortDescription?: string;
   description?: string;
+  learningOutcomes?: string[];
+  skillNames?: string[];
   categoryId?: Category | string;
   level: 'Beginner' | 'Intermediate' | 'Advanced';
   skillIds?: SkillItem[] | string[];

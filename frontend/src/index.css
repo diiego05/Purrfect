@@ -3,18 +3,18 @@
   --font-primary:
     'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     sans-serif;
-  --color-primary: #1a1a2e;
-  --color-primary-hover: #272744;
-  --color-blue-accent: #2563eb;
-  --color-blue-soft: #eff6ff;
-  --color-blue-border: #dbeafe;
-  --color-text-dark: #111827;
-  --color-text-body: #4b5563;
-  --color-text-muted: #6b7280;
-  --color-bg-white: #ffffff;
-  --color-bg-footer: #e6e6e6;
-  --color-border: #e5e7eb;
-  --color-green-check: #10b981;
+  --color-primary: #3a606e;
+  --color-primary-hover: #294b58;
+  --color-blue-accent: #3a606e;
+  --color-blue-soft: #e0e0e0;
+  --color-blue-border: #aaae8e;
+  --color-text-dark: #263f49;
+  --color-text-body: #607b7d;
+  --color-text-muted: #828e82;
+  --color-bg-white: #fffffa;
+  --color-bg-footer: #aaae8e;
+  --color-border: #aaae8e;
+  --color-green-check: #607b7d;
 }
 
 *,
@@ -32,7 +32,7 @@ html {
 
 body {
   font-family: var(--font-primary);
-  background-color: var(--color-bg-white);
+  background-color: #e0e0e0;
   color: var(--color-text-body);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;

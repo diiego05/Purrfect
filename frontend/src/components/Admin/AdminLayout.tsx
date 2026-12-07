@@ -54,7 +54,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       <div className="admin-guard-container">
         <div className="admin-guard-card">
           <div className="admin-guard-icon unauth">
-            <IconlyShield size={36} color="#0056d2" />
+            <IconlyShield size={36} color="#111111" />
           </div>
           <h2>Yêu cầu đăng nhập Quản trị viên</h2>
           <p>

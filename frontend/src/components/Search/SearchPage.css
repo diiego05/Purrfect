@@ -48,7 +48,7 @@
 }
 
 .search-bread-link:hover {
-  color: #0056d2;
+  color: #111111;
   text-decoration: underline;
 }
 
@@ -58,7 +58,7 @@
 }
 
 .search-bread-current {
-  color: #0056d2;
+  color: #111111;
   font-weight: 600;
 }
 
@@ -170,9 +170,9 @@
 }
 
 .search-sidebar-input:focus {
-  border-color: #0056d2;
+  border-color: #111111;
   background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(0, 86, 210, 0.12);
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.12);
 }
 
 .search-clear-btn {
@@ -207,9 +207,9 @@
 }
 
 .sidebar-select:focus {
-  border-color: #0056d2;
+  border-color: #111111;
   background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(0, 86, 210, 0.12);
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.12);
 }
 
 .search-reset-filter-btn {
@@ -330,12 +330,12 @@
 }
 
 .search-empty-btn.primary {
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
 }
 
 .search-empty-btn.primary:hover {
-  background: #0044a8;
+  background: #27272a;
 }
 
 .search-empty-btn.secondary {

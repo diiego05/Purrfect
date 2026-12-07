@@ -295,9 +295,6 @@ export const ChatbotWidget = () => {
               <h3 id="chatbot-header-title" className="chatbot-title">
                 Trợ lý AI Purrfect
               </h3>
-              <span className="chatbot-subtitle">
-                Tư vấn RAG & Lộ trình học tập
-              </span>
             </div>
           </div>
 

@@ -221,7 +221,7 @@ export const InstructorWithdrawalPage: React.FC = () => {
       <div className="wp-kpi-grid">
         <div className="wp-kpi-card total-rev">
           <div className="wp-kpi-icon">
-            <IconlyDocument size={22} color="#0056d2" />
+            <IconlyDocument size={22} color="#111111" />
           </div>
           <div className="wp-kpi-meta">
             <span className="wp-kpi-label">Tổng doanh thu tích lũy</span>
@@ -286,7 +286,7 @@ export const InstructorWithdrawalPage: React.FC = () => {
         {/* Cột trái: Form tạo yêu cầu rút tiền */}
         <div className="wp-form-card">
           <div className="wp-card-header">
-            <IconlyWallet size={20} color="#0056d2" />
+            <IconlyWallet size={20} color="#111111" />
             <h2>Tạo yêu cầu rút tiền mới</h2>
           </div>
 
@@ -522,7 +522,7 @@ export const InstructorWithdrawalPage: React.FC = () => {
                             style={{
                               fontFamily: 'monospace',
                               fontWeight: 600,
-                              color: '#0056d2',
+                              color: '#111111',
                               fontSize: '12.5px',
                             }}
                           >

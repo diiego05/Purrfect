@@ -7,6 +7,7 @@ import type {
   QuizDataItem,
 } from '../../types/instructorCourse';
 import { AiQuizGenerator } from './AiQuizGenerator';
+import { InstructorCourseCouponsPage } from './InstructorCourseCouponsPage';
 import type { Category } from '../../types/course';
 import {
   createCourseDraft,
@@ -51,9 +52,9 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     initialCourse,
   );
 
-  // Tabs: 'general' | 'curriculum' | 'pricing' (Basic flow step 2)
+  // Tabs: thông tin, đề cương, học phí và mã giảm giá
   const [activeTab, setActiveTab] = useState<
-    'general' | 'curriculum' | 'pricing'
+    'general' | 'curriculum' | 'pricing' | 'coupons'
   >('general');
 
   // Form State: Tab 1 - Thông tin chung
@@ -63,6 +64,13 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
   );
   const [description, setDescription] = useState<string>(
     initialCourse?.description || '',
+  );
+  const [learningOutcomes, setLearningOutcomes] = useState<string[]>(() => {
+    const saved = initialCourse?.learningOutcomes?.filter(Boolean) || [];
+    return saved.length > 0 ? saved : ['', '', '', ''];
+  });
+  const [skillNamesInput, setSkillNamesInput] = useState<string>(
+    initialCourse?.skillNames?.join(', ') || '',
   );
   const [categoryId, setCategoryId] = useState<string>(() => {
     if (!initialCourse) return categories[0]?._id || '';
@@ -308,6 +316,36 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     setSections(updated);
   };
 
+  const handleToggleSectionHidden = (sectionIndex: number) => {
+    setSections((previous) =>
+      previous.map((section, index) =>
+        index === sectionIndex
+          ? { ...section, isHidden: !section.isHidden }
+          : section,
+      ),
+    );
+  };
+
+  const handleToggleLectureHidden = (
+    sectionIndex: number,
+    lectureIndex: number,
+  ) => {
+    setSections((previous) =>
+      previous.map((section, secIndex) =>
+        secIndex === sectionIndex
+          ? {
+              ...section,
+              lectures: section.lectures.map((lecture, lecIndex) =>
+                lecIndex === lectureIndex
+                  ? { ...lecture, isHidden: !lecture.isHidden }
+                  : lecture,
+              ),
+            }
+          : section,
+      ),
+    );
+  };
+
   // Xóa bài giảng
   const handleRemoveLecture = (sectionIndex: number, lectureIndex: number) => {
     const updated = [...sections];
@@ -369,6 +407,13 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
       updated[sectionIndex].lectures = [...currentSecLectures, newLec];
       setSections(updated);
       setAddingLectureSectionIdx(null);
+
+      // Video đã upload phải được ghi ngay vào CSDL. Nếu chỉ giữ trong state,
+      // người dùng mở phòng học hoặc tải lại trang sẽ không thấy bài giảng.
+      if (currentCourse?._id) {
+        await updateInstructorCourse(currentCourse._id, { sections: updated });
+      }
+      toast.success('Đã tải lên và lưu bài giảng video.');
     } catch (err) {
       setErrorMsg(
         err instanceof Error
@@ -503,6 +548,13 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
       title: title.trim(),
       shortDescription: shortDescription.trim(),
       description: description.trim(),
+      learningOutcomes: learningOutcomes
+        .map((outcome) => outcome.trim())
+        .filter(Boolean),
+      skillNames: skillNamesInput
+        .split(',')
+        .map((skill) => skill.trim())
+        .filter(Boolean),
       categoryId: categoryId || undefined,
       level,
       thumbnailUrl: thumbnailUrl.trim(),
@@ -537,15 +589,23 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
       if (currentCourse?._id) {
         const res = await updateInstructorCourse(
           currentCourse._id,
-          buildPayload(),
+          currentCourse.status === 'PUBLISHED'
+            ? buildPayload()
+            : { ...buildPayload(), status: 'DRAFT' },
         );
         savedCourse = res.data;
+        setCurrentCourse(savedCourse);
       } else {
         const res = await createCourseDraft(buildPayload());
         savedCourse = res.data;
         setCurrentCourse(savedCourse);
       }
-      onSuccess(savedCourse, 'Lưu bản nháp thành công! (DRAFT)');
+      onSuccess(
+        savedCourse,
+        currentCourse?.status === 'PUBLISHED'
+          ? 'Đã lưu thay đổi cho khóa học đang phát hành.'
+          : 'Lưu bản nháp thành công! (DRAFT)',
+      );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Lỗi khi lưu khóa học');
     } finally {
@@ -700,6 +760,13 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
           >
             <span>Cài đặt học phí</span>
           </button>
+          <button
+            type="button"
+            className={`editor-tab-item ${activeTab === 'coupons' ? 'active' : ''}`}
+            onClick={() => setActiveTab('coupons')}
+          >
+            <span>Mã giảm giá</span>
+          </button>
         </div>
 
         {/* Nội dung Editor theo Tab */}
@@ -764,6 +831,104 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                   placeholder="Mô tả lộ trình học tập, đối tượng phù hợp, yêu cầu đầu vào..."
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
+                />
+              </div>
+
+              <div className="editor-form-group">
+                <label className="editor-form-label">
+                  Những gì học viên sẽ học được
+                </label>
+                <p className="editor-form-help">
+                  Mỗi dòng là một kết quả học tập hiển thị trên trang khóa học.
+                </p>
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px',
+                  }}
+                >
+                  {learningOutcomes.map((outcome, index) => (
+                    <div key={index} style={{ display: 'flex', gap: '8px' }}>
+                      <input
+                        type="text"
+                        className="editor-form-input"
+                        placeholder={`Kết quả học tập ${index + 1}`}
+                        value={outcome}
+                        maxLength={300}
+                        onChange={(e) =>
+                          setLearningOutcomes((prev) =>
+                            prev.map((item, itemIndex) =>
+                              itemIndex === index ? e.target.value : item,
+                            ),
+                          )
+                        }
+                      />
+                      {learningOutcomes.length > 1 && (
+                        <button
+                          type="button"
+                          aria-label="Xóa kết quả học tập"
+                          onClick={() =>
+                            setLearningOutcomes((prev) =>
+                              prev.filter(
+                                (_, itemIndex) => itemIndex !== index,
+                              ),
+                            )
+                          }
+                          style={{
+                            width: '42px',
+                            border: '1px solid #fecaca',
+                            borderRadius: '8px',
+                            background: '#fff1f2',
+                            color: '#dc2626',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <IconlyDelete size={16} color="currentColor" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                {learningOutcomes.length < 10 && (
+                  <button
+                    type="button"
+                    onClick={() => setLearningOutcomes((prev) => [...prev, ''])}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      width: 'fit-content',
+                      marginTop: '10px',
+                      border: '1px solid #bfdbfe',
+                      borderRadius: '8px',
+                      padding: '8px 12px',
+                      background: '#eff6ff',
+                      color: '#111111',
+                      cursor: 'pointer',
+                      fontWeight: 600,
+                    }}
+                  >
+                    <IconlyPlus size={16} color="currentColor" />
+                    Thêm kết quả học tập
+                  </button>
+                )}
+              </div>
+
+              <div className="editor-form-group">
+                <label className="editor-form-label">
+                  Kỹ năng học viên sẽ tích lũy
+                </label>
+                <p className="editor-form-help">
+                  Nhập các kỹ năng, cách nhau bằng dấu phẩy.
+                </p>
+                <input
+                  type="text"
+                  className="editor-form-input"
+                  placeholder="Ví dụ: React, Node.js, Thiết kế UI/UX"
+                  value={skillNamesInput}
+                  onChange={(e) => setSkillNamesInput(e.target.value)}
+                  maxLength={1000}
                 />
               </div>
 
@@ -1130,6 +1295,17 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
 
                         <button
                           type="button"
+                          className="btn-action-secondary"
+                          style={{ padding: '6px 10px', fontSize: '12px' }}
+                          onClick={() => handleToggleSectionHidden(secIdx)}
+                        >
+                          <span>
+                            {section.isHidden ? 'Hiện chương' : 'Ẩn chương'}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
                           className="btn-action-danger"
                           style={{ padding: '6px 8px' }}
                           title="Xóa chương này"
@@ -1357,6 +1533,19 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                   />
                                   <span>Xem thử (Preview)</span>
                                 </label>
+                                <button
+                                  type="button"
+                                  className="btn-action-secondary"
+                                  style={{
+                                    padding: '4px 8px',
+                                    fontSize: '11px',
+                                  }}
+                                  onClick={() =>
+                                    handleToggleLectureHidden(secIdx, lecIdx)
+                                  }
+                                >
+                                  {lecture.isHidden ? 'Hiện bài' : 'Ẩn bài'}
+                                </button>
 
                                 {/* Nút Xem / Sửa đề thi AI nếu là bài QUIZ */}
                                 {lecture.type === 'QUIZ' && (
@@ -1392,42 +1581,38 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                   </button>
                                 )}
 
-                                {/* Xem & Chỉnh sửa transcript AI */}
-                                {lecture.type !== 'QUIZ' && (
-                                  <button
-                                    type="button"
-                                    className="btn-action-secondary"
-                                    style={{
-                                      padding: '4px 8px',
-                                      fontSize: '11.5px',
-                                      color: lecture.transcript
-                                        ? '#c084fc'
-                                        : '#94a3b8',
-                                      borderColor: lecture.transcript
-                                        ? 'rgba(192, 132, 252, 0.4)'
-                                        : undefined,
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      gap: '4px',
-                                    }}
-                                    onClick={() =>
-                                      handleToggleTranscript(
-                                        secIdx,
-                                        lecIdx,
-                                        lecture,
-                                      )
-                                    }
-                                  >
-                                    <span>
-                                      {activeTranscriptLoc?.secIdx === secIdx &&
-                                      activeTranscriptLoc?.lecIdx === lecIdx
-                                        ? 'Đóng Transcript'
-                                        : lecture.transcript
-                                          ? 'Xem / Sửa Transcript'
-                                          : 'Thêm Transcript'}
-                                    </span>
-                                  </button>
-                                )}
+                                {/* Chỉ hiển thị transcript khi bài giảng đã có dữ liệu */}
+                                {lecture.type !== 'QUIZ' &&
+                                  lecture.transcript && (
+                                    <button
+                                      type="button"
+                                      className="btn-action-secondary"
+                                      style={{
+                                        padding: '4px 8px',
+                                        fontSize: '11.5px',
+                                        color: '#c084fc',
+                                        borderColor: 'rgba(192, 132, 252, 0.4)',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '4px',
+                                      }}
+                                      onClick={() =>
+                                        handleToggleTranscript(
+                                          secIdx,
+                                          lecIdx,
+                                          lecture,
+                                        )
+                                      }
+                                    >
+                                      <span>
+                                        {activeTranscriptLoc?.secIdx ===
+                                          secIdx &&
+                                        activeTranscriptLoc?.lecIdx === lecIdx
+                                          ? 'Đóng Transcript'
+                                          : 'Xem / Sửa Transcript'}
+                                      </span>
+                                    </button>
+                                  )}
 
                                 <button
                                   type="button"
@@ -1685,7 +1870,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                         background: 'rgba(59, 130, 246, 0.1)',
                                         border:
                                           '1px solid rgba(59, 130, 246, 0.25)',
-                                        color: '#2563eb',
+                                        color: '#111111',
                                         fontSize: '12px',
                                         marginBottom: '10px',
                                       }}
@@ -1707,7 +1892,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                         style={{
                                           width: '100%',
                                           background: '#ffffff',
-                                          border: '1px solid #0056d2',
+                                          border: '1px solid #111111',
                                           borderRadius: '6px',
                                           color: '#0f172a',
                                           fontFamily: 'monospace',
@@ -1870,7 +2055,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                         <label
                                           style={{
                                             cursor: 'pointer',
-                                            background: '#0056d2',
+                                            background: '#111111',
                                             borderRadius: '6px',
                                             padding: '6px 12px',
                                             fontSize: '12px',
@@ -2055,7 +2240,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                   cursor: 'pointer',
                                   border:
                                     newLectureType === 'VIDEO'
-                                      ? '1.5px solid #0056d2'
+                                      ? '1.5px solid #111111'
                                       : '1px solid #cbd5e1',
                                   background:
                                     newLectureType === 'VIDEO'
@@ -2063,7 +2248,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                       : '#ffffff',
                                   color:
                                     newLectureType === 'VIDEO'
-                                      ? '#0056d2'
+                                      ? '#111111'
                                       : '#475569',
                                 }}
                               >
@@ -2080,7 +2265,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                   cursor: 'pointer',
                                   border:
                                     newLectureType === 'DOCUMENT'
-                                      ? '1.5px solid #0056d2'
+                                      ? '1.5px solid #111111'
                                       : '1px solid #cbd5e1',
                                   background:
                                     newLectureType === 'DOCUMENT'
@@ -2088,7 +2273,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                       : '#ffffff',
                                   color:
                                     newLectureType === 'DOCUMENT'
-                                      ? '#0056d2'
+                                      ? '#111111'
                                       : '#475569',
                                 }}
                               >
@@ -2320,6 +2505,16 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
               </div>
             </div>
           )}
+
+          {activeTab === 'coupons' &&
+            (currentCourse?._id ? (
+              <InstructorCourseCouponsPage courseId={currentCourse._id} />
+            ) : (
+              <div className="editor-section-card">
+                <h3>Hãy lưu bản nháp trước</h3>
+                <p>Khóa học cần có bản nháp trước khi tạo mã giảm giá.</p>
+              </div>
+            ))}
         </div>
 
         {/* Thanh công cụ dưới cùng (Bottom Action Bar) */}
@@ -2346,14 +2541,16 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
           </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <button
-              type="button"
-              className="btn-action-secondary"
-              onClick={handleSaveDraft}
-              disabled={submitting}
-            >
-              {submitting ? 'Đang lưu...' : 'Lưu bản nháp (Draft)'}
-            </button>
+            {currentCourse?.status !== 'PUBLISHED' && (
+              <button
+                type="button"
+                className="btn-action-secondary"
+                onClick={handleSaveDraft}
+                disabled={submitting}
+              >
+                {submitting ? 'Đang lưu...' : 'Lưu bản nháp (Draft)'}
+              </button>
+            )}
             {currentCourse?.status === 'PUBLISHED' ? (
               <button
                 type="button"

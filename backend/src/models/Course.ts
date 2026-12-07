@@ -35,6 +35,7 @@ export interface ILecture {
   fileSize?: number; // bytes (<= 2GB)
   durationMinutes: number;
   isPreview: boolean;
+  isHidden?: boolean;
   order: number;
   compressionStatus?: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
   transcript?: string; // trích xuất phụ đề cho RAG Chatbot
@@ -46,6 +47,7 @@ export interface ISection {
   _id?: mongoose.Types.ObjectId;
   title: string;
   order: number;
+  isHidden?: boolean;
   lectures: ILecture[];
 }
 
@@ -69,6 +71,8 @@ export interface ICourse extends Document {
   shortDescriptionEn?: string;
   description?: string;
   descriptionEn?: string;
+  learningOutcomes?: string[];
+  skillNames?: string[];
   thumbnailUrl: string;
   badge?: string; // 'NEW', 'HOT', 'BESTSELLER', etc.
   price: number;
@@ -76,6 +80,7 @@ export interface ICourse extends Document {
   durationHours: number; // e.g. 20 -> displays as '20h'
   durationText?: string; // e.g. '20h'
   status: CourseStatus;
+  draftData?: Record<string, unknown>;
   averageRating: number;
   totalStudents: number;
   isForYou: boolean;
@@ -102,6 +107,7 @@ const lectureSchema = new Schema<ILecture>(
     fileSize: { type: Number, default: 0 },
     durationMinutes: { type: Number, default: 10 },
     isPreview: { type: Boolean, default: false },
+    isHidden: { type: Boolean, default: false },
     order: { type: Number, default: 0 },
     compressionStatus: {
       type: String,
@@ -123,6 +129,7 @@ const sectionSchema = new Schema<ISection>(
   {
     title: { type: String, required: true, trim: true },
     order: { type: Number, default: 0 },
+    isHidden: { type: Boolean, default: false },
     lectures: [lectureSchema],
   },
   { _id: true },
@@ -187,6 +194,14 @@ const courseSchema = new Schema<ICourse>(
       type: String,
       default: '',
     },
+    learningOutcomes: {
+      type: [String],
+      default: [],
+    },
+    skillNames: {
+      type: [String],
+      default: [],
+    },
     thumbnailUrl: {
       type: String,
       required: true,
@@ -219,6 +234,9 @@ const courseSchema = new Schema<ICourse>(
       default: 'PUBLISHED',
       index: true,
     },
+    // Bản chỉnh sửa của khóa đã phát hành; không thay đổi nội dung công khai
+    // cho đến khi quy trình phê duyệt hoàn tất.
+    draftData: { type: Schema.Types.Mixed, default: null },
     averageRating: {
       type: Number,
       default: 5.0,

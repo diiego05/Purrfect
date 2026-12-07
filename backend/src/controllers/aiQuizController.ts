@@ -133,8 +133,16 @@ export async function generateQuizHandler(
         difficulty === 'Easy' || difficulty === 'Hard' ? difficulty : 'Medium',
     });
 
-    // Trừ 1 lượt credit nếu tạo thành công
-    if (userId) {
+    if (!result.quiz) {
+      res.status(503).json({
+        success: false,
+        message: result.message || 'AI chưa thể tạo bộ câu hỏi từ tài liệu.',
+      });
+      return;
+    }
+
+    // Chỉ trừ lượt khi có gọi AI thật; bộ đề dự phòng từ tài liệu là miễn phí.
+    if (userId && result.isAiGenerated) {
       await User.findByIdAndUpdate(userId, {
         $inc: { aiQuizWeeklyUsage: 1 },
       });

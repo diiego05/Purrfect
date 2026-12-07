@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import { Course, ICourse } from '../models/Course';
+import { Category } from '../models/Category';
 import { OnboardingSurvey } from '../models/OnboardingSurvey';
+import { Skill } from '../models/Skill';
 import { UserInteraction, InteractionType } from '../models/UserInteraction';
 
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000';
@@ -9,6 +11,7 @@ const INTERACTION_WEIGHTS: Record<InteractionType, number> = {
   SEARCH: 0.5,
   VIEW: 1.0,
   CART: 2.0,
+  PLAYLIST: 2.5,
   ENROLL: 3.0,
   PROGRESS: 3.5,
   RATING: 4.5,
@@ -118,7 +121,11 @@ export async function getPersonalizedRecommendations(
       return [];
     }
 
-    if (!survey && searchKeywords.length === 0) {
+    if (
+      !survey &&
+      recentInteractions.length === 0 &&
+      searchKeywords.length === 0
+    ) {
       return (await Course.find({
         status: 'PUBLISHED',
         isDeleted: false,
@@ -130,17 +137,37 @@ export async function getPersonalizedRecommendations(
         .lean()) as unknown as ICourse[];
     }
 
+    const [onboardingCategories, onboardingSkills, platformInteractions] =
+      await Promise.all([
+        survey
+          ? Category.find({
+              _id: { $in: survey.interestedCategoryIds || [] },
+            })
+              .select('slug')
+              .lean()
+          : Promise.resolve([]),
+        survey
+          ? Skill.find({ _id: { $in: survey.interestedSkillIds || [] } })
+              .select('slug')
+              .lean()
+          : Promise.resolve([]),
+        // SVD phải học từ hành vi cộng dồn của nhiều học viên, không chỉ
+        // 30 tương tác của người đang mở trang chủ.
+        UserInteraction.find({ courseId: { $ne: null } })
+          .sort({ createdAt: -1 })
+          .limit(5000)
+          .lean(),
+      ]);
+
     const pythonPayload = {
       user_id: userId,
       onboarding: survey
         ? {
             primary_goal: survey.primaryGoal || '',
-            category_slugs: (survey.interestedCategoryIds || []).map(
-              (id: unknown) => String(id),
+            category_slugs: onboardingCategories.map((category) =>
+              String(category.slug),
             ),
-            skill_slugs: (survey.interestedSkillIds || []).map((id: unknown) =>
-              String(id),
-            ),
+            skill_slugs: onboardingSkills.map((skill) => String(skill.slug)),
             skill_level: survey.skillLevel || 'Beginner',
           }
         : null,
@@ -165,20 +192,17 @@ export async function getPersonalizedRecommendations(
         average_rating: c.averageRating || 5.0,
         total_students: c.totalStudents || 0,
       })),
-      interactions: recentInteractions.map((i) => ({
+      interactions: platformInteractions.map((i) => ({
         userId: i.userId.toString(),
-        courseId: i.courseId ? i.courseId.toString() : '',
+        courseId: i.courseId!.toString(),
         rating: i.weightScore || 1.0,
       })),
       limit,
     };
 
-    // Dữ liệu onboarding lưu ObjectId; dịch vụ AI ngoài chỉ hiểu slug nên không
-    // dùng kết quả của nó cho người đã làm khảo sát. Local scorer phía dưới so
-    // khớp ObjectId chính xác với category/skill đã chọn.
-    const pythonRecommendedIds = survey
-      ? null
-      : await callPythonAIService(pythonPayload);
+    // Map ObjectId onboarding sang slug trước khi gọi AI service để TF-IDF và
+    // SVD có thể chạy cho cả học viên đã hoàn thành khảo sát.
+    const pythonRecommendedIds = await callPythonAIService(pythonPayload);
     if (pythonRecommendedIds && pythonRecommendedIds.length > 0) {
       const courseMap = new Map(allCourses.map((c) => [c._id.toString(), c]));
       const recommended = pythonRecommendedIds

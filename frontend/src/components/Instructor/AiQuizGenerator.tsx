@@ -486,9 +486,19 @@ const DateTimeSchedulePicker: React.FC<ScheduleDatePickerProps> = ({
   );
 };
 
-// State-machine CSV Parser hỗ trợ dấu ngoặc kép, dấu chấm phẩy, dấu phẩy và xuống dòng
+// State-machine parser cho CSV/TSV. Excel khi copy thường dùng tab; còn file CSV
+// tùy theo vùng có thể dùng dấu phẩy hoặc dấu chấm phẩy.
 function parseCsv(text: string): string[][] {
   const clean = text.replace(/^\uFEFF/, '');
+  const firstLine = clean.split(/\r?\n/, 1)[0] || '';
+  const delimiters: Array<',' | ';' | '\t'> = [',', ';', '\t'];
+  const delimiter = delimiters.reduce(
+    (selected, candidate) =>
+      firstLine.split(candidate).length > firstLine.split(selected).length
+        ? candidate
+        : selected,
+    ',' as ',' | ';' | '\t',
+  );
   const rows: string[][] = [];
   let currentRow: string[] = [];
   let currentField = '';
@@ -505,7 +515,7 @@ function parseCsv(text: string): string[][] {
       } else {
         insideQuotes = !insideQuotes;
       }
-    } else if ((char === ',' || char === ';') && !insideQuotes) {
+    } else if (char === delimiter && !insideQuotes) {
       currentRow.push(currentField.trim());
       currentField = '';
     } else if ((char === '\r' || char === '\n') && !insideQuotes) {
@@ -533,6 +543,31 @@ function parseCsv(text: string): string[][] {
   return rows;
 }
 
+function looksLikeDelimitedQuestions(text: string): boolean {
+  const rows = parseCsv(text);
+  if (rows.length < 2) return false;
+
+  const firstRow = rows[0];
+  const header = firstRow.join(' ').toLowerCase();
+  const hasCsvHeader =
+    (header.includes('loại') || header.includes('type')) &&
+    (header.includes('câu hỏi') || header.includes('question'));
+  const hasQuestionRow = rows.slice(1).some((row) => row.length >= 7);
+  if (hasCsvHeader && hasQuestionRow) return true;
+
+  // CSV không có tiêu đề chỉ được nhận khi cột đầu nêu rõ loại câu hỏi.
+  // Tránh nhầm dấu phẩy trong câu văn thành dấu phân cách CSV.
+  const firstCell = (firstRow[0] || '').trim().toUpperCase();
+  const isTypedQuestion =
+    firstCell.includes('TRẮC NGHIỆM') ||
+    firstCell.includes('TRAC NGHIEM') ||
+    firstCell.includes('MULTIPLE') ||
+    firstCell.includes('ESSAY') ||
+    firstCell.includes('TỰ LUẬN') ||
+    firstCell.includes('TU LUAN');
+  return isTypedQuestion && firstRow.length >= 7;
+}
+
 // Chuyển đổi bảng CSV thành danh sách QuizQuestionItem
 function parseCsvToQuizQuestions(text: string): QuizQuestionItem[] {
   const rows = parseCsv(text);
@@ -550,7 +585,7 @@ function parseCsvToQuizQuestions(text: string): QuizQuestionItem[] {
 
   dataRows.forEach((cols, idx) => {
     if (cols.length < 2) return;
-    const typeCol = (cols[0] || '').toUpperCase();
+    const typeCol = (cols[0] || '').trim().toUpperCase();
     const isEssay =
       typeCol.includes('TỰ LUẬN') ||
       typeCol.includes('TU LUAN') ||
@@ -558,6 +593,7 @@ function parseCsvToQuizQuestions(text: string): QuizQuestionItem[] {
     const questionText = cols[1] || '';
     if (!questionText.trim()) return;
 
+    const rowNumber = hasHeader ? idx + 2 : idx + 1;
     if (isEssay) {
       result.push({
         id: `imported_essay_${Date.now()}_${idx}`,
@@ -572,16 +608,19 @@ function parseCsvToQuizQuestions(text: string): QuizQuestionItem[] {
       const optB = cols[3] || '';
       const optC = cols[4] || '';
       const optD = cols[5] || '';
-      const options = [optA, optB, optC, optD].filter((o) => Boolean(o.trim()));
-      const finalOptions =
-        options.length >= 2
-          ? options
-          : ['Phương án A', 'Phương án B', 'Phương án C', 'Phương án D'];
+      const finalOptions = [optA, optB, optC, optD]
+        .map((option) => option.trim())
+        .filter(Boolean);
+      if (finalOptions.length < 2) {
+        throw new Error(
+          `Dòng ${rowNumber}: câu trắc nghiệm cần ít nhất 2 phương án.`,
+        );
+      }
 
       const rawAns = (cols[6] || '').trim().toUpperCase();
       if (!rawAns)
         throw new Error(
-          `Dòng ${idx + 1}: thiếu đáp án đúng (A, B, C, D hoặc 1-4).`,
+          `Dòng ${rowNumber}: thiếu đáp án đúng (A, B, C, D hoặc 1-4).`,
         );
       let correctIdx = -1;
       if (rawAns === 'A' || rawAns === '1') correctIdx = 0;
@@ -590,7 +629,7 @@ function parseCsvToQuizQuestions(text: string): QuizQuestionItem[] {
       else if (rawAns === 'D' || rawAns === '4') correctIdx = 3;
       else if (/^[1-4]$/.test(rawAns)) correctIdx = Number(rawAns) - 1;
       if (correctIdx < 0 || correctIdx >= finalOptions.length)
-        throw new Error(`Dòng ${idx + 1}: đáp án đúng không khớp phương án.`);
+        throw new Error(`Dòng ${rowNumber}: đáp án đúng không khớp phương án.`);
 
       result.push({
         id: `imported_mc_${Date.now()}_${idx}`,
@@ -689,6 +728,8 @@ function parseTextToQuizQuestions(text: string): QuizQuestionItem[] {
       .trim();
     const optList: { text: string; isCorrect: boolean }[] = [];
     let explanation = '';
+    let explicitAnswer = '';
+    let sampleAnswer = '';
 
     for (let j = 1; j < lines.length; j++) {
       const line = lines[j];
@@ -696,9 +737,24 @@ function parseTextToQuizQuestions(text: string): QuizQuestionItem[] {
       const matchExp = line.match(
         /^(Giải thích|Lưu ý|Explanation|Ghi chú)[:\s]*(.*)$/i,
       );
+      const matchAnswer = line.match(
+        /^(Đáp án|Dap an|Answer|Correct answer)\s*[:：-]\s*([A-D1-4])\b/i,
+      );
+      const matchSampleAnswer = line.match(
+        /^(Đáp án mẫu|Dap an mau|Sample answer)\s*[:：-]\s*(.*)$/i,
+      );
+      const matchRubric = line.match(
+        /^(Tiêu chí chấm|Tieu chi cham|Rubric)\s*[:：-]\s*(.*)$/i,
+      );
 
       if (matchExp) {
         explanation = matchExp[2].trim();
+      } else if (matchAnswer) {
+        explicitAnswer = matchAnswer[2].toUpperCase();
+      } else if (matchSampleAnswer) {
+        sampleAnswer = matchSampleAnswer[2].trim();
+      } else if (matchRubric) {
+        explanation = matchRubric[2].trim();
       } else if (matchOpt) {
         let optText = matchOpt[2].trim();
         const isCorrect =
@@ -716,12 +772,20 @@ function parseTextToQuizQuestions(text: string): QuizQuestionItem[] {
 
     if (optList.length >= 2) {
       const correctItems = optList.filter((o) => o.isCorrect);
-      if (correctItems.length !== 1) {
+      let correctIdx = optList.findIndex((o) => o.isCorrect);
+      if (explicitAnswer) {
+        correctIdx = /^[1-4]$/.test(explicitAnswer)
+          ? Number(explicitAnswer) - 1
+          : explicitAnswer.charCodeAt(0) - 'A'.charCodeAt(0);
+      }
+      if (
+        (explicitAnswer && (correctIdx < 0 || correctIdx >= optList.length)) ||
+        (!explicitAnswer && correctItems.length !== 1)
+      ) {
         throw new Error(
-          `Câu ${idx + 1}: phải đánh dấu đúng chính xác một đáp án bằng * hoặc (đúng).`,
+          `Câu ${idx + 1}: thêm dòng “Đáp án: A” hoặc đánh dấu một đáp án bằng * / (đúng).`,
         );
       }
-      const correctIdx = optList.findIndex((o) => o.isCorrect);
 
       result.push({
         id: `imported_text_mc_${Date.now()}_${idx}`,
@@ -737,7 +801,17 @@ function parseTextToQuizQuestions(text: string): QuizQuestionItem[] {
         id: `imported_text_essay_${Date.now()}_${idx}`,
         type: 'ESSAY',
         question: qText || lines[0],
-        sampleAnswer: lines.slice(1).join('\n'),
+        sampleAnswer:
+          sampleAnswer ||
+          lines
+            .slice(1)
+            .filter(
+              (line) =>
+                !/^(Giải thích|Lưu ý|Explanation|Ghi chú|Tiêu chí chấm|Tieu chi cham|Rubric)[:\s]/i.test(
+                  line,
+                ),
+            )
+            .join('\n'),
         explanation,
         points: 20,
       });
@@ -815,10 +889,12 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
   // Import state
   const [importMode, setImportMode] = useState<'replace' | 'append'>('replace');
   const [pasteText, setPasteText] = useState<string>('');
+  const [showPasteHelp, setShowPasteHelp] = useState(false);
 
   // Refs cho các input tải file
   const docInputRef = useRef<HTMLInputElement>(null);
   const quizFileInputRef = useRef<HTMLInputElement>(null);
+  const questionsRef = useRef<HTMLDivElement>(null);
 
   // Xử lý nạp file tài liệu cho AI
   const handleDocFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -845,10 +921,10 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
   // Tải file mẫu CSV (Excel UTF-8 có BOM)
   const handleDownloadSampleCsv = () => {
     const sampleCsvContent =
-      '\uFEFFLoại câu,Câu hỏi,Phương án A,Phương án B,Phương án C,Phương án D,Đáp án đúng,Giải thích,Điểm\r\n' +
+      '\uFEFFLoại câu,Câu hỏi,Phương án A,Phương án B,Phương án C,Phương án D,Đáp án đúng / Đáp án mẫu,Giải thích / Tiêu chí chấm,Điểm\r\n' +
       'TRẮC NGHIỆM,Phương thức nào trong React được sử dụng để quản lý trạng thái cục bộ của component?,useEffect,useState,useContext,useReducer,B,useState là hook cơ bản để khai báo state trong functional component.,10\r\n' +
       'TRẮC NGHIỆM,Giao thức bảo mật SSL/TLS hoạt động ở tầng nào trong mô hình OSI?,Tầng mạng (Network),Tầng liên kết (Data Link),Tầng phiên / Tầng ứng dụng,Tầng vật lý (Physical),C,SSL/TLS mã hóa dữ liệu truyền tải bảo mật qua mạng internet.,10\r\n' +
-      'TỰ LUẬN,Trình bày khái niệm RESTful API và 4 phương thức HTTP phổ biến nhất?,,,,,"RESTful API là chuẩn kiến trúc web: GET (đọc dữ liệu), POST (tạo mới), PUT (cập nhật), DELETE (xóa).",Nêu đủ định nghĩa và 4 phương thức HTTP.,20\r\n';
+      'TỰ LUẬN,Trình bày khái niệm RESTful API và 4 phương thức HTTP phổ biến nhất?,,,,,"RESTful API là chuẩn kiến trúc web: GET (đọc dữ liệu), POST (tạo mới), PUT (cập nhật), DELETE (xóa).","Nêu đủ định nghĩa và 4 phương thức HTTP.",20\r\n';
 
     const blob = new Blob([sampleCsvContent], {
       type: 'text/csv;charset=utf-8;',
@@ -954,7 +1030,12 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
         );
       } catch (err) {
         console.error('Lỗi phân tích file câu hỏi:', err);
-        toast.error('Lỗi khi phân tích nội dung file câu hỏi.', 'Lỗi nạp file');
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : 'Lỗi khi phân tích nội dung file câu hỏi.',
+          'Lỗi nạp file',
+        );
       }
     };
 
@@ -982,11 +1063,7 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
         pasteText.trim().startsWith('{')
       ) {
         parsed = parseJsonToQuizQuestions(pasteText);
-      } else if (
-        pasteText.includes(',') &&
-        (pasteText.toLowerCase().includes('trắc nghiệm') ||
-          pasteText.toLowerCase().includes('câu hỏi'))
-      ) {
+      } else if (looksLikeDelimitedQuestions(pasteText)) {
         parsed = parseCsvToQuizQuestions(pasteText);
       } else {
         parsed = parseTextToQuizQuestions(pasteText);
@@ -1013,7 +1090,12 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
       setPasteText('');
     } catch (err) {
       console.error('Lỗi phân tích văn bản câu hỏi:', err);
-      toast.error('Lỗi khi phân tích định dạng văn bản.', 'Lỗi định dạng');
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : 'Lỗi khi phân tích định dạng văn bản.',
+        'Lỗi định dạng',
+      );
     }
   };
 
@@ -1084,6 +1166,14 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
           `AI đã sinh thành công ${res.data.questions?.length || 0} câu hỏi từ tài liệu.`,
           'Sinh câu hỏi thành công',
         );
+        // Kết quả nằm phía dưới phần cấu hình; cuộn đến đó để giảng viên thấy
+        // ngay đề vừa được tạo thay vì tưởng rằng thao tác không có kết quả.
+        window.setTimeout(() => {
+          questionsRef.current?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          });
+        }, 0);
       } else {
         toast.error(
           res.message || 'Không thể tạo câu hỏi lúc này.',
@@ -1093,7 +1183,9 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
     } catch (err) {
       console.error('Lỗi gọi AI sinh đề:', err);
       toast.error(
-        'Lỗi khi kết nối Trợ lý AI. Vui lòng kiểm tra lại tài liệu và thử lại sau.',
+        err instanceof Error
+          ? err.message
+          : 'Lỗi khi kết nối Trợ lý AI. Vui lòng kiểm tra lại tài liệu và thử lại sau.',
         'Lỗi kết nối AI',
       );
     } finally {
@@ -1130,7 +1222,7 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
 
   // Xóa câu hỏi
   const handleDeleteQuestion = (idx: number) => {
-    setQuestions(questions.filter((_, i) => i !== idx));
+    setQuestions((previous) => previous.filter((_, i) => i !== idx));
   };
 
   // Xóa toàn bộ câu hỏi
@@ -1698,7 +1790,7 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
                 style={{
                   fontSize: '12px',
                   padding: '6px 14px',
-                  background: '#2563eb',
+                  background: '#111111',
                 }}
               >
                 + Thêm câu trắc nghiệm
@@ -1854,6 +1946,20 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
             </div>
           </div>
 
+          <p
+            style={{
+              margin: '-6px 0 0',
+              fontSize: '11.5px',
+              lineHeight: 1.55,
+              color: '#64748b',
+            }}
+          >
+            CSV: dùng 9 cột theo đúng thứ tự trong file mẫu. Với{' '}
+            <b>TRẮC NGHIỆM</b>, điền 2–4 phương án và đáp án đúng là A–D hoặc
+            1–4. Với <b>TỰ LUẬN</b>, để trống 4 cột phương án, rồi điền đáp án
+            mẫu và tiêu chí chấm.
+          </p>
+
           {/* Vùng chọn file từ máy tính */}
           <div
             onClick={() => quizFileInputRef.current?.click()}
@@ -1872,7 +1978,7 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
                 display: 'block',
                 fontSize: '13px',
                 fontWeight: 600,
-                color: '#2563eb',
+                color: '#111111',
                 marginBottom: '4px',
               }}
             >
@@ -1886,23 +1992,61 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
 
           {/* Vùng dán văn bản nhanh */}
           <div>
-            <label
+            <div
               style={{
-                display: 'block',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
                 fontSize: '12px',
                 fontWeight: 600,
                 color: '#334155',
                 marginBottom: '4px',
               }}
             >
-              Hoặc dán nhanh danh sách câu hỏi văn bản:
-            </label>
+              Hoặc dán nhanh câu hỏi (văn bản, CSV hoặc bảng copy từ Excel):
+              <button
+                type="button"
+                onClick={() => setShowPasteHelp((current) => !current)}
+                aria-label="Xem hướng dẫn định dạng dán nhanh"
+                aria-expanded={showPasteHelp}
+                style={{
+                  width: '18px',
+                  height: '18px',
+                  padding: 0,
+                  borderRadius: '50%',
+                  border: '1px solid #94a3b8',
+                  background: '#ffffff',
+                  color: '#475569',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  lineHeight: 1,
+                }}
+              >
+                i
+              </button>
+            </div>
+            {showPasteHelp && (
+              <div
+                style={{
+                  marginBottom: '8px',
+                  padding: '9px 10px',
+                  border: '1px solid #bfdbfe',
+                  borderRadius: '6px',
+                  background: '#eff6ff',
+                  color: '#1e3a5f',
+                  fontSize: '11.5px',
+                  lineHeight: 1.6,
+                  whiteSpace: 'pre-wrap',
+                }}
+              >{`Mỗi câu cách nhau một dòng trống.\n\nTrắc nghiệm:\nCâu 1: Nội dung câu hỏi\nA. Phương án A\nB. Phương án B\nC. Phương án C\nD. Phương án D\nĐáp án: B\n\nTự luận:\nCâu 2: Nội dung câu hỏi tự luận\nĐáp án mẫu: Các ý cần có trong câu trả lời\nTiêu chí chấm: Nêu đủ ý chính, lập luận rõ ràng\n\nCó thể thêm “Giải thích:” cho cả hai dạng.`}</div>
+            )}
             <textarea
               className="editor-form-input"
               rows={4}
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
-              placeholder={`1. Đâu là thư viện giao diện người dùng phổ biến nhất hiện nay?\nA. React*\nB. Linux\nC. MySQL\nD. Docker\nGiải thích: React là thư viện JavaScript xây dựng UI do Meta phát triển.\n\n2. Trình bày sự khác biệt giữa state và props trong React?`}
+              placeholder={`Câu 1: Trong mô hình Client - Server, vai trò chính của Client là gì?\nA. Lưu trữ trực tiếp cơ sở dữ liệu của hệ thống\nB. Gửi yêu cầu (HTTP Request) và hiển thị giao diện cho người dùng\nC. Xử lý toàn bộ logic nghiệp vụ bảo mật của ứng dụng\nD. Quản lý kết nối giữa các máy chủ với nhau\nĐáp án: B\n\nCâu 2: Trình bày sự khác nhau giữa Client và Server.\nĐáp án mẫu: Client gửi yêu cầu và hiển thị dữ liệu; Server xử lý nghiệp vụ, truy xuất dữ liệu và trả phản hồi.\nTiêu chí chấm: Nêu đúng vai trò của cả Client và Server.`}
               style={{ background: '#ffffff', resize: 'vertical' }}
             />
             <div
@@ -2132,7 +2276,7 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
       )}
 
       {/* DANH SÁCH CÂU HỎI */}
-      <div>
+      <div ref={questionsRef}>
         <div
           style={{
             display: 'flex',
@@ -2321,7 +2465,7 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
                           padding: '2px 8px',
                           borderRadius: '12px',
                           background: isMC ? '#eff6ff' : '#f5f3ff',
-                          color: isMC ? '#2563eb' : '#7c3aed',
+                          color: isMC ? '#111111' : '#7c3aed',
                           border: `1px solid ${isMC ? '#bfdbfe' : '#ddd6fe'}`,
                         }}
                       >

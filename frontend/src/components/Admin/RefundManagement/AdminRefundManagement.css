@@ -51,7 +51,7 @@
 
 .adm-tab-btn.active {
   background: #ffffff;
-  color: #0056d2;
+  color: #111111;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
@@ -157,7 +157,7 @@
   width: 36px;
   height: 36px;
   border: 3px solid #e2e8f0;
-  border-top-color: #0056d2;
+  border-top-color: #111111;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   margin: 0 auto 12px;
@@ -423,7 +423,7 @@
   font-size: 0.72rem;
   font-weight: 600;
   background: #eff6ff;
-  color: #0056d2;
+  color: #111111;
   border: 1px solid #bfdbfe;
   border-radius: 4px;
   cursor: pointer;
@@ -431,7 +431,7 @@
 }
 
 .btn-copy-acc:hover {
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
 }
 
@@ -507,7 +507,7 @@
 
 .adm-textarea:focus,
 .adm-input:focus {
-  border-color: #0056d2;
+  border-color: #111111;
 }
 
 .adm-modal-footer {

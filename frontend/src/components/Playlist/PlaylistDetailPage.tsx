@@ -473,7 +473,7 @@ export const PlaylistDetailPage: React.FC<PlaylistDetailPageProps> = ({
             {/* Thanh thông số cốt lõi */}
             <div className="playlist-hero-stats">
               <div className="playlist-hero-stat-item">
-                <IconlyPlay size={16} color="#0056d2" />
+                <IconlyPlay size={16} color="#111111" />
                 <span>
                   <strong>{playlist.courses?.length || 0}</strong>{' '}
                   {t('playlist_course_unit')}
@@ -520,7 +520,7 @@ export const PlaylistDetailPage: React.FC<PlaylistDetailPageProps> = ({
                   >
                     <IconlyHeart
                       size={16}
-                      color={playlist.isFollowedByMe ? '#166534' : '#0056d2'}
+                      color={playlist.isFollowedByMe ? '#166534' : '#111111'}
                     />
                     <span>
                       {playlist.isFollowedByMe
