@@ -208,9 +208,14 @@ export const recordCourseInteraction = async (data: {
  */
 export const fetchCourseBySlug = async (
   slug: string,
+  options?: { previewDraft?: boolean },
 ): Promise<Course | null> => {
   try {
-    const res = await fetch(`${API_BASE}/${slug}`);
+    const token = options?.previewDraft ? getAccessToken() : null;
+    const query = options?.previewDraft ? '?preview=draft' : '';
+    const res = await fetch(`${API_BASE}/${slug}${query}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
     if (res.ok) {
       const json = await parseJsonSafe<{ success?: boolean; data?: Course }>(
         res,

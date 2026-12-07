@@ -207,7 +207,7 @@ export default function SystemConfigManagement() {
             className="scm-title"
             style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
           >
-            <IconlySetting size={26} color="#3b82f6" />
+            <IconlySetting size={26} color="#27272a" />
             <span>Cấu hình hệ thống</span>
           </h1>
           <p className="scm-subtitle">

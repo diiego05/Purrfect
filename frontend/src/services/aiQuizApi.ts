@@ -71,14 +71,32 @@ export const aiQuizApi = {
   async generateQuiz(
     payload: GenerateQuizRequest,
   ): Promise<GenerateQuizResponse> {
-    const res = await authFetch(`${API_BASE}/generate`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-    return parseJsonSafe<GenerateQuizResponse>(
-      res,
-      'Không thể kết nối đến máy chủ AI soạn câu hỏi',
-    );
+    // Không để giao diện bị kẹt ở trạng thái "đang phân tích" khi một proxy
+    // hoặc dịch vụ AI ở phía máy chủ không phản hồi.
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 30_000);
+
+    try {
+      const res = await authFetch(`${API_BASE}/generate`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      return await parseJsonSafe<GenerateQuizResponse>(
+        res,
+        'Không thể kết nối đến máy chủ AI soạn câu hỏi',
+      );
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        throw new Error(
+          'AI mất quá lâu để phản hồi (30 giây). Vui lòng thử lại hoặc rút ngắn tài liệu.',
+          { cause: error },
+        );
+      }
+      throw error;
+    } finally {
+      window.clearTimeout(timeout);
+    }
   },
 
   /**

@@ -7,10 +7,32 @@ import { parseJsonSafe } from '../utils/api';
 
 const API_BASE = '/api/auth';
 
-// Token được lưu trong bộ nhớ ứng dụng (Memory) trong phiên làm việc hiện tại
-// Không lưu token vào localStorage để tăng cường bảo mật chống XSS.
-// Token chính được lưu và truyền tự động qua HttpOnly Cookie.
-let memoryToken: string | null = null;
+// Access token cần tồn tại qua reload, nhưng không cần giữ sau khi đóng tab.
+// sessionStorage tránh việc đăng xuất do cookie qua proxy deploy không được khôi phục,
+// đồng thời không lưu lâu dài như localStorage. Refresh token vẫn chỉ dùng HttpOnly Cookie.
+const SESSION_ACCESS_TOKEN_KEY = 'purr_session_access_token';
+
+const readSessionAccessToken = (): string | null => {
+  try {
+    return sessionStorage.getItem(SESSION_ACCESS_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+};
+
+const writeSessionAccessToken = (token: string | null) => {
+  try {
+    if (token) {
+      sessionStorage.setItem(SESSION_ACCESS_TOKEN_KEY, token);
+    } else {
+      sessionStorage.removeItem(SESSION_ACCESS_TOKEN_KEY);
+    }
+  } catch {
+    // Bỏ qua khi storage bị chặn bởi trình duyệt/chế độ riêng tư.
+  }
+};
+
+let memoryToken: string | null = readSessionAccessToken();
 
 const clearLocalStorageTokens = () => {
   try {
@@ -27,12 +49,14 @@ export const getRefreshToken = () => undefined;
 
 export const setTokens = (accessToken: string, _refreshToken?: string) => {
   memoryToken = accessToken;
+  writeSessionAccessToken(accessToken);
   void _refreshToken;
   clearLocalStorageTokens();
 };
 
 export const clearTokens = () => {
   memoryToken = null;
+  writeSessionAccessToken(null);
   clearLocalStorageTokens();
 };
 

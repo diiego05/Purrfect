@@ -334,7 +334,7 @@ export const InstructorStudentsPage: React.FC = () => {
             </button>
             <span style={{ color: '#cbd5e1' }}>/</span>
             <span
-              style={{ fontSize: '13px', fontWeight: 600, color: '#0056d2' }}
+              style={{ fontSize: '13px', fontWeight: 600, color: '#111111' }}
             >
               Quản lý học viên ghi danh
             </span>

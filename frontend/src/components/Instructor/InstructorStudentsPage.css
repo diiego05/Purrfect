@@ -60,14 +60,14 @@
 }
 
 .btn-students-action.primary {
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
-  border-color: #0056d2;
+  border-color: #111111;
 }
 
 .btn-students-action.primary:hover {
-  background: #0046b0;
-  border-color: #0046b0;
+  background: #111111;
+  border-color: #111111;
 }
 
 /* 2. KPI Cards Grid */
@@ -109,7 +109,7 @@
 
 .kpi-icon-box.blue {
   background: #eff6ff;
-  color: #2563eb;
+  color: #111111;
 }
 
 .kpi-icon-box.purple {
@@ -181,8 +181,8 @@
 
 .students-search-input:focus {
   background: #ffffff;
-  border-color: #0056d2;
-  box-shadow: 0 0 0 3px rgba(0, 86, 210, 0.12);
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.12);
 }
 
 .btn-clear-search {
@@ -224,7 +224,7 @@
 }
 
 .students-filter-select:focus {
-  border-color: #0056d2;
+  border-color: #111111;
 }
 
 /* 4. Table Card */
@@ -397,7 +397,7 @@
 
 .badge-pay-method.vnpay {
   background: #eff6ff;
-  color: #1d4ed8;
+  color: #111111;
   border: 1px solid #bfdbfe;
 }
 
@@ -446,7 +446,7 @@
 
 .status-pill.completed {
   background: #eff6ff;
-  color: #1d4ed8;
+  color: #111111;
   border: 1px solid #bfdbfe;
 }
 
@@ -538,7 +538,7 @@
 
 .btn-table-action.preview:hover {
   background: #eff6ff;
-  color: #0056d2;
+  color: #111111;
   border-color: #bfdbfe;
 }
 
@@ -625,11 +625,11 @@
 }
 
 .course-pill-btn.active {
-  background: #0056d2;
-  border-color: #0056d2;
+  background: #111111;
+  border-color: #111111;
   color: #ffffff;
   font-weight: 600;
-  box-shadow: 0 2px 6px rgba(0, 86, 210, 0.25);
+  box-shadow: 0 2px 6px rgba(17, 17, 17, 0.25);
 }
 
 .pill-title {
@@ -748,7 +748,7 @@
   width: 36px;
   height: 36px;
   border: 3px solid #e2e8f0;
-  border-top-color: #0056d2;
+  border-top-color: #111111;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -856,8 +856,8 @@
 }
 
 .modal-form-input:focus {
-  border-color: #0056d2;
-  box-shadow: 0 0 0 3px rgba(0, 86, 210, 0.12);
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.12);
 }
 
 .enroll-modal-footer {
@@ -888,7 +888,7 @@
 .progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #2563eb, #38bdf8);
+  background: linear-gradient(90deg, #111111, #38bdf8);
   transition: width 0.4s ease;
 }
 

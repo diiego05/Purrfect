@@ -16,7 +16,7 @@
   border: none;
   font-size: 0.9rem;
   font-weight: 600;
-  color: #0056d2;
+  color: #111111;
   cursor: pointer;
   padding: 6px 0;
   transition: color 0.15s;
@@ -76,7 +76,7 @@
 }
 
 .quota-val {
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
   padding: 3px 12px;
   border-radius: 20px;
@@ -106,7 +106,7 @@
 .btn-open-create-coupon {
   display: inline-flex;
   align-items: center;
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
   border: none;
   padding: 8px 18px;
@@ -118,7 +118,7 @@
 }
 
 .btn-open-create-coupon:hover {
-  background: #0044a8;
+  background: #27272a;
 }
 
 .create-coupon-card {
@@ -126,7 +126,7 @@
   background: #f8fafc;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
-  padding: 20px;
+  padding: 24px;
 }
 
 .create-coupon-header {
@@ -158,8 +158,9 @@
 
 .create-coupon-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(190px, 1fr) minmax(190px, 1fr);
+  gap: 18px;
+  align-items: start;
 }
 
 .create-coupon-grid .form-group {
@@ -169,7 +170,15 @@
 }
 
 .create-coupon-grid .form-group.full-width {
-  grid-column: span 2;
+  grid-column: 1 / -1;
+}
+
+/* Hai quy định cố định hiển thị theo từng hàng: nhãn bên trái, giá trị bên phải. */
+.create-coupon-grid .coupon-rule-field {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .create-coupon-grid label {
@@ -192,8 +201,8 @@
 
 .create-coupon-grid input:focus {
   outline: none;
-  border-color: #0056d2;
-  box-shadow: 0 0 0 2px rgba(0, 86, 210, 0.15);
+  border-color: #111111;
+  box-shadow: 0 0 0 2px rgba(17, 17, 17, 0.15);
 }
 
 .form-hint {
@@ -204,8 +213,9 @@
 .fixed-discount-box {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 40px;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0;
 }
 
 .discount-tag {
@@ -218,12 +228,13 @@
 }
 
 .discount-tag.secondary {
-  background: #2563eb;
+  background: #111111;
 }
 
 .fixed-hint {
   font-size: 0.78rem;
   color: #64748b;
+  line-height: 1.35;
 }
 
 .create-coupon-actions {
@@ -245,7 +256,7 @@
 }
 
 .create-coupon-actions .btn-primary {
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
   border: none;
   padding: 9px 20px;
@@ -286,7 +297,7 @@
 }
 
 .btn-create-first {
-  background: #0056d2;
+  background: #111111;
   color: #fff;
   border: none;
   padding: 9px 18px;
@@ -351,7 +362,7 @@
   border-radius: 4px;
   font-size: 0.75rem;
   padding: 2px 8px;
-  color: #0056d2;
+  color: #111111;
   cursor: pointer;
   font-weight: 600;
 }
@@ -433,12 +444,23 @@
   background: #fee2e2;
 }
 
+@media (max-width: 960px) {
+  .create-coupon-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(190px, 1fr);
+  }
+
+  .create-coupon-grid .coupon-code-field {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 640px) {
   .create-coupon-grid {
     grid-template-columns: 1fr;
   }
+  .create-coupon-grid .coupon-code-field,
   .create-coupon-grid .form-group.full-width {
-    grid-column: span 1;
+    grid-column: 1;
   }
   .coupons-grid {
     grid-template-columns: 1fr;

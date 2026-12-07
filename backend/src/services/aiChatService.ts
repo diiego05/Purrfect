@@ -268,7 +268,7 @@ async function callGeminiApi(
     const mod = (await import(packageName)) as GenerativeAIModule;
     if (mod.GoogleGenerativeAI) {
       const genAI = new mod.GoogleGenerativeAI(apiKey);
-      const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+      const model = genAI.getGenerativeModel({ model: 'gemini-3.8-flash' });
       const result = await model.generateContent(prompt);
       responseText =
         result.response?.text?.() ||
@@ -279,7 +279,7 @@ async function callGeminiApi(
   }
 
   if (responseText === undefined) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
     const res = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

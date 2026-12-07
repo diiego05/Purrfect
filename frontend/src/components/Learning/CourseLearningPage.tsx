@@ -708,7 +708,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                         />
                         <div className="learning-doc-toolbar">
                           <span className="learning-doc-filename">
-                            <IconlyDocument size={15} color="#0056d2" />
+                            <IconlyDocument size={15} color="#111111" />
                             <span>
                               {activeLecture.lecture.fileName ||
                                 activeLecture.lecture.title}
@@ -947,7 +947,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                     <div className="learning-transcript-box">
                       <div className="transcript-box-header">
                         <div className="transcript-header-title">
-                          <IconlyDocument size={16} color="#0056d2" />
+                          <IconlyDocument size={16} color="#111111" />
                           <span>Nội dung phụ đề bài giảng:</span>
                         </div>
                         <button
@@ -1063,7 +1063,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                                   {isCompleted ? (
                                     <IconlyTick size={15} color="#22c55e" />
                                   ) : isActive ? (
-                                    <IconlyPlay size={15} color="#0056d2" />
+                                    <IconlyPlay size={15} color="#111111" />
                                   ) : unlocked ? (
                                     lec.type === 'QUIZ' ? (
                                       <IconlySparkles

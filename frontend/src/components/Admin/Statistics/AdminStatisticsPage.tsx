@@ -219,7 +219,7 @@ export const AdminStatisticsPage: React.FC = () => {
           </div>
           <div className="kpi-card-footer">
             <span>Hoa hồng sàn ({summary.commissionPercent}%):</span>
-            <strong style={{ color: '#0056d2' }}>
+            <strong style={{ color: '#111111' }}>
               {formatVND(summary.totalCommissionRevenue)}
             </strong>
           </div>
@@ -305,8 +305,8 @@ export const AdminStatisticsPage: React.FC = () => {
                     x2="0"
                     y2="1"
                   >
-                    <stop offset="0%" stopColor="#0056d2" stopOpacity="0.25" />
-                    <stop offset="100%" stopColor="#0056d2" stopOpacity="0.0" />
+                    <stop offset="0%" stopColor="#111111" stopOpacity="0.25" />
+                    <stop offset="100%" stopColor="#111111" stopOpacity="0.0" />
                   </linearGradient>
                 </defs>
 
@@ -367,7 +367,7 @@ export const AdminStatisticsPage: React.FC = () => {
                         textAnchor="middle"
                         className={`chart-axis-text ${isCurrent ? 'active' : ''}`}
                         style={
-                          isCurrent ? { fill: '#0056d2', fontWeight: 700 } : {}
+                          isCurrent ? { fill: '#111111', fontWeight: 700 } : {}
                         }
                       >
                         T{c.point.monthNumber}
@@ -569,7 +569,7 @@ export const AdminStatisticsPage: React.FC = () => {
                       {isFuture ? (
                         '---'
                       ) : (
-                        <strong style={{ color: '#2563eb' }}>
+                        <strong style={{ color: '#111111' }}>
                           +{instData?.newInstructors || 0} GV
                         </strong>
                       )}

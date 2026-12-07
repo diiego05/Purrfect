@@ -78,7 +78,7 @@ export const CartDrawer: React.FC = () => {
         <header className="cart-drawer-header">
           <div className="cart-drawer-title-group">
             <span className="cart-drawer-icon">
-              <IconlyBuy size={22} color="#2563eb" />
+              <IconlyBuy size={22} color="#111111" />
             </span>
             <h2 className="cart-drawer-title">Giỏ hàng</h2>
             <span className="cart-drawer-badge">{cartCount}</span>

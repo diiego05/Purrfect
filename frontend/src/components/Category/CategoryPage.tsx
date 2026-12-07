@@ -225,7 +225,7 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({ slug }) => {
         <div className="category-filter-toolbar">
           <div className="cat-search-box">
             <span className="cat-search-icon" aria-hidden="true">
-              <IconlySearch size={18} color="#0056d2" />
+              <IconlySearch size={18} color="#111111" />
             </span>
             <input
               type="text"
@@ -325,7 +325,7 @@ export const CategoryPage: React.FC<CategoryPageProps> = ({ slug }) => {
           /* 5. Trạng thái trống (Empty State) */
           <div className="category-empty-state">
             <div className="cat-empty-icon-wrap">
-              <IconlyFolder size={36} color="#0056d2" />
+              <IconlyFolder size={36} color="#111111" />
             </div>
             <h3 className="cat-empty-title">
               {searchQuery

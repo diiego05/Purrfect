@@ -384,7 +384,7 @@ export default function CouponManagement() {
             className="coupon-title"
             style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
           >
-            <IconlyDiscount size={26} color="#3b82f6" />
+            <IconlyDiscount size={26} color="#27272a" />
             <span>Quản lý mã giảm giá</span>
           </h1>
           <p className="coupon-subtitle">
@@ -877,7 +877,7 @@ export default function CouponManagement() {
                         }}
                         onClick={generateRandomCode}
                       >
-                        <IconlySetting size={13} color="#3b82f6" />
+                        <IconlySetting size={13} color="#27272a" />
                         <span>Tạo mã ngẫu nhiên</span>
                       </button>
                     )}

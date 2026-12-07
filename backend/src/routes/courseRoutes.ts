@@ -51,6 +51,6 @@ router.get('/my-courses', authenticateToken, getMyEnrolledCourses);
 router.get('/instructor/:instructorId', getPublicInstructorCourses);
 
 // Lấy chi tiết khóa học theo slug
-router.get('/:slug', getCourseBySlug);
+router.get('/:slug', optionalAuthenticateToken, getCourseBySlug);
 
 export default router;

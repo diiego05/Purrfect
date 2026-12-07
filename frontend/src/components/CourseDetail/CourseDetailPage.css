@@ -6,7 +6,7 @@
 .course-detail-page {
   width: 100%;
   min-height: 100vh;
-  background-color: #f8fafc;
+  background-color: #e0e0e0;
   color: #1e293b;
   font-family: var(
     --font-primary,
@@ -22,8 +22,8 @@
 /* 1. HERO BANNER */
 .course-hero-banner {
   width: 100%;
-  background: linear-gradient(135deg, #f0f6ff 0%, #e8f1fd 60%, #edf4fe 100%);
-  border-bottom: 1px solid #e2e8f0;
+  background: #3a606e;
+  border-bottom: 1px solid #294b58;
   padding: 32px 24px 72px 24px;
   position: relative;
   overflow: hidden;
@@ -42,12 +42,12 @@
   align-items: center;
   gap: 8px;
   font-size: 0.875rem;
-  color: #64748b;
+  color: rgba(255, 255, 250, 0.72);
   margin-bottom: 24px;
 }
 
 .breadcrumb-link {
-  color: #0056d2;
+  color: #fffffa;
   cursor: pointer;
   transition: color 0.15s ease;
 }
@@ -57,18 +57,18 @@
 }
 
 .breadcrumb-separator {
-  color: #94a3b8;
+  color: rgba(255, 255, 250, 0.45);
 }
 
 .breadcrumb-current {
-  color: #475569;
+  color: rgba(255, 255, 250, 0.82);
   font-weight: 500;
 }
 
 /* Banner Grid */
 .banner-content-grid {
   display: grid;
-  grid-template-columns: 1fr 320px;
+  grid-template-columns: 1fr;
   align-items: center;
   gap: 40px;
 }
@@ -80,7 +80,7 @@
 .course-hero-title {
   font-size: 2.25rem;
   font-weight: 700;
-  color: #0f172a;
+  color: #fffffa;
   line-height: 1.25;
   margin-bottom: 16px;
   letter-spacing: -0.02em;
@@ -93,7 +93,7 @@
   gap: 12px;
   margin-bottom: 28px;
   font-size: 0.95rem;
-  color: #334155;
+  color: rgba(255, 255, 250, 0.86);
   white-space: nowrap;
 }
 
@@ -108,7 +108,7 @@
 }
 
 .course-instructor-line.clickable:hover .instructor-name-link {
-  color: #0056d2;
+  color: #ffffff;
 }
 
 .btn-view-instructor-courses {
@@ -117,7 +117,7 @@
   gap: 8px;
   padding: 10px 18px;
   background: #eff6ff;
-  color: #0056d2;
+  color: #111111;
   border: 1px solid #bfdbfe;
   border-radius: 8px;
   font-weight: 600;
@@ -127,7 +127,7 @@
 }
 
 .btn-view-instructor-courses:hover {
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
 }
 
@@ -141,7 +141,7 @@
 }
 
 .instructor-name-link {
-  color: #1e293b;
+  color: #fffffa;
   text-decoration: underline;
   cursor: pointer;
 }
@@ -168,13 +168,13 @@
 .banner-current-price {
   font-size: 1.85rem;
   font-weight: 800;
-  color: #0f172a;
+  color: #fffffa;
   letter-spacing: -0.5px;
 }
 
 .banner-original-price {
   font-size: 1.15rem;
-  color: #94a3b8;
+  color: rgba(255, 255, 250, 0.58);
   text-decoration: line-through;
   font-weight: 500;
 }
@@ -198,7 +198,7 @@
 }
 
 .btn-banner-enroll {
-  background-color: #0056d2;
+  background-color: #111111;
   color: #ffffff;
   font-size: 1rem;
   font-weight: 600;
@@ -209,11 +209,11 @@
   transition:
     background-color 0.2s ease,
     transform 0.1s ease;
-  box-shadow: 0 4px 12px rgba(0, 86, 210, 0.25);
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.25);
 }
 
 .btn-banner-enroll:hover {
-  background-color: #00419e;
+  background-color: #27272a;
   transform: translateY(-1px);
 }
 
@@ -227,7 +227,7 @@
   align-items: center;
   gap: 8px;
   background-color: #eff6ff;
-  color: #0056d2;
+  color: #111111;
   font-size: 0.95rem;
   font-weight: 700;
   padding: 12px 22px;
@@ -239,7 +239,7 @@
 
 .btn-banner-preview:hover {
   background-color: #dbeafe;
-  border-color: #3b82f6;
+  border-color: #27272a;
   transform: translateY(-1px);
 }
 
@@ -248,23 +248,23 @@
   align-items: center;
   gap: 8px;
   background-color: #ffffff;
-  color: #0056d2;
+  color: #111111;
   font-size: 0.95rem;
   font-weight: 700;
   padding: 12px 22px;
   border-radius: 6px;
-  border: 1.5px solid #0056d2;
+  border: 1.5px solid #111111;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(0, 86, 210, 0.1);
+  box-shadow: 0 2px 8px rgba(17, 17, 17, 0.1);
 }
 
 .btn-banner-cart:hover {
   background-color: #eff6ff;
-  border-color: #00419e;
-  color: #00419e;
+  border-color: #27272a;
+  color: #27272a;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 86, 210, 0.18);
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.18);
 }
 
 .btn-banner-wishlist {
@@ -292,7 +292,7 @@
   align-items: center;
   gap: 8px;
   background-color: #ffffff;
-  color: #0056d2;
+  color: #111111;
   font-size: 14px;
   font-weight: 600;
   padding: 10px 16px;
@@ -304,7 +304,7 @@
 
 .btn-banner-playlist:hover {
   background-color: #eff6ff;
-  border-color: #0056d2;
+  border-color: #111111;
   transform: translateY(-1px);
 }
 
@@ -316,56 +316,15 @@
 
 .banner-students-enrolled {
   font-size: 0.95rem;
-  color: #475569;
+  color: rgba(255, 255, 250, 0.78);
   white-space: nowrap;
   margin-left: 8px;
   font-weight: 500;
 }
 
 .banner-students-enrolled strong {
-  color: #0f172a;
+  color: #fffffa;
   font-weight: 700;
-}
-
-/* Vector Circles Decoration */
-.banner-decor-col {
-  position: relative;
-  width: 280px;
-  height: 240px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.abstract-circle-ring {
-  position: absolute;
-  border-radius: 50%;
-  border-style: solid;
-}
-
-.ring-outer {
-  width: 260px;
-  height: 260px;
-  border-width: 28px;
-  border-color: rgba(199, 223, 255, 0.5);
-  border-left-color: transparent;
-  border-bottom-color: transparent;
-  transform: rotate(-30deg);
-}
-
-.ring-middle {
-  width: 180px;
-  height: 180px;
-  border-width: 22px;
-  border-color: rgba(219, 234, 254, 0.7);
-  border-top-color: transparent;
-}
-
-.ring-inner {
-  width: 100px;
-  height: 100px;
-  border-width: 16px;
-  border-color: rgba(239, 246, 255, 0.9);
 }
 
 /* 2. THANH THÔNG SỐ NỔI (FLOATING INFO BAR) */
@@ -479,12 +438,12 @@
 }
 
 .tab-btn:hover {
-  color: #0056d2;
+  color: #111111;
 }
 
 .tab-btn.active {
-  color: #0056d2;
-  border-bottom-color: #0056d2;
+  color: #111111;
+  border-bottom-color: #111111;
 }
 
 /* Card Sections */
@@ -607,7 +566,7 @@
 .module-index {
   font-size: 0.85rem;
   font-weight: 700;
-  color: #0056d2;
+  color: #111111;
   background: #eff6ff;
   padding: 4px 8px;
   border-radius: 4px;
@@ -784,7 +743,7 @@
 
 .bar-fill {
   height: 100%;
-  background: #0056d2;
+  background: #111111;
   border-radius: 9999px;
 }
 
@@ -813,7 +772,7 @@
   align-items: center;
   gap: 0.375rem;
   background: #eff6ff;
-  color: #1d4ed8;
+  color: #111111;
   border: 1px solid #bfdbfe;
   padding: 0.5rem 1rem;
   border-radius: 8px;
@@ -903,7 +862,7 @@
 }
 
 .student-review-textarea:focus {
-  border-color: #3b82f6;
+  border-color: #27272a;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
 }
 
@@ -1233,7 +1192,7 @@
 
 .btn-sidebar-cta {
   width: 100%;
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
   font-size: 1rem;
   font-weight: 700;
@@ -1246,7 +1205,7 @@
 }
 
 .btn-sidebar-cta:hover {
-  background: #00419e;
+  background: #27272a;
 }
 
 .btn-sidebar-cta.enrolled {
@@ -1279,7 +1238,7 @@
 .btn-sidebar-cart:hover {
   background: #eff6ff;
   border-color: #93c5fd;
-  color: #1d4ed8;
+  color: #111111;
 }
 
 .btn-sidebar-wishlist {
@@ -1424,7 +1383,7 @@
 }
 
 .btn-back-home {
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
   padding: 10px 24px;
   border-radius: 6px;
@@ -1574,103 +1533,8 @@
 }
 
 /* =====================================================
-   INSTRUCTOR PREVIEW BAR & INLINE COURSE PLAYER
+   INLINE COURSE PLAYER
    ===================================================== */
-.instructor-preview-bar {
-  background: #0f172a;
-  border-bottom: 1px solid #1e293b;
-  color: #f8fafc;
-}
-
-.instructor-preview-bar-inner {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 10px 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.instructor-preview-left,
-.instructor-preview-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.btn-back-instructor {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: #1e293b;
-  color: #f1f5f9;
-  border: 1px solid #334155;
-  border-radius: 8px;
-  padding: 7px 14px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.btn-back-instructor:hover {
-  background: #334155;
-  border-color: #475569;
-}
-
-.course-status-pill {
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-
-.course-status-pill.status-published {
-  background: #064e3b;
-  color: #6ee7b7;
-}
-
-.course-status-pill.status-pending_approval {
-  background: #78350f;
-  color: #fcd34d;
-}
-
-.course-status-pill.status-rejected {
-  background: #7f1d1d;
-  color: #fca5a5;
-}
-
-.course-status-pill.status-draft,
-.course-status-pill.status-disabled,
-.course-status-pill.status-archived {
-  background: #1e293b;
-  color: #cbd5e1;
-}
-
-.btn-open-course-player {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: #0056d2;
-  color: #ffffff;
-  border: none;
-  border-radius: 8px;
-  padding: 8px 16px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.btn-open-course-player:hover {
-  background: #0044a8;
-}
-
 .course-player-section {
   background: #0b1120;
   color: #f8fafc;
@@ -1886,8 +1750,8 @@
 }
 
 .player-lecture-item.active {
-  background: rgba(37, 99, 235, 0.2);
-  border-left: 3px solid #3b82f6;
+  background: rgba(17, 17, 17, 0.2);
+  border-left: 3px solid #27272a;
 }
 
 .player-lecture-item.locked {
@@ -1939,7 +1803,7 @@
   gap: 12px;
   background: #eff6ff;
   border: 1px solid #bfdbfe;
-  color: #1e40af;
+  color: #27272a;
   padding: 12px 16px;
   border-radius: 10px;
   margin-bottom: 16px;
@@ -1950,7 +1814,7 @@
 .btn-dismiss-notice {
   background: transparent;
   border: none;
-  color: #1e40af;
+  color: #27272a;
   font-size: 1rem;
   cursor: pointer;
   padding: 2px 6px;
@@ -1971,8 +1835,8 @@
 
 .lesson-list li.clickable-lesson.playing {
   background: #eff6ff;
-  border-left: 3px solid #0056d2;
-  color: #1d4ed8;
+  border-left: 3px solid #111111;
+  color: #111111;
   font-weight: 600;
 }
 
@@ -1989,7 +1853,7 @@
 .lesson-play-badge {
   display: inline-flex;
   align-items: center;
-  color: #0056d2;
+  color: #111111;
 }
 
 .lesson-list li.clickable-lesson.locked-lesson .lesson-play-badge {
@@ -2011,7 +1875,7 @@
 
 .lesson-tag-play {
   background: #dbeafe;
-  color: #1d4ed8;
+  color: #111111;
   font-weight: 600;
 }
 
@@ -2039,7 +1903,7 @@
   padding: 12px 16px;
   border: none;
   border-radius: 10px;
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
   font-size: 0.95rem;
   font-weight: 700;
@@ -2050,7 +1914,7 @@
 }
 
 .btn-sidebar-action:hover {
-  background: #0044a8;
+  background: #27272a;
 }
 
 .btn-sidebar-action.enrolled {
@@ -2070,10 +1934,6 @@
 @media (max-width: 768px) {
   .course-player-topbar {
     flex-direction: column;
-  }
-  .instructor-preview-bar-inner {
-    flex-direction: column;
-    align-items: flex-start;
   }
 }
 
@@ -2100,4 +1960,26 @@
 
 .review-report-btn:hover svg {
   color: #dc2626;
+}
+
+/* Warm paper palette shared with the header and home book. */
+.course-detail-page .floating-info-bar,
+.course-detail-page .detail-section-card,
+.course-detail-page .module-toggle-btn,
+.course-detail-page .course-sidebar-card,
+.course-detail-page .sidebar-card,
+.course-detail-page .review-input,
+.course-detail-page textarea,
+.course-detail-page input {
+  background-color: #fffffa;
+  border-color: #aaae8e;
+}
+
+.course-detail-page .module-toggle-btn:hover,
+.course-detail-page .module-content-drawer,
+.course-detail-page .student-write-review-panel,
+.course-detail-page .inline-reply-composer,
+.course-detail-page .empty-reviews {
+  background-color: #e0e0e0;
+  border-color: #aaae8e;
 }

@@ -302,7 +302,7 @@ export const CourseStudentsModal: React.FC<CourseStudentsModalProps> = ({
         <div className="csm-header">
           <div className="csm-header-left">
             <div className="csm-badge-icon">
-              <IconlyUserGroup size={24} color="#0056d2" />
+              <IconlyUserGroup size={24} color="#111111" />
             </div>
             <div>
               <div className="csm-breadcrumbs">
@@ -703,7 +703,7 @@ export const CourseStudentsModal: React.FC<CourseStudentsModalProps> = ({
                     padding: '12px',
                     marginBottom: '16px',
                     fontSize: '0.85rem',
-                    color: '#1e40af',
+                    color: '#27272a',
                   }}
                 >
                   <div style={{ fontWeight: 700, marginBottom: '4px' }}>

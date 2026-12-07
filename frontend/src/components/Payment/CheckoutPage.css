@@ -21,7 +21,7 @@
 }
 
 .checkout-breadcrumb-link {
-  color: #0056d2;
+  color: #111111;
   cursor: pointer;
   text-decoration: none;
   font-weight: 500;
@@ -30,7 +30,7 @@
 
 .checkout-breadcrumb-link:hover {
   text-decoration: underline;
-  color: #0041a8;
+  color: #27272a;
 }
 
 .checkout-breadcrumb-separator {
@@ -137,7 +137,7 @@
 .checkout-course-price {
   font-size: 1.125rem;
   font-weight: 700;
-  color: #0056d2;
+  color: #111111;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -180,7 +180,7 @@
 }
 
 .preview-price {
-  color: #0056d2;
+  color: #111111;
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
@@ -199,7 +199,7 @@
 }
 
 .checkout-gateway-banner:hover {
-  border-color: #0056d2;
+  border-color: #111111;
   background: #f0f7ff;
 }
 
@@ -256,8 +256,8 @@
 }
 
 .bank-select-control:focus {
-  border-color: #0056d2;
-  box-shadow: 0 0 0 3px rgba(0, 86, 210, 0.1);
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.1);
 }
 
 /* Summary Box (Col Right) */
@@ -310,7 +310,7 @@
 }
 
 .coupon-text-input:focus {
-  border-color: #0056d2;
+  border-color: #111111;
 }
 
 .coupon-apply-btn {
@@ -326,9 +326,9 @@
 }
 
 .coupon-apply-btn:hover:not(:disabled) {
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
-  border-color: #0056d2;
+  border-color: #111111;
 }
 
 .coupon-apply-btn:disabled {
@@ -400,7 +400,7 @@
 
 .total-highlight {
   font-size: 1.4rem;
-  color: #0056d2;
+  color: #111111;
   font-weight: 800;
   white-space: nowrap;
   flex-shrink: 0;
@@ -419,7 +419,7 @@
 .checkout-confirm-btn {
   width: 100%;
   padding: 0.95rem 1.25rem;
-  background: #0056d2;
+  background: #111111;
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -429,11 +429,11 @@
   transition:
     background 0.15s ease,
     transform 0.05s ease;
-  box-shadow: 0 4px 12px rgba(0, 86, 210, 0.25);
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.25);
 }
 
 .checkout-confirm-btn:hover:not(:disabled) {
-  background: #0041a8;
+  background: #27272a;
 }
 
 .checkout-confirm-btn:active:not(:disabled) {
@@ -480,7 +480,7 @@
   width: 42px;
   height: 42px;
   border: 3px solid #e2e8f0;
-  border-top-color: #0056d2;
+  border-top-color: #111111;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   margin-bottom: 1rem;
@@ -495,7 +495,7 @@
 .checkout-btn-back {
   margin-top: 1.5rem;
   padding: 0.75rem 1.5rem;
-  background: #0056d2;
+  background: #111111;
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -524,19 +524,19 @@
 }
 
 .checkout-method-option:hover {
-  border-color: #0056d2;
+  border-color: #111111;
   background: #f8faff;
 }
 
 .checkout-method-option.active {
-  border-color: #0056d2;
+  border-color: #111111;
   background: #f0f7ff;
-  box-shadow: 0 0 0 1px #0056d2;
+  box-shadow: 0 0 0 1px #111111;
 }
 
 .checkout-method-option input[type='radio'] {
   margin-top: 3px;
-  accent-color: #0056d2;
+  accent-color: #111111;
   width: 18px;
   height: 18px;
   cursor: pointer;

@@ -7,6 +7,7 @@ export interface ICategory extends Document {
   description?: string;
   parentId?: mongoose.Types.ObjectId | null;
   icon?: string;
+  isHidden: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -38,6 +39,10 @@ const categorySchema = new Schema<ICategory>(
       type: String,
       default: '',
       trim: true,
+    },
+    isHidden: {
+      type: Boolean,
+      default: false,
     },
   },
   {

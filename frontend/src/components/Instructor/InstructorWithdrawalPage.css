@@ -194,7 +194,7 @@
 .wp-btn-link-all {
   background: none;
   border: none;
-  color: #0056d2;
+  color: #111111;
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
@@ -222,8 +222,8 @@
 .wp-form-group input:focus,
 .wp-form-group select:focus,
 .wp-form-group textarea:focus {
-  border-color: #0056d2;
-  box-shadow: 0 0 0 3px rgba(0, 86, 210, 0.12);
+  border-color: #111111;
+  box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.12);
 }
 
 .wp-input-hint {
@@ -336,7 +336,7 @@
 .wp-escrow-policy-banner {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-left: 4px solid #0056d2;
+  border-left: 4px solid #111111;
   border-radius: 10px;
   padding: 16px 20px;
   margin-bottom: 24px;
@@ -410,8 +410,8 @@
 }
 
 .wp-tab-btn.active {
-  background: #0056d2;
-  border-color: #0056d2;
+  background: #111111;
+  border-color: #111111;
   color: #ffffff;
 }
 
@@ -430,7 +430,7 @@
   width: 28px;
   height: 28px;
   border: 3px solid #e2e8f0;
-  border-top-color: #0056d2;
+  border-top-color: #111111;
   border-radius: 50%;
   animation: wpSpin 0.7s linear infinite;
 }
@@ -471,8 +471,8 @@
 }
 
 .wp-pagination-actions button.active {
-  background: #0056d2;
-  border-color: #0056d2;
+  background: #111111;
+  border-color: #111111;
   color: #ffffff;
   font-weight: 600;
 }
@@ -500,7 +500,7 @@
 }
 
 .wp-qr-dropzone:hover {
-  border-color: #0056d2;
+  border-color: #111111;
   background: #eff6ff;
 }
 

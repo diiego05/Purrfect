@@ -23,6 +23,7 @@ import {
   IconlyLogout,
   IconlyWork,
   IconlyDocument,
+  IconlyDiscovery,
   IconlySparkles,
   IconlyTimeCircle,
 } from './Onboarding/IconlyIcons';
@@ -301,18 +302,6 @@ export const Header: FC = () => {
             }}
           >
             {language === 'vi' ? 'Chứng chỉ' : 'Certificates'}
-          </a>
-
-          {/* Diễn đàn */}
-          <a
-            href="/forum"
-            className="header-nav-link"
-            onClick={(e) => {
-              e.preventDefault();
-              navigate('/forum');
-            }}
-          >
-            {language === 'vi' ? 'Diễn đàn' : 'Forum'}
           </a>
 
           {/* Playlist */}
@@ -706,11 +695,39 @@ export const Header: FC = () => {
                         navigate('/profile');
                       }}
                     >
-                      <IconlyUserGroup size={16} color="#0056d2" />
+                      <IconlyUserGroup size={16} color="#111111" />
                       <span>
                         {language === 'vi' ? 'Hồ sơ cá nhân' : 'My Profile'}
                       </span>
                     </a>
+                    <button
+                      type="button"
+                      className="dropdown-link"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        color: '#1e293b',
+                        fontWeight: 600,
+                        background: 'none',
+                        border: 'none',
+                        width: '100%',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        padding: '10px 16px',
+                      }}
+                      onClick={() => {
+                        setAvatarMenuOpen(false);
+                        navigate('/onboarding');
+                      }}
+                    >
+                      <IconlyDiscovery size={16} color="#111111" />
+                      <span>
+                        {language === 'vi'
+                          ? 'Cập nhật định hướng'
+                          : 'Update learning direction'}
+                      </span>
+                    </button>
                     {user.role === 'ADMIN' && (
                       <button
                         type="button"
@@ -719,7 +736,7 @@ export const Header: FC = () => {
                           display: 'flex',
                           alignItems: 'center',
                           gap: '8px',
-                          color: '#0056d2',
+                          color: '#111111',
                           fontWeight: 600,
                           background: 'none',
                           border: 'none',
@@ -733,7 +750,7 @@ export const Header: FC = () => {
                           navigate('/admin/categories');
                         }}
                       >
-                        <IconlyShield size={16} color="#0056d2" />
+                        <IconlyShield size={16} color="#111111" />
                         <span>
                           {language === 'vi'
                             ? 'Quản trị hệ thống (Admin)'
@@ -815,7 +832,7 @@ export const Header: FC = () => {
                         navigate('/my-courses');
                       }}
                     >
-                      <IconlyPlay size={16} color="#0056d2" />
+                      <IconlyPlay size={16} color="#111111" />
                       <span>
                         {language === 'vi' ? 'Khóa học của tôi' : 'My Courses'}
                       </span>
@@ -836,7 +853,7 @@ export const Header: FC = () => {
                         navigate('/my-certificates');
                       }}
                     >
-                      <IconlyAward size={16} color="#0056d2" />
+                      <IconlyAward size={16} color="#111111" />
                       <span>
                         {language === 'vi'
                           ? 'Chứng chỉ của tôi'
@@ -859,7 +876,7 @@ export const Header: FC = () => {
                         navigate('/playlists?tab=my');
                       }}
                     >
-                      <IconlyFolder size={16} color="#0056d2" />
+                      <IconlyFolder size={16} color="#111111" />
                       <span>
                         {language === 'vi'
                           ? 'Playlist của tôi'
@@ -882,7 +899,7 @@ export const Header: FC = () => {
                         navigate('/purchase-history');
                       }}
                     >
-                      <IconlyTimeCircle size={16} color="#0056d2" />
+                      <IconlyTimeCircle size={16} color="#111111" />
                       <span>
                         {language === 'vi'
                           ? 'Lịch sử mua hàng'
@@ -917,26 +934,6 @@ export const Header: FC = () => {
                       className="dropdown-lang-wrapper"
                       title="Chọn ngôn ngữ / Select language"
                     >
-                      <div className="dropdown-lang-label">
-                        <svg
-                          className="lang-globe-icon"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <circle cx="12" cy="12" r="10" />
-                          <line x1="2" y1="12" x2="22" y2="12" />
-                          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                        </svg>
-                        <span>
-                          {language === 'vi' ? 'Ngôn ngữ' : 'Language'}
-                        </span>
-                      </div>
                       <div className="header-lang-picker dropdown-lang-picker">
                         <button
                           type="button"
@@ -944,7 +941,7 @@ export const Header: FC = () => {
                           onClick={() => handleLanguageChange('vi')}
                           aria-label="Tiếng Việt"
                         >
-                          Vi
+                          VI
                         </button>
                         <span className="lang-divider">|</span>
                         <button
@@ -953,7 +950,7 @@ export const Header: FC = () => {
                           onClick={() => handleLanguageChange('en')}
                           aria-label="English"
                         >
-                          En
+                          ENG
                         </button>
                       </div>
                     </div>
@@ -992,26 +989,6 @@ export const Header: FC = () => {
                       className="dropdown-lang-wrapper"
                       title="Chọn ngôn ngữ / Select language"
                     >
-                      <div className="dropdown-lang-label">
-                        <svg
-                          className="lang-globe-icon"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <circle cx="12" cy="12" r="10" />
-                          <line x1="2" y1="12" x2="22" y2="12" />
-                          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                        </svg>
-                        <span>
-                          {language === 'vi' ? 'Ngôn ngữ' : 'Language'}
-                        </span>
-                      </div>
                       <div className="header-lang-picker dropdown-lang-picker">
                         <button
                           type="button"
@@ -1019,7 +996,7 @@ export const Header: FC = () => {
                           onClick={() => handleLanguageChange('vi')}
                           aria-label="Tiếng Việt"
                         >
-                          Vi
+                          VI
                         </button>
                         <span className="lang-divider">|</span>
                         <button
@@ -1028,7 +1005,7 @@ export const Header: FC = () => {
                           onClick={() => handleLanguageChange('en')}
                           aria-label="English"
                         >
-                          En
+                          ENG
                         </button>
                       </div>
                     </div>
@@ -1152,17 +1129,6 @@ export const Header: FC = () => {
           </a>
 
           <a
-            href="/forum"
-            onClick={(e) => {
-              e.preventDefault();
-              setMobileMenuOpen(false);
-              navigate('/forum');
-            }}
-          >
-            {language === 'vi' ? 'Diễn đàn' : 'Forum'}
-          </a>
-
-          <a
             href="/playlists"
             onClick={(e) => {
               e.preventDefault();
@@ -1225,15 +1191,12 @@ export const Header: FC = () => {
           </div>
           <div className="mobile-drawer-footer">
             <div className="mobile-lang-row">
-              <span style={{ fontSize: '14px', color: '#64748b' }}>
-                Ngôn ngữ:
-              </span>
               <button
                 type="button"
                 className={`lang-option-btn ${language === 'vi' ? 'active' : ''}`}
                 onClick={() => handleLanguageChange('vi')}
               >
-                Vi
+                VI
               </button>
               <span className="lang-divider">|</span>
               <button
@@ -1241,7 +1204,7 @@ export const Header: FC = () => {
                 className={`lang-option-btn ${language === 'en' ? 'active' : ''}`}
                 onClick={() => handleLanguageChange('en')}
               >
-                En
+                ENG
               </button>
             </div>
             {isAuthenticated && user ? (

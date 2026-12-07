@@ -60,7 +60,7 @@
 
 .return-status-badge.loading {
   background-color: #eff6ff;
-  color: #0056d2;
+  color: #111111;
   border: 3px solid #bfdbfe;
 }
 
@@ -110,7 +110,7 @@
 .detail-row .value.highlight {
   font-size: 1.15rem;
   font-weight: 800;
-  color: #0056d2;
+  color: #111111;
 }
 
 .detail-row .value.badge-status {
@@ -138,7 +138,7 @@
 }
 
 .btn-primary-action {
-  background-color: #0056d2;
+  background-color: #111111;
   color: #ffffff;
   padding: 13px 28px;
   border-radius: 8px;
@@ -153,11 +153,11 @@
   transition:
     background-color 0.2s ease,
     transform 0.1s ease;
-  box-shadow: 0 4px 12px rgba(0, 86, 210, 0.25);
+  box-shadow: 0 4px 12px rgba(17, 17, 17, 0.25);
 }
 
 .btn-primary-action:hover {
-  background-color: #0041a8;
+  background-color: #27272a;
   transform: translateY(-1px);
 }
 
@@ -186,7 +186,7 @@
   width: 36px;
   height: 36px;
   border: 3px solid #bfdbfe;
-  border-top-color: #0056d2;
+  border-top-color: #111111;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }

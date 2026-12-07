@@ -217,7 +217,7 @@ export const ProfilePage: React.FC = () => {
       <div className="profile-unauth-container">
         <div className="profile-unauth-card">
           <div className="profile-unauth-icon">
-            <IconlyShield size={40} color="#0056d2" />
+            <IconlyShield size={40} color="#111111" />
           </div>
           <h2>Yêu cầu đăng nhập</h2>
           <p>
