@@ -39,7 +39,9 @@ export interface CourseLearningProgressData {
 
 const authHeaders = (): Record<string, string> => {
   const token = getAccessToken();
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
   if (token) headers['Authorization'] = `Bearer ${token}`;
   return headers;
 };

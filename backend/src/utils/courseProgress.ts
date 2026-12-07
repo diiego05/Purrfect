@@ -57,7 +57,10 @@ export const computeCourseProgress = async (
       ? await Course.findById(courseInput).select('sections').lean()
       : courseInput;
 
-  if (!course || !Array.isArray((course as { sections?: unknown[] }).sections)) {
+  if (
+    !course ||
+    !Array.isArray((course as { sections?: unknown[] }).sections)
+  ) {
     return {
       totalLectures: 0,
       completedCount: 0,

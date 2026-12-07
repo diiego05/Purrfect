@@ -305,7 +305,9 @@ export const getCourseLearningProgress = async (
 
     const courseId = String(req.params.courseId || '');
     if (!mongoose.Types.ObjectId.isValid(courseId)) {
-      res.status(400).json({ success: false, message: 'courseId không hợp lệ' });
+      res
+        .status(400)
+        .json({ success: false, message: 'courseId không hợp lệ' });
       return;
     }
 
@@ -318,7 +320,9 @@ export const getCourseLearningProgress = async (
     ]);
 
     if (!course) {
-      res.status(404).json({ success: false, message: 'Không tìm thấy khóa học' });
+      res
+        .status(404)
+        .json({ success: false, message: 'Không tìm thấy khóa học' });
       return;
     }
 

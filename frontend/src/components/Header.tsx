@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useCartWishlist } from '../context/CartWishlistContext';
 import { useChatbot } from '../context/ChatbotContext';
+import { useChat } from '../context/ChatContext';
 import {
   fetchCategories,
   defaultCategories,
@@ -12,6 +13,7 @@ import type { Category } from '../types/course';
 import { formatVND } from '../utils/format';
 import {
   IconlyBuy,
+  IconlyChat,
   IconlyHeart,
   IconlyShield,
   IconlyTick,
@@ -54,6 +56,8 @@ export const Header: FC = () => {
     isCartBouncing,
   } = useCartWishlist();
   const { isOpen: isChatOpen, toggleChat, openChat } = useChatbot();
+  const { totalUnreadCount: directUnreadCount, getMessagesRouteForRole } =
+    useChat();
 
   const refreshCategories = () => {
     fetchCategories().then((cats) => {
@@ -387,8 +391,44 @@ export const Header: FC = () => {
           </form>
         </div>
 
-        {/* Right Section: Notifications, Wishlist, Cart, Avatar */}
+        {/* Right Section: Chat, Notifications, Wishlist, Cart, Avatar */}
         <div className="header-right">
+          {isAuthenticated && (
+            <button
+              type="button"
+              className="header-icon-btn"
+              aria-label="Tin nhắn & Hỗ trợ"
+              title="Tin nhắn & Hỗ trợ"
+              onClick={() => navigate(getMessagesRouteForRole())}
+              style={{ position: 'relative' }}
+            >
+              <IconlyChat size={20} color="currentColor" />
+              {directUnreadCount > 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '-2px',
+                    right: '-2px',
+                    minWidth: '17px',
+                    height: '17px',
+                    padding: '0 4px',
+                    borderRadius: '999px',
+                    background: '#dc2626',
+                    color: '#ffffff',
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    lineHeight: 1,
+                  }}
+                >
+                  {directUnreadCount > 99 ? '99+' : directUnreadCount}
+                </span>
+              )}
+            </button>
+          )}
+
           {/* Notifications */}
           <div className="header-popover-anchor" ref={notificationRef}>
             <button

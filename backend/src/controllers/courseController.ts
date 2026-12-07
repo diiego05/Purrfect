@@ -1089,10 +1089,7 @@ export const getMyEnrolledCourses = async (
           isManualEnrollment: false,
         };
 
-        const progress = await computeCourseProgress(
-          userId.toString(),
-          course,
-        );
+        const progress = await computeCourseProgress(userId.toString(), course);
         const totalLectures = progress.totalLectures || 1;
 
         return {

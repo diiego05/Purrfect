@@ -129,7 +129,10 @@ export const CertificateVerifyPage: React.FC<CertificateVerifyPageProps> = ({
                   {certData.instructorName}
                 </span>
               </div>
-              <div className="cert-verify-seal" aria-label="Con dấu xác nhận Purrfect">
+              <div
+                className="cert-verify-seal"
+                aria-label="Con dấu xác nhận Purrfect"
+              >
                 <span>PURRFECT</span>
                 <span>✓ XÁC NHẬN</span>
               </div>
@@ -143,13 +146,17 @@ export const CertificateVerifyPage: React.FC<CertificateVerifyPageProps> = ({
 
             <div className="cert-verify-card-footer">
               <span className="cert-verify-meta-label">Mã chứng chỉ:</span>
-              <code className="cert-verify-code">{certData.certificateCode}</code>
+              <code className="cert-verify-code">
+                {certData.certificateCode}
+              </code>
             </div>
           </div>
         </div>
 
         <div className="cert-verify-info-box">
-          <h2 className="cert-verify-info-title">Thông tin xác thực công khai</h2>
+          <h2 className="cert-verify-info-title">
+            Thông tin xác thực công khai
+          </h2>
           <p className="cert-verify-info-desc">
             Chứng chỉ này được phát hành chính thức bởi nền tảng{' '}
             <strong>Purrfect</strong>, xác nhận học viên{' '}

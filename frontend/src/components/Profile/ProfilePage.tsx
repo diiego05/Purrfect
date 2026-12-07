@@ -1,7 +1,9 @@
 import React, { useState, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useChat } from '../../context/ChatContext';
 import { authApi } from '../../services/authApi';
 import {
+  IconlyChat,
   IconlyUserGroup,
   IconlyImage,
   IconlyShield,
@@ -23,6 +25,7 @@ interface FormState {
 
 export const ProfilePage: React.FC = () => {
   const { user, isAuthenticated, isLoading, updateUser, navigate } = useAuth();
+  const { getMessagesRouteForRole } = useChat();
 
   const [form, setForm] = useState<FormState>(() => ({
     fullName: user?.fullName || '',
@@ -603,6 +606,14 @@ export const ProfilePage: React.FC = () => {
 
             {/* Action Buttons */}
             <div className="profile-actions-bar">
+              <button
+                type="button"
+                className="btn-profile-secondary"
+                onClick={() => navigate(getMessagesRouteForRole())}
+              >
+                <IconlyChat size={16} color="currentColor" />
+                <span>Tin nhắn & Hỗ trợ</span>
+              </button>
               <button
                 type="button"
                 className="btn-profile-secondary"
