@@ -26,6 +26,7 @@ import {
   updateLectureTranscript,
   transcribeLectureWithAI,
 } from '../controllers/instructorCourseController';
+import { sendCourseAnnouncement } from '../controllers/instructorNotificationController';
 
 const router = Router();
 
@@ -68,6 +69,9 @@ router.post('/:id/upload-lecture', lectureFields, uploadLectureMedia);
 
 // 1. Danh sách khóa học và chỉ số KPI
 router.get('/', getInstructorCourses);
+
+// Gửi thông báo đến học viên đã ghi danh trong một khóa học đã xuất bản.
+router.post('/announcements', sendCourseAnnouncement);
 
 // Quản lý danh sách học viên ghi danh của Giảng viên (đặt trước /:id)
 router.get('/students', getInstructorStudents);

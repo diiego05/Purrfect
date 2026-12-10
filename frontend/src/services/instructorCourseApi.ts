@@ -9,6 +9,22 @@ import { parseApiJson } from '../utils/api';
 
 const API_BASE = '/api/instructor/courses';
 
+export const sendCourseAnnouncement = async (payload: {
+  courseId: string;
+  title: string;
+  message: string;
+}): Promise<{
+  success: boolean;
+  message: string;
+  recipientCount: number;
+}> => {
+  const res = await authFetch(`${API_BASE}/announcements`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return parseApiJson(res, 'Không thể gửi thông báo');
+};
+
 /**
  * Lấy danh sách khóa học của Giảng viên & Thống kê KPI
  */

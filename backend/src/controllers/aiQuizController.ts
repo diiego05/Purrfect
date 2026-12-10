@@ -1,8 +1,5 @@
-import { Request, Response } from 'express';
-import {
-  generateQuizWithAi,
-  gradeEssayWithAi,
-} from '../services/aiQuizService';
+import { Response } from 'express';
+import { generateQuizWithAi } from '../services/aiQuizService';
 import { AuthRequest } from '../middlewares/auth';
 import { User } from '../models/User';
 
@@ -23,6 +20,10 @@ async function getUserQuizQuota(userId: string | any) {
   }
 
   const now = new Date();
+  if (!user.aiQuizWeekStartDate) {
+    user.aiQuizWeekStartDate = now;
+    await user.save();
+  }
   const weekStart = user.aiQuizWeekStartDate
     ? new Date(user.aiQuizWeekStartDate)
     : now;
@@ -141,15 +142,13 @@ export async function generateQuizHandler(
       return;
     }
 
-    // Chỉ trừ lượt khi có gọi AI thật; bộ đề dự phòng từ tài liệu là miễn phí.
-    if (userId && result.isAiGenerated) {
+    // Mỗi lần tạo được một bộ đề đều tính là một lượt, kể cả khi dùng câu hỏi
+    // dự phòng; tránh làm mới màn hình khiến hạn mức quay lại 5/5.
+    if (userId) {
       await User.findByIdAndUpdate(userId, {
         $inc: { aiQuizWeeklyUsage: 1 },
       });
-      if (quotaInfo) {
-        quotaInfo.used += 1;
-        quotaInfo.remaining = Math.max(0, quotaInfo.remaining - 1);
-      }
+      quotaInfo = await getUserQuizQuota(userId);
     }
 
     res.status(200).json({
@@ -164,44 +163,6 @@ export async function generateQuizHandler(
     res.status(500).json({
       success: false,
       message: 'Không thể tạo bộ câu hỏi lúc này. Vui lòng thử lại sau.',
-    });
-  }
-}
-
-/**
- * POST /api/ai/quiz/grade-essay
- * Chấm điểm câu hỏi tự luận bằng AI
- */
-export async function gradeEssayHandler(
-  req: Request,
-  res: Response,
-): Promise<void> {
-  try {
-    const { question, sampleAnswer, studentAnswer } = req.body;
-
-    if (!question || !studentAnswer) {
-      res.status(400).json({
-        success: false,
-        message: 'Vui lòng cung cấp câu hỏi và bài làm của học viên',
-      });
-      return;
-    }
-
-    const result = await gradeEssayWithAi({
-      question: String(question),
-      sampleAnswer: sampleAnswer ? String(sampleAnswer) : undefined,
-      studentAnswer: String(studentAnswer),
-    });
-
-    res.status(200).json({
-      success: true,
-      data: result,
-    });
-  } catch (error) {
-    console.error('Error grading essay with AI:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Không thể chấm điểm tự luận lúc này.',
     });
   }
 }

@@ -9,7 +9,6 @@ import type {
   QuizDataItem,
   QuizQuestionItem,
 } from '../../types/instructorCourse';
-import { aiQuizApi } from '../../services/aiQuizApi';
 import {
   IconlyTick,
   IconlyClose,
@@ -25,14 +24,6 @@ interface QuizPlayerProps {
   lectureTitle: string;
   onCompleteQuiz?: (score: number, passed: boolean) => void;
   onNextLecture?: () => void;
-}
-
-interface EssayEvaluation {
-  score: number;
-  passed: boolean;
-  feedback: string;
-  strengths: string;
-  improvements: string;
 }
 
 function formatViDateTime(isoOrDate: string | Date): string {
@@ -151,15 +142,17 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
     [lectureTitle],
   );
 
-  const questions = useMemo(
+  const sourceQuestions = useMemo(
     () =>
-      shuffleForAttempt(
-        quizData?.questions && quizData.questions.length > 0
-          ? quizData.questions
-          : defaultQuestions,
-      ),
+      quizData?.questions && quizData.questions.length > 0
+        ? quizData.questions
+        : defaultQuestions,
     [quizData, defaultQuestions],
   );
+  const [attemptQuestions, setAttemptQuestions] = useState<
+    QuizQuestionItem[] | null
+  >(null);
+  const questions = attemptQuestions || sourceQuestions;
 
   const passingScorePercent = quizData?.passingScore || 80;
   const timeLimitMinutes = quizData?.timeLimitMinutes || 15;
@@ -195,9 +188,6 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
   const [essayAnswers, setEssayAnswers] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [essayResults, setEssayResults] = useState<
-    Record<string, EssayEvaluation>
-  >({});
   const [calculatedScorePercent, setCalculatedScorePercent] =
     useState<number>(0);
   const [isPassed, setIsPassed] = useState<boolean>(false);
@@ -245,7 +235,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
         }
       } else {
         toast.warning(
-          'Đã hết thời gian làm bài! Hệ thống tự động thu bài và chấm điểm.',
+          'Đã hết thời gian! Bài làm được thu tự động và chỉ chấm điểm phần trắc nghiệm.',
         );
       }
 
@@ -254,46 +244,15 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
       try {
         let earnedPoints = 0;
         let totalMaxPoints = 0;
-        const essayEvaluations: Record<string, EssayEvaluation> = {};
 
         for (const q of questions) {
-          const qPoints = q.points || (q.type === 'ESSAY' ? 20 : 10);
-          totalMaxPoints += qPoints;
-
           if (q.type === 'MULTIPLE_CHOICE') {
+            const qPoints = q.points || 10;
+            totalMaxPoints += qPoints;
             const chosen = selectedAnswers[q.id];
             const correctIdx = Number(q.correctAnswer);
             if (chosen !== undefined && chosen === correctIdx) {
               earnedPoints += qPoints;
-            }
-          } else if (q.type === 'ESSAY') {
-            const answerText = (essayAnswers[q.id] || '').trim();
-            try {
-              const gradeRes = await aiQuizApi.gradeEssay({
-                question: q.question,
-                sampleAnswer: q.sampleAnswer,
-                studentAnswer: answerText,
-              });
-
-              if (gradeRes.success && gradeRes.data) {
-                const resData = gradeRes.data;
-                essayEvaluations[q.id] = resData;
-                const pointsEarned = (resData.score / 10) * qPoints;
-                earnedPoints += pointsEarned;
-              }
-            } catch (err) {
-              console.error('Lỗi chấm tự luận:', err);
-              const wordCount = answerText.split(/\s+/).length;
-              const score10 = wordCount >= 15 ? 8 : wordCount >= 5 ? 5 : 0;
-              essayEvaluations[q.id] = {
-                score: score10,
-                passed: score10 >= 6,
-                feedback:
-                  'Bài làm đã được ghi nhận và đánh giá cơ bản theo các ý chính.',
-                strengths: 'Đã hoàn thành nội dung trả lời theo yêu cầu.',
-                improvements: 'Có thể mở rộng thêm phân tích chi tiết.',
-              };
-              earnedPoints += (score10 / 10) * qPoints;
             }
           }
         }
@@ -301,10 +260,10 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
         const scorePercent =
           totalMaxPoints > 0
             ? Math.round((earnedPoints / totalMaxPoints) * 100)
-            : 100;
-        const passed = scorePercent >= passingScorePercent;
+            : 0;
+        const passed =
+          totalMaxPoints > 0 && scorePercent >= passingScorePercent;
 
-        setEssayResults(essayEvaluations);
         setCalculatedScorePercent(scorePercent);
         setIsPassed(passed);
         setIsSubmitted(true);
@@ -321,7 +280,6 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
       isSubmitted,
       questions,
       selectedAnswers,
-      essayAnswers,
       passingScorePercent,
       onCompleteQuiz,
     ],
@@ -334,7 +292,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
   }, [handleSubmitQuiz]);
 
   useEffect(() => {
-    if (!hasStarted || isSubmitted) return;
+    if (!hasStarted || isSubmitted || isSubmitting) return;
 
     const timer = setInterval(() => {
       setSecondsRemaining((prev) => {
@@ -348,7 +306,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [hasStarted, isSubmitted]);
+  }, [hasStarted, isSubmitted, isSubmitting]);
 
   // Làm lại bài
   const handleRetakeQuiz = () => {
@@ -360,8 +318,8 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
     }
     setSelectedAnswers({});
     setEssayAnswers({});
+    setAttemptQuestions(null);
     setIsSubmitted(false);
-    setEssayResults({});
     setCalculatedScorePercent(0);
     setIsPassed(false);
     setSecondsRemaining(timeLimitMinutes * 60);
@@ -476,13 +434,6 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
     return (
       <div className="quiz-player-container">
         <div className="quiz-start-screen">
-          <div className="quiz-badge-wrap">
-            <span className="quiz-badge-ai">
-              <IconlySparkles size={14} color="#7c3aed" />
-              <span>Purrfect AI Assessment Room</span>
-            </span>
-          </div>
-
           <h1 className="quiz-start-title">
             {quizData?.title || `Bài kiểm tra: ${lectureTitle}`}
           </h1>
@@ -492,9 +443,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
           )}
 
           <div className="quiz-exam-guidelines">
-            <h3 className="guidelines-heading">
-              📌 Quy chế & Thông số bài thi:
-            </h3>
+            <h3 className="guidelines-heading">Quy chế & Thông số bài thi:</h3>
             <div className="guidelines-grid">
               <div className="guideline-item">
                 <span className="item-label">Số lượng câu hỏi</span>
@@ -513,7 +462,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
               <div className="guideline-item">
                 <span className="item-label">Hình thức chấm</span>
                 <strong className="item-value">
-                  Trắc nghiệm + AI Chấm tự luận
+                  Trắc nghiệm tự chấm • Tự luận tự đối chiếu
                 </strong>
               </div>
             </div>
@@ -547,11 +496,16 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
               type="button"
               className="btn-start-exam-now"
               onClick={() => {
+                setAttemptQuestions(
+                  quizData?.shuffleQuestions === false
+                    ? sourceQuestions
+                    : shuffleForAttempt(sourceQuestions),
+                );
                 setHasStarted(true);
                 setSecondsRemaining(timeLimitMinutes * 60);
               }}
             >
-              <span>🚀 Bắt đầu làm bài thi ({timeLimitMinutes} phút)</span>
+              <span>Bắt đầu làm bài thi ({timeLimitMinutes} phút)</span>
             </button>
           </div>
         </div>
@@ -572,10 +526,6 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
       <div className="quiz-player-header">
         <div className="quiz-header-top-row">
           <div className="quiz-badge-wrap">
-            <span className="quiz-badge-ai">
-              <IconlySparkles size={14} color="#8b5cf6" />
-              <span>AI Assessment Room</span>
-            </span>
             <span className="quiz-badge-meta">
               {questions.length} câu hỏi • Điểm đạt: {passingScorePercent}%
             </span>
@@ -620,13 +570,14 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
           <div className="result-info-box">
             <h3 className="result-heading">
               {isPassed
-                ? '🎉 Chúc mừng! Bạn đã vượt qua bài kiểm tra'
-                : '⚠️ Bạn chưa đạt điểm chuẩn tối thiểu'}
+                ? '🎉 Bạn đã đạt yêu cầu phần trắc nghiệm'
+                : '⚠️ Phần trắc nghiệm chưa đạt điểm chuẩn'}
             </h3>
             <p className="result-detail-text">
-              Bạn đạt được <strong>{calculatedScorePercent}%</strong> (Yêu cầu
-              tối thiểu {passingScorePercent}%). Hãy xem lại phần giải thích chi
-              tiết của Trợ lý AI bên dưới để củng cố kiến thức.
+              Điểm trắc nghiệm: <strong>{calculatedScorePercent}%</strong> (yêu
+              cầu tối thiểu {passingScorePercent}%). Câu tự luận không được chấm
+              tự động và không tính vào điểm này; hãy tự đối chiếu với đáp án
+              mẫu.
             </p>
             <div className="result-action-buttons">
               {!isExpired && (
@@ -659,7 +610,6 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
           const selectedOption = selectedAnswers[q.id];
           const correctOption = Number(q.correctAnswer);
           const isCorrect = isMC && selectedOption === correctOption;
-          const essayEval = essayResults[q.id];
 
           return (
             <div
@@ -743,42 +693,23 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
                 <div className="essay-answer-box">
                   <textarea
                     className="essay-input-area"
-                    placeholder="Nhập câu trả lời chi tiết của bạn vào đây (tối thiểu 1-2 câu để AI chấm điểm)..."
+                    placeholder="Nhập câu trả lời để tự đối chiếu với đáp án mẫu sau khi nộp bài..."
                     rows={4}
                     value={essayAnswers[q.id] || ''}
                     onChange={(e) => handleEssayChange(q.id, e.target.value)}
                     disabled={isSubmitted}
                   />
 
-                  {/* Kết quả chấm tự luận bằng AI */}
-                  {isSubmitted && essayEval && (
-                    <div className="ai-essay-review-panel">
-                      <div className="essay-review-header">
-                        <div className="review-title">
-                          <IconlySparkles size={16} color="#8b5cf6" />
-                          <span>Đánh giá từ Trợ lý Giám khảo AI</span>
-                        </div>
-                        <span className="essay-score-badge">
-                          Điểm: {essayEval.score}/10
-                        </span>
-                      </div>
-                      <p className="essay-feedback-text">
-                        {essayEval.feedback}
+                  {isSubmitted && (
+                    <div className="essay-self-review-panel">
+                      <strong>Tự luận – tự đối chiếu</strong>
+                      <p>
+                        Phần này không được chấm tự động và không tính vào điểm
+                        trắc nghiệm.
                       </p>
-                      {essayEval.strengths && (
-                        <div className="essay-sub-note">
-                          <strong>Điểm mạnh:</strong> {essayEval.strengths}
-                        </div>
-                      )}
-                      {essayEval.improvements && (
-                        <div className="essay-sub-note">
-                          <strong>Cần cải thiện:</strong>{' '}
-                          {essayEval.improvements}
-                        </div>
-                      )}
                       {q.sampleAnswer && (
                         <div className="essay-sample-box">
-                          <strong>Đáp án mẫu tham khảo:</strong>{' '}
+                          <strong>Đáp án mẫu / tiêu chí tham khảo:</strong>{' '}
                           {q.sampleAnswer}
                         </div>
                       )}
@@ -824,7 +755,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
             {isSubmitting ? (
               <>
                 <IconlySparkles size={16} color="#ffffff" />
-                <span>Đang chấm điểm bài làm với AI...</span>
+                <span>Đang chấm điểm</span>
               </>
             ) : (
               <>

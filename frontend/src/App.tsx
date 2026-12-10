@@ -52,11 +52,13 @@ import { InstructorStudentsPage } from './components/Instructor/InstructorStuden
 import { InstructorStatisticsPage } from './components/Instructor/InstructorStatisticsPage';
 import { InstructorWithdrawalPage } from './components/Instructor/InstructorWithdrawalPage';
 import { InstructorRefundLogsPage } from './components/Instructor/InstructorRefundLogsPage';
+import { InstructorAnnouncementsPage } from './components/Instructor/InstructorAnnouncementsPage';
 
 import { BannerCarousel } from './components/Banner/BannerCarousel';
 import { ChatbotWidget } from './components/Chatbot/ChatbotWidget';
 import { ChatWorkspace } from './components/Chat/ChatWorkspace';
 import './App.css';
+import './ShapeTheme.css';
 
 function MainRouter() {
   const { currentPath } = useAuth();
@@ -439,6 +441,17 @@ function MainRouter() {
         pageTitle="Đánh giá & Phản hồi học viên"
       >
         <InstructorReviewsPage />
+      </InstructorLayout>
+    );
+  }
+
+  if (normalizedPath === '/instructor/notifications') {
+    return (
+      <InstructorLayout
+        activeTab="notifications"
+        pageTitle="Thông báo khóa học"
+      >
+        <InstructorAnnouncementsPage />
       </InstructorLayout>
     );
   }

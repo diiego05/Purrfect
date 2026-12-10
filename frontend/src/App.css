@@ -42,7 +42,7 @@
   gap: 20px;
   background: rgba(255, 255, 250, 0.98);
   border: 1px solid #aaae8e;
-  border-radius: 18px;
+  border-radius: 0 16px 0 16px;
   box-shadow:
     0 14px 32px rgba(15, 23, 42, 0.1),
     0 3px 8px rgba(15, 23, 42, 0.05);
@@ -597,7 +597,8 @@
   line-height: 1;
 }
 
-.header-count-badge.badge-wishlist {
+.header-count-badge.badge-wishlist,
+.header-count-badge.badge-cart {
   background-color: #e11d48;
   box-shadow: 0 2px 4px rgba(225, 29, 72, 0.25);
 }
@@ -984,6 +985,11 @@
   border-radius: 9999px;
 }
 
+.notification-mark-all {
+  border: 0;
+  cursor: pointer;
+}
+
 .dropdown-body {
   max-height: 280px;
   overflow-y: auto;
@@ -995,6 +1001,16 @@
   gap: 10px;
   border-bottom: 1px solid #f9fafb;
   transition: background-color 0.15s ease;
+}
+
+.notif-item-button {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .notif-item:hover {
@@ -1037,6 +1053,24 @@
   font-size: 11px;
   color: #9ca3af;
   margin-top: 2px;
+}
+
+.notif-course-name {
+  font-size: 11px;
+  color: #3a606e;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.notification-empty-state {
+  padding: 22px 16px;
+  color: #64748b;
+  font-size: 12px;
+  text-align: center;
+}
+
+.notification-empty-state.error {
+  color: #b91c1c;
 }
 
 /* Avatar Dropdown */
@@ -2094,7 +2128,7 @@
   .header-container {
     padding: 8px 12px;
     gap: 8px;
-    border-radius: 14px;
+    border-radius: 0 16px 0 16px;
   }
 
   .header-right {

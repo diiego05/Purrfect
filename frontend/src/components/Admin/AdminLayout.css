@@ -28,11 +28,16 @@
   box-shadow: 2px 0 10px rgba(0, 0, 0, 0.02);
 }
 
+.admin-layout-collapsed .admin-sidebar {
+  width: 76px;
+}
+
 .admin-sidebar-header {
   padding: 1.5rem 1.25rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
   border-bottom: 1px solid #e2e8f0;
 }
 
@@ -86,10 +91,76 @@
   padding: 0.2rem 0.5rem;
   background: #eff6ff;
   color: #111111;
-  border-radius: 6px;
+  border-radius: 0 7px 0 7px;
   border: 1px solid #bfdbfe;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+}
+
+.admin-sidebar-toggle {
+  position: absolute;
+  top: 50%;
+  right: -15px;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #475569;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 0 8px 0 8px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.admin-sidebar-toggle:hover {
+  color: #111827;
+  background: #eaf1fa;
+}
+
+.admin-layout-collapsed .admin-sidebar-header {
+  padding: 1rem 0.5rem;
+  flex-direction: column;
+}
+
+.admin-layout-collapsed .admin-brand-logo-img {
+  display: none;
+}
+
+.admin-layout-collapsed .admin-brand {
+  justify-content: center;
+}
+
+.admin-layout-collapsed .admin-sidebar-nav {
+  padding-inline: 0.5rem;
+}
+
+.admin-layout-collapsed .admin-nav-section-label,
+.admin-layout-collapsed .admin-nav-item > span,
+.admin-layout-collapsed .admin-user-info {
+  display: none;
+}
+
+.admin-layout-collapsed .admin-nav-item {
+  justify-content: center;
+  padding-inline: 0.5rem;
+}
+
+.admin-layout-collapsed .admin-nav-item::after {
+  right: 6px;
+  left: 6px;
+}
+
+.admin-layout-collapsed .admin-sidebar-footer {
+  justify-content: center;
+  padding: 1rem 0.5rem;
 }
 
 .admin-sidebar-nav {
@@ -111,6 +182,7 @@
 }
 
 .admin-nav-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.85rem;
@@ -128,6 +200,18 @@
   width: 100%;
 }
 
+.admin-nav-item::after {
+  content: '';
+  position: absolute;
+  right: 10px;
+  bottom: -3px;
+  left: 10px;
+  height: 1px;
+  background: #111111;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
 .admin-nav-item:hover {
   background: #f1f5f9;
   color: #111111;
@@ -136,7 +220,7 @@
 .admin-nav-item.active {
   background: #eff6ff;
   color: #111111;
-  border-color: #bfdbfe;
+  border-color: transparent;
   font-weight: 600;
 }
 
@@ -156,6 +240,32 @@
   border-radius: 4px;
   background: #f1f5f9;
   color: #64748b;
+}
+
+/* Shared asymmetric corners for bordered admin controls and content cards. */
+.admin-layout-root
+  :is(
+    button[class],
+    a[class*='btn'],
+    [class*='-card'],
+    [class*='-box'],
+    [class*='-panel'],
+    [class*='-toolbar'],
+    [class*='search-box'],
+    [class*='search-wrap'],
+    [class*='search-wrapper'],
+    [class*='-table-wrapper'],
+    [class*='-table-card'],
+    [class*='-tabs'],
+    [class*='-tab-btn'],
+    [class*='-dialog'],
+    [class*='-modal']
+  ):not([class*='badge']):not([class*='pill']):not([class*='avatar']):not(
+    [class*='icon']
+  ):not([class*='toggle']):not([class*='spinner']):not([class*='dot']):not(
+    [class*='progress']
+  ):not([class*='close']) {
+  border-radius: 0 16px 0 16px !important;
 }
 
 .admin-sidebar-footer {
@@ -306,23 +416,32 @@
 /* Responsive */
 @media (max-width: 900px) {
   .admin-sidebar {
-    width: 72px;
+    width: 76px;
   }
-  .admin-brand-title,
-  .admin-brand-badge,
+  .admin-sidebar-header {
+    padding: 1rem 0.5rem;
+    flex-direction: column;
+  }
+  .admin-brand-logo-img,
   .admin-nav-item span,
   .admin-nav-tag,
   .admin-user-meta,
   .admin-nav-section-label {
     display: none;
   }
-  .admin-brand-logo-img {
-    max-width: 44px;
-    object-fit: contain;
+  .admin-brand {
+    justify-content: center;
   }
   .admin-nav-item {
     justify-content: center;
     padding: 0.85rem;
+  }
+  .admin-sidebar-footer {
+    justify-content: center;
+    padding: 1rem 0.5rem;
+  }
+  .admin-user-info {
+    display: none;
   }
   .admin-content-body {
     padding: 1.25rem;

@@ -13,6 +13,9 @@ import {
   IconlyWork,
   IconlyWallet,
   IconlyDiscount,
+  IconlySend,
+  IconlyArrowLeft,
+  IconlyArrowRight,
 } from '../Onboarding/IconlyIcons';
 import './InstructorLayout.css';
 
@@ -25,7 +28,8 @@ interface InstructorLayoutProps {
     | 'reviews'
     | 'withdrawals'
     | 'refunds'
-    | 'messages';
+    | 'messages'
+    | 'notifications';
   pageTitle?: string;
   onQuickCreate?: () => void;
 }
@@ -37,6 +41,9 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
 }) => {
   const { user, isAuthenticated, isLoading, logout, navigate } = useAuth();
   const { totalUnreadCount } = useChat();
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(
+    () => window.innerWidth <= 1024,
+  );
 
   if (isLoading) {
     return (
@@ -106,7 +113,9 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
   }
 
   return (
-    <div className="instructor-layout-root">
+    <div
+      className={`instructor-layout-root ${isSidebarCollapsed ? 'instructor-layout-collapsed' : ''}`}
+    >
       {/* Sidebar */}
       <aside className="instructor-sidebar">
         <div className="instructor-sidebar-header">
@@ -124,6 +133,24 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
             <span className="instructor-brand-badge">Giảng viên</span>
           </div>
         </div>
+        <button
+          type="button"
+          className="instructor-sidebar-toggle"
+          aria-label={
+            isSidebarCollapsed
+              ? 'Mở rộng thanh điều hướng'
+              : 'Thu gọn thanh điều hướng'
+          }
+          aria-expanded={!isSidebarCollapsed}
+          title={isSidebarCollapsed ? 'Mở rộng' : 'Thu gọn'}
+          onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
+        >
+          {isSidebarCollapsed ? (
+            <IconlyArrowRight size={16} color="currentColor" />
+          ) : (
+            <IconlyArrowLeft size={16} color="currentColor" />
+          )}
+        </button>
 
         <nav className="instructor-sidebar-nav">
           <div className="instructor-nav-section-label">Quản lý giảng dạy</div>
@@ -131,6 +158,7 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
           <button
             type="button"
             className={`instructor-nav-item ${activeTab === 'courses' ? 'active' : ''}`}
+            title="Khóa học của tôi"
             onClick={() => navigate('/instructor/courses')}
           >
             <div className="instructor-nav-icon">
@@ -146,6 +174,7 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
           <button
             type="button"
             className={`instructor-nav-item ${activeTab === 'analytics' ? 'active' : ''}`}
+            title="Thống kê"
             onClick={() => navigate('/instructor/statistics')}
           >
             <div className="instructor-nav-icon">
@@ -157,6 +186,7 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
           <button
             type="button"
             className={`instructor-nav-item ${activeTab === 'students' ? 'active' : ''}`}
+            title="Học viên ghi danh"
             onClick={() => navigate('/instructor/students')}
           >
             <div className="instructor-nav-icon">
@@ -168,6 +198,7 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
           <button
             type="button"
             className={`instructor-nav-item ${activeTab === 'reviews' ? 'active' : ''}`}
+            title="Đánh giá & Phản hồi"
             onClick={() => navigate('/instructor/reviews')}
           >
             <div className="instructor-nav-icon">
@@ -178,7 +209,20 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
 
           <button
             type="button"
+            className={`instructor-nav-item ${activeTab === 'notifications' ? 'active' : ''}`}
+            title="Thông báo"
+            onClick={() => navigate('/instructor/notifications')}
+          >
+            <div className="instructor-nav-icon">
+              <IconlySend size={18} color="currentColor" />
+            </div>
+            <span>Thông báo</span>
+          </button>
+
+          <button
+            type="button"
             className={`instructor-nav-item ${activeTab === 'messages' ? 'active' : ''}`}
+            title="Tin nhắn"
             onClick={() => navigate('/instructor/messages')}
           >
             <div className="instructor-nav-icon">
@@ -208,6 +252,7 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
           <button
             type="button"
             className={`instructor-nav-item ${activeTab === 'withdrawals' ? 'active' : ''}`}
+            title="Quản lý Rút tiền"
             onClick={() => navigate('/instructor/withdrawals')}
           >
             <div className="instructor-nav-icon">
@@ -219,6 +264,7 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
           <button
             type="button"
             className={`instructor-nav-item ${activeTab === 'refunds' ? 'active' : ''}`}
+            title="Nhật ký Hoàn trả"
             onClick={() => navigate('/instructor/refunds')}
           >
             <div className="instructor-nav-icon">

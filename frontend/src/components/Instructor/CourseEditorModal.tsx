@@ -22,7 +22,6 @@ import {
   IconlyAiChip,
   IconlyDanger,
 } from '../Onboarding/IconlyIcons';
-import { formatVND } from '../../utils/format';
 
 interface CourseEditorModalProps {
   course: InstructorCourse;
@@ -79,9 +78,12 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
   });
 
   // Form State: Tab 3 - Cài đặt học phí
-  const [price, setPrice] = useState<number>(course.price || 0);
-  const [discountPrice, setDiscountPrice] = useState<number>(
-    course.discountPrice || 0,
+  const [price, setPrice] = useState<string>(String(course.price ?? 0));
+  const [discountPrice, setDiscountPrice] = useState<string>(
+    String(course.discountPrice ?? ''),
+  );
+  const [durationHours, setDurationHours] = useState<string>(
+    String(course.durationHours ?? 1),
   );
   const [badge] = useState<string>(course.badge || '');
 
@@ -377,6 +379,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
       thumbnailUrl,
       price: Number(price) || 0,
       discountPrice: Number(discountPrice) || 0,
+      durationHours: Math.max(1, Number(durationHours) || 1),
       badge: badge.trim(),
       sections,
     };
@@ -593,6 +596,31 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                   onChange={(e) => setShortDescription(e.target.value)}
                   maxLength={250}
                 />
+              </div>
+
+              <div
+                className="playlist-form-group"
+                style={{ maxWidth: '320px' }}
+              >
+                <label
+                  className="playlist-form-label"
+                  htmlFor="modal-course-duration-hours"
+                >
+                  Tổng thời lượng khóa học (giờ)
+                </label>
+                <input
+                  id="modal-course-duration-hours"
+                  type="number"
+                  className="playlist-input"
+                  min={1}
+                  step={1}
+                  value={durationHours}
+                  onChange={(e) => setDurationHours(e.target.value)}
+                  placeholder="Ví dụ: 20"
+                />
+                <span className="playlist-form-hint">
+                  Số giờ học hiển thị trên thẻ và trang chi tiết khóa học.
+                </span>
               </div>
 
               <div className="playlist-form-group">
@@ -822,7 +850,7 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                                 {lecture.type === 'VIDEO'
                                   ? 'Video'
                                   : lecture.type === 'QUIZ'
-                                    ? 'Bài kiểm tra AI'
+                                    ? 'Bài kiểm tra'
                                     : 'Tài liệu'}
                               </span>
 
@@ -1152,11 +1180,9 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                   type="number"
                   className="playlist-input"
                   value={price}
-                  onChange={(e) =>
-                    setPrice(Math.max(0, Number(e.target.value)))
-                  }
+                  onChange={(e) => setPrice(e.target.value)}
                   placeholder="0 (Miễn phí) hoặc ví dụ: 1200000"
-                  step={10000}
+                  step={1}
                 />
                 <span
                   style={{
@@ -1167,7 +1193,11 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                   }}
                 >
                   Hiển thị:{' '}
-                  <strong>{price <= 0 ? 'Miễn phí' : formatVND(price)}</strong>
+                  <strong>
+                    {Number(price) <= 0
+                      ? 'Miễn phí'
+                      : `${Number(price).toLocaleString('vi-VN')}\u00a0₫`}
+                  </strong>
                 </span>
               </div>
 
@@ -1179,12 +1209,25 @@ export const CourseEditorModal: React.FC<CourseEditorModalProps> = ({
                   type="number"
                   className="playlist-input"
                   value={discountPrice}
-                  onChange={(e) =>
-                    setDiscountPrice(Math.max(0, Number(e.target.value)))
-                  }
+                  onChange={(e) => setDiscountPrice(e.target.value)}
                   placeholder="Ví dụ: 890000"
-                  step={10000}
+                  step={1}
                 />
+                {Number(discountPrice) > 0 && (
+                  <span
+                    style={{
+                      fontSize: '12px',
+                      color: '#64748b',
+                      display: 'block',
+                      marginTop: '4px',
+                    }}
+                  >
+                    Hiển thị:{' '}
+                    <strong>
+                      {Number(discountPrice).toLocaleString('vi-VN')} ₫
+                    </strong>
+                  </span>
+                )}
                 {Number(discountPrice) > 0 &&
                   Number(discountPrice) >= (Number(price) || 0) && (
                     <div

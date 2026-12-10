@@ -31,7 +31,6 @@ import {
   IconlyAiChip,
   IconlyClose,
 } from '../Onboarding/IconlyIcons';
-import { formatVND } from '../../utils/format';
 import { toast } from '../../context/ToastContext';
 
 interface CourseEditorViewProps {
@@ -102,9 +101,12 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
   });
 
   // Form State: Tab 3 - Cài đặt học phí
-  const [price, setPrice] = useState<number>(initialCourse?.price || 0);
-  const [discountPrice, setDiscountPrice] = useState<number>(
-    initialCourse?.discountPrice || 0,
+  const [price, setPrice] = useState<string>(String(initialCourse?.price ?? 0));
+  const [discountPrice, setDiscountPrice] = useState<string>(
+    String(initialCourse?.discountPrice ?? ''),
+  );
+  const [durationHours, setDurationHours] = useState<string>(
+    String(initialCourse?.durationHours ?? 1),
   );
   const [badge] = useState<string>(initialCourse?.badge || '');
 
@@ -135,6 +137,14 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
   const [newLectureIsPreview, setNewLectureIsPreview] =
     useState<boolean>(false);
   const [uploadingMedia, setUploadingMedia] = useState<boolean>(false);
+  const [editingLectureLoc, setEditingLectureLoc] = useState<{
+    secIdx: number;
+    lecIdx: number;
+  } | null>(null);
+  const [lectureEditTitle, setLectureEditTitle] = useState('');
+  const [lectureEditDuration, setLectureEditDuration] = useState(15);
+  const [lectureEditFile, setLectureEditFile] = useState<File | null>(null);
+  const [savingLectureEdit, setSavingLectureEdit] = useState(false);
 
   // AI Quiz states
   const [editingQuizData, setEditingQuizData] = useState<QuizDataItem | null>(
@@ -355,6 +365,108 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     setSections(updated);
   };
 
+  const handleOpenLectureEdit = (
+    sectionIndex: number,
+    lectureIndex: number,
+    lecture: LectureItem,
+  ) => {
+    setEditingLectureLoc({ secIdx: sectionIndex, lecIdx: lectureIndex });
+    setLectureEditTitle(lecture.title);
+    setLectureEditDuration(lecture.durationMinutes || 15);
+    setLectureEditFile(null);
+  };
+
+  const handleSaveLectureEdit = async () => {
+    if (!editingLectureLoc || !currentCourse?._id) return;
+    const { secIdx, lecIdx } = editingLectureLoc;
+    const existingLecture = sections[secIdx]?.lectures[lecIdx];
+    if (!existingLecture) return;
+
+    const trimmedTitle = lectureEditTitle.trim();
+    if (!trimmedTitle) {
+      setErrorMsg('Vui lòng nhập tên bài giảng');
+      return;
+    }
+    if (!Number.isFinite(lectureEditDuration) || lectureEditDuration < 1) {
+      setErrorMsg('Thời lượng bài giảng phải từ 1 phút trở lên');
+      return;
+    }
+    if (lectureEditFile && lectureEditFile.size > 2 * 1024 * 1024 * 1024) {
+      setErrorMsg('Dung lượng tệp bài giảng không được vượt quá 2GB');
+      return;
+    }
+
+    setSavingLectureEdit(true);
+    setErrorMsg('');
+    try {
+      let replacement: Partial<LectureItem> = {};
+      if (lectureEditFile) {
+        const fileType =
+          lectureEditFile.type.includes('pdf') ||
+          /\.(pdf|doc|docx)$/i.test(lectureEditFile.name)
+            ? 'DOCUMENT'
+            : 'VIDEO';
+        if (fileType !== existingLecture.type) {
+          throw new Error('Tệp thay thế phải cùng loại với bài giảng hiện tại');
+        }
+        const uploadRes = await uploadLectureMedia(currentCourse._id, {
+          lectureTitle: trimmedTitle,
+          type: fileType,
+          fileName: lectureEditFile.name,
+          fileSize: lectureEditFile.size,
+          durationMinutes: lectureEditDuration,
+          isPreview: Boolean(existingLecture.isPreview),
+          file: lectureEditFile,
+        });
+        replacement = uploadRes.data;
+      }
+
+      const updatedSections = sections.map((section, sectionIndex) =>
+        sectionIndex === secIdx
+          ? {
+              ...section,
+              lectures: section.lectures.map((lecture, lectureIndex) =>
+                lectureIndex === lecIdx
+                  ? {
+                      ...lecture,
+                      ...replacement,
+                      title: trimmedTitle,
+                      durationMinutes: lectureEditDuration,
+                      _id: lecture._id,
+                      order: lecture.order,
+                      isHidden: lecture.isHidden,
+                      isPreview: lecture.isPreview,
+                      quizData: lecture.quizData,
+                      ...(lectureEditFile && !replacement.transcript
+                        ? {
+                            transcript: '',
+                            transcriptStatus: 'PENDING' as const,
+                          }
+                        : {}),
+                    }
+                  : lecture,
+              ),
+            }
+          : section,
+      );
+
+      const response = await updateInstructorCourse(currentCourse._id, {
+        sections: updatedSections,
+      });
+      setSections(response.data.sections || updatedSections);
+      setCurrentCourse(response.data);
+      setEditingLectureLoc(null);
+      setLectureEditFile(null);
+      toast.success('Đã cập nhật bài giảng.');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Không thể cập nhật bài giảng',
+      );
+    } finally {
+      setSavingLectureEdit(false);
+    }
+  };
+
   // Tải file bài giảng (Kiểm tra dung lượng <= 2GB theo   & Exception 5b)
   const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -561,6 +673,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
       sections,
       price: Number(price) || 0,
       discountPrice: Number(discountPrice) || 0,
+      durationHours: Math.max(1, Number(durationHours) || 1),
       badge: badge || undefined,
     };
     return payload;
@@ -818,6 +931,28 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                   onChange={(e) => setShortDescription(e.target.value)}
                   maxLength={250}
                 />
+              </div>
+
+              <div className="editor-form-group" style={{ maxWidth: '320px' }}>
+                <label
+                  className="editor-form-label"
+                  htmlFor="course-duration-hours"
+                >
+                  Tổng thời lượng khóa học (giờ)
+                </label>
+                <input
+                  id="course-duration-hours"
+                  type="number"
+                  className="editor-form-input"
+                  min={1}
+                  step={1}
+                  value={durationHours}
+                  onChange={(e) => setDurationHours(e.target.value)}
+                  placeholder="Ví dụ: 20"
+                />
+                <span className="editor-form-help">
+                  Số giờ học sẽ hiển thị trên thẻ và trang chi tiết khóa học.
+                </span>
               </div>
 
               <div className="editor-form-group">
@@ -1434,7 +1569,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                   {lecture.type === 'VIDEO'
                                     ? 'Video'
                                     : lecture.type === 'QUIZ'
-                                      ? 'Bài kiểm tra AI'
+                                      ? 'Bài kiểm tra'
                                       : 'Tài liệu'}
                                 </span>
 
@@ -1513,6 +1648,29 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                               </div>
 
                               <div className="lecture-actions">
+                                <button
+                                  type="button"
+                                  className="btn-action-secondary"
+                                  style={{
+                                    padding: '4px 8px',
+                                    fontSize: '11.5px',
+                                  }}
+                                  onClick={() =>
+                                    editingLectureLoc?.secIdx === secIdx &&
+                                    editingLectureLoc?.lecIdx === lecIdx
+                                      ? setEditingLectureLoc(null)
+                                      : handleOpenLectureEdit(
+                                          secIdx,
+                                          lecIdx,
+                                          lecture,
+                                        )
+                                  }
+                                >
+                                  {editingLectureLoc?.secIdx === secIdx &&
+                                  editingLectureLoc?.lecIdx === lecIdx
+                                    ? 'Đóng sửa'
+                                    : 'Sửa bài giảng'}
+                                </button>
                                 {/* Xem thử toggle */}
                                 <label
                                   style={{
@@ -1627,6 +1785,113 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                 </button>
                               </div>
                             </div>
+
+                            {editingLectureLoc?.secIdx === secIdx &&
+                              editingLectureLoc?.lecIdx === lecIdx && (
+                                <div
+                                  style={{
+                                    display: 'grid',
+                                    gridTemplateColumns:
+                                      'repeat(auto-fit, minmax(180px, 1fr))',
+                                    alignItems: 'end',
+                                    gap: '12px',
+                                    padding: '14px',
+                                    background: '#f8fafc',
+                                    border: '1px solid #e2e8f0',
+                                    borderRadius: '10px',
+                                  }}
+                                >
+                                  <label
+                                    className="editor-form-group"
+                                    style={{ margin: 0 }}
+                                  >
+                                    <span className="editor-form-label">
+                                      Tên bài giảng
+                                    </span>
+                                    <input
+                                      className="editor-form-input"
+                                      value={lectureEditTitle}
+                                      onChange={(event) =>
+                                        setLectureEditTitle(event.target.value)
+                                      }
+                                      maxLength={160}
+                                    />
+                                  </label>
+                                  <label
+                                    className="editor-form-group"
+                                    style={{ margin: 0 }}
+                                  >
+                                    <span className="editor-form-label">
+                                      Thời lượng (phút)
+                                    </span>
+                                    <input
+                                      className="editor-form-input"
+                                      type="number"
+                                      min={1}
+                                      value={lectureEditDuration}
+                                      onChange={(event) =>
+                                        setLectureEditDuration(
+                                          Number(event.target.value),
+                                        )
+                                      }
+                                    />
+                                  </label>
+                                  {lecture.type !== 'QUIZ' ? (
+                                    <label
+                                      className="editor-form-group"
+                                      style={{ margin: 0 }}
+                                    >
+                                      <span className="editor-form-label">
+                                        Thay video / tài liệu (không bắt buộc)
+                                      </span>
+                                      <input
+                                        className="editor-form-input"
+                                        type="file"
+                                        accept={
+                                          lecture.type === 'VIDEO'
+                                            ? 'video/mp4,video/webm,video/quicktime,video/x-matroska,video/x-msvideo'
+                                            : '.pdf,.doc,.docx'
+                                        }
+                                        onChange={(event) =>
+                                          setLectureEditFile(
+                                            event.target.files?.[0] || null,
+                                          )
+                                        }
+                                      />
+                                    </label>
+                                  ) : (
+                                    <div
+                                      className="editor-form-help"
+                                      style={{ margin: 0 }}
+                                    >
+                                      Để chỉnh nội dung câu hỏi, dùng nút “Xem /
+                                      Sửa Đề thi AI”.
+                                    </div>
+                                  )}
+                                  <div style={{ display: 'flex', gap: '8px' }}>
+                                    <button
+                                      type="button"
+                                      className="btn-action-secondary"
+                                      disabled={savingLectureEdit}
+                                      onClick={() => setEditingLectureLoc(null)}
+                                    >
+                                      Hủy
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="btn-create-course"
+                                      disabled={savingLectureEdit}
+                                      onClick={() =>
+                                        void handleSaveLectureEdit()
+                                      }
+                                    >
+                                      {savingLectureEdit
+                                        ? 'Đang lưu...'
+                                        : 'Lưu bài giảng'}
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
 
                             {/* Transcript hiển thị inline bên dưới bài giảng */}
                             {activeTranscriptLoc?.secIdx === secIdx &&
@@ -2447,11 +2712,9 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                   type="number"
                   className="editor-form-input"
                   value={price}
-                  onChange={(e) =>
-                    setPrice(Math.max(0, Number(e.target.value)))
-                  }
+                  onChange={(e) => setPrice(e.target.value)}
                   placeholder="0 (Miễn phí) hoặc ví dụ: 1200000"
-                  step={10000}
+                  step={1}
                 />
                 <span
                   style={{
@@ -2463,7 +2726,9 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                 >
                   Hiển thị:{' '}
                   <strong style={{ color: '#34d399' }}>
-                    {price <= 0 ? 'Miễn phí' : formatVND(price)}
+                    {Number(price) <= 0
+                      ? 'Miễn phí'
+                      : `${Number(price).toLocaleString('vi-VN')}\u00a0₫`}
                   </strong>
                 </span>
               </div>
@@ -2476,12 +2741,25 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                   type="number"
                   className="editor-form-input"
                   value={discountPrice}
-                  onChange={(e) =>
-                    setDiscountPrice(Math.max(0, Number(e.target.value)))
-                  }
+                  onChange={(e) => setDiscountPrice(e.target.value)}
                   placeholder="Ví dụ: 890000"
-                  step={10000}
+                  step={1}
                 />
+                {Number(discountPrice) > 0 && (
+                  <span
+                    style={{
+                      fontSize: '12px',
+                      color: '#94a3b8',
+                      display: 'block',
+                      marginTop: '4px',
+                    }}
+                  >
+                    Hiển thị:{' '}
+                    <strong style={{ color: '#059669' }}>
+                      {Number(discountPrice).toLocaleString('vi-VN')} ₫
+                    </strong>
+                  </span>
+                )}
                 {Number(discountPrice) > 0 &&
                   Number(discountPrice) >= (Number(price) || 0) && (
                     <div

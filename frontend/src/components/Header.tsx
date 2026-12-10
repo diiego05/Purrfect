@@ -1,9 +1,11 @@
-import { useState, useRef, useEffect, type FC } from 'react';
+import { useState, useRef, useEffect, useCallback, type FC } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useCartWishlist } from '../context/CartWishlistContext';
 import { useChatbot } from '../context/ChatbotContext';
 import { useChat } from '../context/ChatContext';
+import { discussionApi } from '../services/discussionApi';
+import type { NotificationItem } from '../types/discussion';
 import {
   fetchCategories,
   defaultCategories,
@@ -36,6 +38,10 @@ export const Header: FC = () => {
   const [exploreOpen, setExploreOpen] = useState(false);
   const [tempClosed, setTempClosed] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationLoadError, setNotificationLoadError] = useState('');
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -59,6 +65,70 @@ export const Header: FC = () => {
   const { isOpen: isChatOpen, toggleChat, openChat } = useChatbot();
   const { totalUnreadCount: directUnreadCount, getMessagesRouteForRole } =
     useChat();
+
+  const loadNotifications = useCallback(async () => {
+    if (!isAuthenticated) {
+      setNotifications([]);
+      setUnreadNotificationCount(0);
+      return;
+    }
+    setNotificationsLoading(true);
+    setNotificationLoadError('');
+    try {
+      const result = await discussionApi.getNotifications();
+      setNotifications(result.data || []);
+      setUnreadNotificationCount(result.unreadCount || 0);
+    } catch (err) {
+      setNotificationLoadError(
+        err instanceof Error ? err.message : 'Không thể tải thông báo.',
+      );
+    } finally {
+      setNotificationsLoading(false);
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setNotifications([]);
+      setUnreadNotificationCount(0);
+      return;
+    }
+
+    void loadNotifications();
+    const handleWindowFocus = () => void loadNotifications();
+    window.addEventListener('focus', handleWindowFocus);
+    return () => window.removeEventListener('focus', handleWindowFocus);
+  }, [isAuthenticated, loadNotifications]);
+
+  const handleMarkNotificationRead = async (notification: NotificationItem) => {
+    if (!notification.isRead) {
+      try {
+        await discussionApi.markNotificationAsRead(notification._id);
+        setNotifications((items) =>
+          items.map((item) =>
+            item._id === notification._id ? { ...item, isRead: true } : item,
+          ),
+        );
+        setUnreadNotificationCount((count) => Math.max(0, count - 1));
+      } catch {
+        // Keep the current state visible; it will be refreshed next time the menu opens.
+      }
+    }
+  };
+
+  const handleMarkAllNotificationsRead = async () => {
+    try {
+      await discussionApi.markAllNotificationsAsRead();
+      setNotifications((items) =>
+        items.map((item) => ({ ...item, isRead: true })),
+      );
+      setUnreadNotificationCount(0);
+    } catch (err) {
+      setNotificationLoadError(
+        err instanceof Error ? err.message : 'Không thể cập nhật thông báo.',
+      );
+    }
+  };
 
   const refreshCategories = () => {
     fetchCategories().then((cats) => {
@@ -425,7 +495,9 @@ export const Header: FC = () => {
               className="header-icon-btn"
               aria-label="Thông báo"
               onClick={() => {
-                setNotificationOpen(!notificationOpen);
+                const shouldOpen = !notificationOpen;
+                setNotificationOpen(shouldOpen);
+                if (shouldOpen) void loadNotifications();
                 setAvatarMenuOpen(false);
               }}
             >
@@ -442,7 +514,13 @@ export const Header: FC = () => {
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                 <path d="M13.73 21a2 2 0 0 1-3.46 0" />
               </svg>
-              <span className="notification-badge" />
+              {unreadNotificationCount > 0 && (
+                <span className="header-count-badge badge-wishlist">
+                  {unreadNotificationCount > 99
+                    ? '99+'
+                    : unreadNotificationCount}
+                </span>
+              )}
             </button>
 
             {notificationOpen && (
@@ -451,35 +529,68 @@ export const Header: FC = () => {
                   <span className="dropdown-title">
                     {language === 'vi' ? 'Thông báo' : 'Notifications'}
                   </span>
-                  <span className="dropdown-tag">Mới</span>
+                  {unreadNotificationCount > 0 && (
+                    <button
+                      type="button"
+                      className="dropdown-tag notification-mark-all"
+                      onClick={handleMarkAllNotificationsRead}
+                    >
+                      Đọc tất cả
+                    </button>
+                  )}
                 </div>
                 <div className="dropdown-body">
-                  <div className="notif-item unread">
-                    <div className="notif-indicator" />
-                    <div className="notif-info">
-                      <p className="notif-title">
-                        {language === 'vi'
-                          ? 'Chào mừng bạn đến với Purrfect!'
-                          : 'Welcome to Purrfect!'}
-                      </p>
-                      <p className="notif-desc">
-                        {language === 'vi'
-                          ? 'Bắt đầu hành trình học tập và nhận chứng chỉ ngay hôm nay.'
-                          : 'Start learning courses and earn recognized certificates today.'}
-                      </p>
-                      <span className="notif-time">5m ago</span>
+                  {notificationsLoading ? (
+                    <div className="notification-empty-state">
+                      Đang tải thông báo...
                     </div>
-                  </div>
-                  <div className="notif-item">
-                    <div className="notif-info">
-                      <p className="notif-title">
-                        {language === 'vi'
-                          ? 'Khóa học mới: Fullstack Web'
-                          : 'New Course: Fullstack Web'}
-                      </p>
-                      <span className="notif-time">1h ago</span>
+                  ) : notificationLoadError ? (
+                    <div className="notification-empty-state error">
+                      {notificationLoadError}
                     </div>
-                  </div>
+                  ) : !isAuthenticated ? (
+                    <div className="notification-empty-state">
+                      Đăng nhập để xem thông báo.
+                    </div>
+                  ) : notifications.length === 0 ? (
+                    <div className="notification-empty-state">
+                      Bạn chưa có thông báo nào.
+                    </div>
+                  ) : (
+                    notifications.map((notification) => (
+                      <button
+                        key={notification._id}
+                        type="button"
+                        className={`notif-item notif-item-button ${notification.isRead ? '' : 'unread'}`}
+                        onClick={() =>
+                          void handleMarkNotificationRead(notification)
+                        }
+                      >
+                        {!notification.isRead && (
+                          <span className="notif-indicator" />
+                        )}
+                        <span className="notif-info">
+                          <span className="notif-title">
+                            {notification.title}
+                          </span>
+                          <span className="notif-desc">
+                            {notification.message}
+                          </span>
+                          {notification.courseId?.title && (
+                            <span className="notif-course-name">
+                              {notification.courseId.title}
+                            </span>
+                          )}
+                          <span className="notif-time">
+                            {new Date(notification.createdAt).toLocaleString(
+                              language === 'vi' ? 'vi-VN' : 'en-US',
+                              { dateStyle: 'short', timeStyle: 'short' },
+                            )}
+                          </span>
+                        </span>
+                      </button>
+                    ))
+                  )}
                 </div>
               </div>
             )}
@@ -516,7 +627,7 @@ export const Header: FC = () => {
             >
               <IconlyBuy size={20} color="#4b5563" />
               {cartCount > 0 && (
-                <span className="header-count-badge">
+                <span className="header-count-badge badge-cart">
                   {cartCount > 99 ? '99+' : cartCount}
                 </span>
               )}
@@ -969,7 +1080,6 @@ export const Header: FC = () => {
                           : `Wishlist${wishlistCount > 0 ? ` (${wishlistCount})` : ''}`}
                       </span>
                     </a>
-                    <div className="dropdown-separator" />
                     <div
                       className="dropdown-lang-wrapper"
                       title="Chọn ngôn ngữ / Select language"
@@ -1024,7 +1134,6 @@ export const Header: FC = () => {
                           : 'Sign in to access courses & certificates'}
                       </p>
                     </div>
-                    <div className="dropdown-separator" />
                     <div
                       className="dropdown-lang-wrapper"
                       title="Chọn ngôn ngữ / Select language"

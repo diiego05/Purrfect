@@ -315,14 +315,6 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
-.review-item-card.has-reply {
-  border-left: 4px solid #10b981;
-}
-
-.review-item-card.no-reply {
-  border-left: 4px solid #f59e0b;
-}
-
 /* Card Header: Course & Date */
 .review-card-top {
   display: flex;

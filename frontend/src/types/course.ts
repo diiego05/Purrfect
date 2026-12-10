@@ -40,6 +40,7 @@ export interface CourseLecture {
     availableFrom?: string;
     availableUntil?: string;
     timeLimitMinutes?: number;
+    shuffleQuestions?: boolean;
     questions: Array<{
       id: string;
       type: 'MULTIPLE_CHOICE' | 'ESSAY';

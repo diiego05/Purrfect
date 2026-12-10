@@ -30,6 +30,9 @@ export const InstructorWithdrawalPage: React.FC = () => {
   const [bankAccount, setBankAccount] = useState<string>('');
   const [accountHolder, setAccountHolder] = useState<string>('');
   const [qrCodeUrl, setQrCodeUrl] = useState<string>('');
+  const [paymentMethod, setPaymentMethod] = useState<'BANK_ACCOUNT' | 'QR'>(
+    'BANK_ACCOUNT',
+  );
   const [withdrawNotes, setWithdrawNotes] = useState<string>('');
   const [submittingWithdraw, setSubmittingWithdraw] = useState<boolean>(false);
 
@@ -110,8 +113,15 @@ export const InstructorWithdrawalPage: React.FC = () => {
       );
       return;
     }
-    if (!bankName.trim() || !bankAccount.trim() || !accountHolder.trim()) {
-      toast.error('Vui lòng điền đầy đủ thông tin ngân hàng và số tài khoản.');
+    if (paymentMethod === 'BANK_ACCOUNT') {
+      if (!bankName.trim() || !bankAccount.trim() || !accountHolder.trim()) {
+        toast.error(
+          'Vui lòng điền đầy đủ thông tin ngân hàng và số tài khoản.',
+        );
+        return;
+      }
+    } else if (!qrCodeUrl) {
+      toast.error('Vui lòng tải lên ảnh mã QR để nhận tiền.');
       return;
     }
 
@@ -119,11 +129,17 @@ export const InstructorWithdrawalPage: React.FC = () => {
     try {
       const res = await withdrawalApi.createWithdrawalRequest({
         amount: amountNum,
-        bankName: bankName.trim(),
-        bankAccount: bankAccount.trim(),
-        accountHolder: accountHolder.trim().toUpperCase(),
+        paymentMethod,
+        bankName:
+          paymentMethod === 'BANK_ACCOUNT' ? bankName.trim() : undefined,
+        bankAccount:
+          paymentMethod === 'BANK_ACCOUNT' ? bankAccount.trim() : undefined,
+        accountHolder:
+          paymentMethod === 'BANK_ACCOUNT'
+            ? accountHolder.trim().toUpperCase()
+            : undefined,
         notes: withdrawNotes.trim(),
-        qrCodeUrl: qrCodeUrl.trim(),
+        qrCodeUrl: paymentMethod === 'QR' ? qrCodeUrl.trim() : undefined,
       });
 
       toast.success(
@@ -133,6 +149,7 @@ export const InstructorWithdrawalPage: React.FC = () => {
       setWithdrawAmount('');
       setWithdrawNotes('');
       setQrCodeUrl('');
+      setPaymentMethod('BANK_ACCOUNT');
       setRefreshTick((prev) => prev + 1);
     } catch (err) {
       toast.error(
@@ -201,10 +218,6 @@ export const InstructorWithdrawalPage: React.FC = () => {
       <div className="wp-top-bar">
         <div>
           <h1 className="wp-page-title">Quản lý Doanh thu & Rút tiền</h1>
-          <p className="wp-page-desc">
-            Theo dõi tổng doanh thu giảng dạy, số dư thực tế khả dụng và thực
-            hiện yêu cầu rút tiền về tài khoản ngân hàng
-          </p>
         </div>
         <button
           type="button"
@@ -314,104 +327,142 @@ export const InstructorWithdrawalPage: React.FC = () => {
                 max={balanceData?.availableBalance || 0}
                 required
               />
+              {Number(withdrawAmount) > 0 && (
+                <span className="wp-input-hint">
+                  Hiển thị:{' '}
+                  <strong className="wp-amount-preview">
+                    {Number(withdrawAmount).toLocaleString('vi-VN')} ₫
+                  </strong>
+                </span>
+              )}
               <span className="wp-input-hint">
                 Khả dụng:{' '}
                 <strong>{formatVND(balanceData?.availableBalance || 0)}</strong>
               </span>
             </div>
 
-            <div className="wp-form-group">
-              <label htmlFor="bankName">
-                Ngân hàng thụ hưởng <span className="req">*</span>
-              </label>
-              <input
-                id="bankName"
-                type="text"
-                placeholder="Ví dụ: Vietcombank, MB Bank, ACB..."
-                value={bankName}
-                onChange={(e) => setBankName(e.target.value)}
-                maxLength={100}
-                required
-              />
-            </div>
+            <fieldset className="wp-payout-method-group">
+              <legend>Chọn cách nhận tiền</legend>
+              <div className="wp-payout-method-options">
+                <label
+                  className={`wp-payout-method-option ${paymentMethod === 'BANK_ACCOUNT' ? 'active' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="withdrawalPaymentMethod"
+                    value="BANK_ACCOUNT"
+                    checked={paymentMethod === 'BANK_ACCOUNT'}
+                    onChange={() => setPaymentMethod('BANK_ACCOUNT')}
+                  />
+                  <span>Nhập số tài khoản</span>
+                </label>
+                <label
+                  className={`wp-payout-method-option ${paymentMethod === 'QR' ? 'active' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="withdrawalPaymentMethod"
+                    value="QR"
+                    checked={paymentMethod === 'QR'}
+                    onChange={() => setPaymentMethod('QR')}
+                  />
+                  <span>Gửi ảnh mã QR</span>
+                </label>
+              </div>
+            </fieldset>
 
-            <div className="wp-form-group">
-              <label htmlFor="bankAccount">
-                Số tài khoản ngân hàng <span className="req">*</span>
-              </label>
-              <input
-                id="bankAccount"
-                type="text"
-                placeholder="Ví dụ: 1012345678"
-                value={bankAccount}
-                onChange={(e) => setBankAccount(e.target.value)}
-                required
-              />
-            </div>
+            {paymentMethod === 'BANK_ACCOUNT' ? (
+              <>
+                <div className="wp-form-group">
+                  <label htmlFor="bankName">
+                    Ngân hàng thụ hưởng <span className="req">*</span>
+                  </label>
+                  <input
+                    id="bankName"
+                    type="text"
+                    placeholder="Ví dụ: Vietcombank, MB Bank, ACB..."
+                    value={bankName}
+                    onChange={(e) => setBankName(e.target.value)}
+                    maxLength={100}
+                    required
+                  />
+                </div>
 
-            <div className="wp-form-group">
-              <label htmlFor="accountHolder">
-                Tên chủ tài khoản (viết hoa không dấu){' '}
-                <span className="req">*</span>
-              </label>
-              <input
-                id="accountHolder"
-                type="text"
-                placeholder="Ví dụ: NGUYEN VAN A"
-                value={accountHolder}
-                onChange={(e) => setAccountHolder(e.target.value.toUpperCase())}
-                required
-              />
-            </div>
+                <div className="wp-form-group">
+                  <label htmlFor="bankAccount">
+                    Số tài khoản ngân hàng <span className="req">*</span>
+                  </label>
+                  <input
+                    id="bankAccount"
+                    type="text"
+                    placeholder="Ví dụ: 1012345678"
+                    value={bankAccount}
+                    onChange={(e) => setBankAccount(e.target.value)}
+                    required
+                  />
+                </div>
 
-            <div className="wp-form-group">
-              <label htmlFor="qrUpload">
-                Mã QR chuyển khoản ngân hàng (tùy chọn)
-              </label>
-              <div className="wp-qr-upload-box">
-                {qrCodeUrl ? (
-                  <div className="wp-qr-preview-wrap">
-                    <img
-                      src={qrCodeUrl}
-                      alt="Mã QR ngân hàng"
-                      className="wp-qr-preview-img"
-                    />
-                    <div style={{ flex: 1 }}>
-                      <div
-                        style={{
-                          fontSize: '13px',
-                          fontWeight: 600,
-                          color: '#0f172a',
-                        }}
+                <div className="wp-form-group">
+                  <label htmlFor="accountHolder">
+                    Tên chủ tài khoản (viết hoa không dấu){' '}
+                    <span className="req">*</span>
+                  </label>
+                  <input
+                    id="accountHolder"
+                    type="text"
+                    placeholder="Ví dụ: NGUYEN VAN A"
+                    value={accountHolder}
+                    onChange={(e) =>
+                      setAccountHolder(e.target.value.toUpperCase())
+                    }
+                    required
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="wp-form-group">
+                <label htmlFor="qrUpload">
+                  Ảnh mã QR nhận tiền <span className="req">*</span>
+                </label>
+                <div className="wp-qr-upload-box">
+                  {qrCodeUrl ? (
+                    <div className="wp-qr-preview-wrap">
+                      <img
+                        src={qrCodeUrl}
+                        alt="Mã QR ngân hàng"
+                        className="wp-qr-preview-img"
+                      />
+                      <div style={{ flex: 1 }}>
+                        <div className="wp-qr-ready-title">
+                          Ảnh mã QR đã sẵn sàng
+                        </div>
+                        <div className="wp-qr-ready-subtitle">
+                          Admin sẽ dùng mã này để chuyển khoản
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="wp-qr-remove-btn"
+                        onClick={() => setQrCodeUrl('')}
                       >
-                        Ảnh mã QR đã sẵn sàng
-                      </div>
-                      <div style={{ fontSize: '11px', color: '#64748b' }}>
-                        Admin sẽ quét trực tiếp mã này để chuyển khoản
-                      </div>
+                        ✕ Xóa ảnh
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      className="wp-qr-remove-btn"
-                      onClick={() => setQrCodeUrl('')}
-                    >
-                      ✕ Xóa ảnh
-                    </button>
-                  </div>
-                ) : (
-                  <label className="wp-qr-dropzone">
-                    <input
-                      type="file"
-                      id="qrUpload"
-                      accept="image/*"
-                      style={{ display: 'none' }}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
+                  ) : (
+                    <label className="wp-qr-dropzone">
+                      <input
+                        type="file"
+                        id="qrUpload"
+                        accept="image/png,image/jpeg"
+                        style={{ display: 'none' }}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
                           if (file.size > 5 * 1024 * 1024) {
                             toast.error(
                               'Kích thước ảnh QR không được vượt quá 5MB.',
                             );
+                            e.target.value = '';
                             return;
                           }
                           const reader = new FileReader();
@@ -419,22 +470,22 @@ export const InstructorWithdrawalPage: React.FC = () => {
                             setQrCodeUrl(reader.result as string);
                           };
                           reader.readAsDataURL(file);
-                        }
-                      }}
-                    />
-                    <div className="wp-qr-dropzone-content">
-                      <span className="wp-qr-upload-icon">📷</span>
-                      <span className="wp-qr-upload-text">
-                        Tải lên ảnh mã QR chuyển khoản (VietQR / Ngân hàng)
-                      </span>
-                      <span className="wp-qr-upload-sub">
-                        Hỗ trợ PNG, JPG, JPEG (tối đa 5MB)
-                      </span>
-                    </div>
-                  </label>
-                )}
+                        }}
+                      />
+                      <div className="wp-qr-dropzone-content">
+                        <span className="wp-qr-upload-icon">📷</span>
+                        <span className="wp-qr-upload-text">
+                          Tải lên ảnh mã QR nhận tiền
+                        </span>
+                        <span className="wp-qr-upload-sub">
+                          Hỗ trợ PNG, JPG, JPEG (tối đa 5MB)
+                        </span>
+                      </div>
+                    </label>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="wp-form-group">
               <label htmlFor="withdrawNotes">Ghi chú (tùy chọn)</label>
@@ -676,10 +727,16 @@ export const InstructorWithdrawalPage: React.FC = () => {
                       </td>
                       <td>
                         <div style={{ fontSize: '13px' }}>
-                          <strong>{w.bankName}</strong>
-                          <div style={{ fontSize: '12px', color: '#64748b' }}>
-                            {w.bankAccount} • {w.accountHolder}
-                          </div>
+                          <strong>
+                            {w.paymentMethod === 'QR'
+                              ? 'Nhận tiền bằng mã QR'
+                              : w.bankName}
+                          </strong>
+                          {w.paymentMethod !== 'QR' && (
+                            <div style={{ fontSize: '12px', color: '#64748b' }}>
+                              {w.bankAccount} • {w.accountHolder}
+                            </div>
+                          )}
                           {w.qrCodeUrl && (
                             <span
                               style={{

@@ -6,12 +6,7 @@ import { fetchCourseBySlug } from '../../services/courseApi';
 import { paymentApi } from '../../services/paymentApi';
 import { formatVND } from '../../utils/format';
 import { toast } from '../../context/ToastContext';
-import {
-  IconlyShield,
-  IconlyAward,
-  IconlyTimeCircle,
-  IconlyClose,
-} from '../Onboarding/IconlyIcons';
+import { IconlyClose } from '../Onboarding/IconlyIcons';
 import type { Course } from '../../types/course';
 import './CheckoutPage.css';
 
@@ -502,33 +497,6 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
                     : 'Redirecting to VNPAY...'
                   : t('checkout_btn_pay', 'Thanh Toán')}
               </button>
-
-              <div className="checkout-trust-perks">
-                <div className="trust-perk-item">
-                  <IconlyShield size={17} color="#059669" />
-                  <span>
-                    {language === 'vi'
-                      ? 'Hoàn tiền 100% trong 14 ngày'
-                      : '100% Refund within 14 days'}
-                  </span>
-                </div>
-                <div className="trust-perk-item">
-                  <IconlyAward size={17} color="#111111" />
-                  <span>
-                    {language === 'vi'
-                      ? 'Cấp chứng chỉ tốt nghiệp xác thực'
-                      : 'Verified Certificate of Completion'}
-                  </span>
-                </div>
-                <div className="trust-perk-item">
-                  <IconlyTimeCircle size={17} color="#d97706" />
-                  <span>
-                    {language === 'vi'
-                      ? 'Truy cập trọn đời trên mọi thiết bị'
-                      : 'Lifetime Access on all Devices'}
-                  </span>
-                </div>
-              </div>
             </div>
           </aside>
         </div>

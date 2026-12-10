@@ -231,6 +231,67 @@
   color: #64748b;
 }
 
+.wp-amount-preview {
+  color: #059669;
+}
+
+.wp-payout-method-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.wp-payout-method-group legend {
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.wp-payout-method-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.wp-payout-method-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  color: #334155;
+  background: #ffffff;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.wp-payout-method-option.active {
+  border-color: #3a606e;
+  background: #f0f6f7;
+  color: #294b58;
+}
+
+.wp-payout-method-option input {
+  accent-color: #3a606e;
+  margin: 0;
+}
+
+.wp-qr-ready-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.wp-qr-ready-subtitle {
+  font-size: 11px;
+  color: #64748b;
+}
+
 .wp-btn-submit {
   margin-top: 6px;
   padding: 12px;

@@ -2,7 +2,7 @@
 
 .certs-page-wrapper {
   min-height: 100vh;
-  background-color: #f8fafc;
+  background-color: #e0e0e0;
   padding-bottom: 5rem;
   color: #1e293b;
   font-family:
@@ -16,82 +16,24 @@
 
 /* Header Banner */
 .certs-header-banner {
-  background: linear-gradient(135deg, #0b1329 0%, #172554 50%, #1e3a8a 100%);
-  color: #ffffff;
-  padding: 2.75rem 1.5rem 3.25rem;
-  position: relative;
-  overflow: hidden;
-}
-
-.certs-header-banner::before {
-  content: '';
-  position: absolute;
-  top: -80px;
-  right: -80px;
-  width: 340px;
-  height: 340px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(234, 179, 8, 0.2) 0%,
-    transparent 70%
-  );
-  pointer-events: none;
+  background: #e0e0e0;
+  color: #1e293b;
+  padding: 2rem 24px 1rem;
 }
 
 .certs-banner-container {
-  max-width: 1120px;
+  max-width: 1240px;
   margin: 0 auto;
-  position: relative;
-  z-index: 2;
-}
-
-.certs-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.88rem;
-  color: #94a3b8;
-  margin-bottom: 1.15rem;
-  flex-wrap: wrap;
-}
-
-.certs-bread-link {
-  color: #cbd5e1;
-  cursor: pointer;
-  transition: color 0.15s ease;
-}
-
-.certs-bread-link:hover {
-  color: #ffffff;
-  text-decoration: underline;
-}
-
-.certs-bread-sep {
-  color: #64748b;
-  font-size: 0.8rem;
-}
-
-.certs-bread-current {
-  color: #60a5fa;
-  font-weight: 600;
+  text-align: left;
 }
 
 .certs-hero-title {
   font-size: 2.15rem;
   font-weight: 800;
   line-height: 1.25;
-  color: #ffffff;
-  margin: 0 0 0.6rem 0;
-  letter-spacing: -0.02em;
-}
-
-.certs-hero-subtitle {
-  font-size: 1.02rem;
-  line-height: 1.6;
-  color: #cbd5e1;
+  color: #1e293b;
   margin: 0;
-  max-width: 680px;
+  letter-spacing: -0.02em;
 }
 
 /* Main Content */
@@ -115,7 +57,7 @@
 
 /* Certificate Card */
 .cert-card {
-  background: #ffffff;
+  background: #fffffa;
   border-radius: 16px;
   border: 1px solid #e2e8f0;
   box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
@@ -290,7 +232,7 @@
 
 /* Empty State (Exception Flow 1b) */
 .certs-empty-state {
-  background: #ffffff;
+  background: #fffffa;
   border-radius: 18px;
   border: 1px solid #e2e8f0;
   box-shadow: 0 4px 24px rgba(15, 23, 42, 0.05);

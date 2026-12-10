@@ -424,34 +424,8 @@ export const MyCertificatesPage: React.FC = () => {
       {/* Header Banner */}
       <section className="certs-header-banner">
         <div className="certs-banner-container">
-          <nav className="certs-breadcrumb" aria-label="Breadcrumb">
-            <span
-              className="certs-bread-link"
-              onClick={() => navigate('/')}
-              role="button"
-              tabIndex={0}
-            >
-              Trang chủ
-            </span>
-            <span className="certs-bread-sep">/</span>
-            <span
-              className="certs-bread-link"
-              onClick={() => navigate('/profile')}
-              role="button"
-              tabIndex={0}
-            >
-              Trang cá nhân
-            </span>
-            <span className="certs-bread-sep">/</span>
-            <span className="certs-bread-current">Chứng chỉ của tôi</span>
-          </nav>
           <div className="certs-hero-content">
             <h1 className="certs-hero-title">Chứng chỉ của tôi</h1>
-            <p className="certs-hero-subtitle">
-              Xem lại các chứng chỉ hoàn thành khóa học bạn đã đạt được, tải
-              xuống file PDF hoặc sao chép liên kết xác minh công khai để chia
-              sẻ.
-            </p>
           </div>
         </div>
       </section>

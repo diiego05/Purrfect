@@ -349,15 +349,23 @@ export const createWithdrawalRequest = async (
       return;
     }
 
-    const { amount, bankName, bankAccount, accountHolder, notes, qrCodeUrl } =
-      req.body as {
-        amount: number;
-        bankName: string;
-        bankAccount: string;
-        accountHolder: string;
-        notes?: string;
-        qrCodeUrl?: string;
-      };
+    const {
+      amount,
+      bankName,
+      bankAccount,
+      accountHolder,
+      paymentMethod = 'BANK_ACCOUNT',
+      notes,
+      qrCodeUrl,
+    } = req.body as {
+      amount: number;
+      bankName?: string;
+      bankAccount?: string;
+      accountHolder?: string;
+      paymentMethod?: 'BANK_ACCOUNT' | 'QR';
+      notes?: string;
+      qrCodeUrl?: string;
+    };
 
     const numAmount = Number(amount);
     if (!numAmount || numAmount <= 0) {
@@ -373,11 +381,24 @@ export const createWithdrawalRequest = async (
       return;
     }
 
-    if (!bankName?.trim() || !bankAccount?.trim() || !accountHolder?.trim()) {
+    if (
+      paymentMethod === 'BANK_ACCOUNT' &&
+      (!bankName?.trim() || !bankAccount?.trim() || !accountHolder?.trim())
+    ) {
       res.status(400).json({
         message:
           'Vui lòng điền đầy đủ thông tin ngân hàng, số tài khoản và tên chủ tài khoản.',
       });
+      return;
+    }
+    if (paymentMethod === 'QR' && !qrCodeUrl?.trim()) {
+      res.status(400).json({
+        message: 'Vui lòng tải lên ảnh mã QR để nhận tiền.',
+      });
+      return;
+    }
+    if (!['BANK_ACCOUNT', 'QR'].includes(paymentMethod)) {
+      res.status(400).json({ message: 'Phương thức nhận tiền không hợp lệ.' });
       return;
     }
 
@@ -409,11 +430,14 @@ export const createWithdrawalRequest = async (
     const withdrawalRequest = new WithdrawalRequest({
       instructorId: new mongoose.Types.ObjectId(instructorId),
       amount: numAmount,
-      bankName: bankName.trim(),
-      bankAccount: bankAccount.trim(),
-      accountHolder: accountHolder.trim().toUpperCase(),
+      bankName:
+        paymentMethod === 'QR' ? 'Chuyển khoản qua mã QR' : bankName!.trim(),
+      bankAccount: paymentMethod === 'QR' ? '' : bankAccount!.trim(),
+      accountHolder:
+        paymentMethod === 'QR' ? '' : accountHolder!.trim().toUpperCase(),
+      paymentMethod,
       notes: notes?.trim() || '',
-      qrCodeUrl: qrCodeUrl?.trim() || '',
+      qrCodeUrl: paymentMethod === 'QR' ? qrCodeUrl!.trim() : '',
       status: 'PENDING',
     });
     await withdrawalRequest.save();

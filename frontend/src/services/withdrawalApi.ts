@@ -14,6 +14,7 @@ export interface WithdrawalRequestItem {
   bankName: string;
   bankAccount: string;
   accountHolder: string;
+  paymentMethod?: 'BANK_ACCOUNT' | 'QR';
   notes?: string;
   qrCodeUrl?: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
@@ -76,9 +77,10 @@ export const withdrawalApi = {
   // Giảng viên gửi yêu cầu rút tiền
   async createWithdrawalRequest(params: {
     amount: number;
-    bankName: string;
-    bankAccount: string;
-    accountHolder: string;
+    bankName?: string;
+    bankAccount?: string;
+    accountHolder?: string;
+    paymentMethod: 'BANK_ACCOUNT' | 'QR';
     notes?: string;
     qrCodeUrl?: string;
   }): Promise<{

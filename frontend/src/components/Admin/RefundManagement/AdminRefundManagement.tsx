@@ -35,6 +35,7 @@ export const AdminRefundManagement: React.FC = () => {
     useState<RefundRequestItem | null>(null);
   const [selectedWithdrawal, setSelectedWithdrawal] =
     useState<WithdrawalRequestItem | null>(null);
+  const [isViewingWithdrawal, setIsViewingWithdrawal] = useState(false);
   const [processingAction, setProcessingAction] = useState<
     'APPROVE' | 'REJECT' | null
   >(null);
@@ -132,9 +133,23 @@ export const AdminRefundManagement: React.FC = () => {
     action: 'APPROVE' | 'REJECT',
   ) => {
     setSelectedWithdrawal(item);
+    setIsViewingWithdrawal(false);
     setProcessingAction(action);
     setRejectionReason('');
     setAdminNotes('');
+  };
+
+  const openWithdrawalDetails = (item: WithdrawalRequestItem) => {
+    setSelectedWithdrawal(item);
+    setProcessingAction(null);
+    setIsViewingWithdrawal(true);
+    setAdminNotes(item.adminNotes || '');
+  };
+
+  const closeWithdrawalModal = () => {
+    setSelectedWithdrawal(null);
+    setProcessingAction(null);
+    setIsViewingWithdrawal(false);
   };
 
   // Thực hiện duyệt / từ chối hoàn tiền
@@ -240,10 +255,6 @@ export const AdminRefundManagement: React.FC = () => {
       <div className="adm-header">
         <div>
           <h2 className="adm-title">Quản lý Hoàn tiền & Rút tiền</h2>
-          <p className="adm-subtitle">
-            Xét duyệt các yêu cầu hoàn tiền của học viên và yêu cầu rút tiền của
-            giảng viên.
-          </p>
         </div>
 
         <div className="adm-tabs">
@@ -506,9 +517,15 @@ export const AdminRefundManagement: React.FC = () => {
                       </td>
                       <td>
                         <div className="adm-bank-cell">
-                          <strong>{w.bankName}</strong>
-                          <span>STK: {w.bankAccount}</span>
-                          <span>Chủ TK: {w.accountHolder}</span>
+                          {w.paymentMethod === 'QR' ? (
+                            <strong>Nhận tiền bằng mã QR</strong>
+                          ) : (
+                            <>
+                              <strong>{w.bankName}</strong>
+                              <span>STK: {w.bankAccount}</span>
+                              <span>Chủ TK: {w.accountHolder}</span>
+                            </>
+                          )}
                         </div>
                       </td>
                       <td>
@@ -551,11 +568,15 @@ export const AdminRefundManagement: React.FC = () => {
                               </button>
                             </>
                           ) : (
-                            <span className="adm-processed-text">
+                            <button
+                              type="button"
+                              className="adm-btn adm-btn--details"
+                              onClick={() => openWithdrawalDetails(w)}
+                            >
                               {w.status === 'APPROVED'
-                                ? '✓ Đã duyệt chi'
-                                : 'Đã xử lý'}
-                            </span>
+                                ? '✓ Xem giao dịch'
+                                : 'Xem yêu cầu'}
+                            </button>
                           )}
                         </div>
                       </td>
@@ -685,31 +706,37 @@ export const AdminRefundManagement: React.FC = () => {
       )}
 
       {/* MODAL DUYỆT / TỪ CHỐI RÚT TIỀN GIẢNG VIÊN */}
-      {selectedWithdrawal && processingAction && (
-        <div
-          className="adm-modal-backdrop"
-          onClick={() => setSelectedWithdrawal(null)}
-        >
+      {selectedWithdrawal && (processingAction || isViewingWithdrawal) && (
+        <div className="adm-modal-backdrop" onClick={closeWithdrawalModal}>
           <div
             className="adm-modal-content"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="adm-modal-header">
               <h3>
-                {processingAction === 'APPROVE'
-                  ? 'Phê duyệt rút tiền cho Giảng viên'
-                  : 'Từ chối yêu cầu rút tiền'}
+                {isViewingWithdrawal
+                  ? 'Chi tiết giao dịch rút tiền'
+                  : processingAction === 'APPROVE'
+                    ? 'Phê duyệt rút tiền cho Giảng viên'
+                    : 'Từ chối yêu cầu rút tiền'}
               </h3>
               <button
                 type="button"
                 className="adm-modal-close"
-                onClick={() => setSelectedWithdrawal(null)}
+                onClick={closeWithdrawalModal}
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleProcessWithdrawal} className="adm-modal-body">
+            <form
+              onSubmit={
+                isViewingWithdrawal
+                  ? (event) => event.preventDefault()
+                  : handleProcessWithdrawal
+              }
+              className="adm-modal-body"
+            >
               <div className="adm-confirm-withdrawal-card">
                 <div className="adm-withdrawal-info-side">
                   <div className="adm-info-row">
@@ -731,54 +758,92 @@ export const AdminRefundManagement: React.FC = () => {
                     </span>
                   </div>
                   <div className="adm-info-row">
-                    <span className="adm-info-label">Ngân hàng:</span>
+                    <span className="adm-info-label">Cách nhận tiền:</span>
                     <span className="adm-info-value">
-                      <strong>{selectedWithdrawal.bankName}</strong>
-                    </span>
-                  </div>
-                  <div className="adm-info-row">
-                    <span className="adm-info-label">Số tài khoản:</span>
-                    <span
-                      className="adm-info-value"
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                      }}
-                    >
-                      <strong
-                        style={{ fontSize: '1.05rem', letterSpacing: '0.5px' }}
-                      >
-                        {selectedWithdrawal.bankAccount}
+                      <strong>
+                        {selectedWithdrawal.paymentMethod === 'QR'
+                          ? 'Mã QR'
+                          : 'Số tài khoản ngân hàng'}
                       </strong>
-                      <button
-                        type="button"
-                        className="btn-copy-acc"
-                        title="Sao chép số tài khoản"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          navigator.clipboard.writeText(
-                            selectedWithdrawal.bankAccount,
-                          );
-                          setCopiedAcc(true);
-                          setTimeout(() => setCopiedAcc(false), 2000);
-                        }}
-                      >
-                        {copiedAcc ? '✓ Đã chép' : 'Sao chép'}
-                      </button>
                     </span>
                   </div>
-                  <div className="adm-info-row">
-                    <span className="adm-info-label">Chủ tài khoản:</span>
-                    <span className="adm-info-value">
-                      <strong>{selectedWithdrawal.accountHolder}</strong>
-                    </span>
-                  </div>
+                  {selectedWithdrawal.paymentMethod !== 'QR' && (
+                    <>
+                      <div className="adm-info-row">
+                        <span className="adm-info-label">Ngân hàng:</span>
+                        <span className="adm-info-value">
+                          <strong>{selectedWithdrawal.bankName}</strong>
+                        </span>
+                      </div>
+                      <div className="adm-info-row">
+                        <span className="adm-info-label">Số tài khoản:</span>
+                        <span
+                          className="adm-info-value"
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                          }}
+                        >
+                          <strong
+                            style={{
+                              fontSize: '1.05rem',
+                              letterSpacing: '0.5px',
+                            }}
+                          >
+                            {selectedWithdrawal.bankAccount ||
+                              'Chưa có số tài khoản'}
+                          </strong>
+                          {selectedWithdrawal.bankAccount && (
+                            <button
+                              type="button"
+                              className="btn-copy-acc"
+                              title="Sao chép số tài khoản"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                navigator.clipboard.writeText(
+                                  selectedWithdrawal.bankAccount,
+                                );
+                                setCopiedAcc(true);
+                                setTimeout(() => setCopiedAcc(false), 2000);
+                              }}
+                            >
+                              {copiedAcc ? '✓ Đã chép' : 'Sao chép'}
+                            </button>
+                          )}
+                        </span>
+                      </div>
+                      <div className="adm-info-row">
+                        <span className="adm-info-label">Chủ tài khoản:</span>
+                        <span className="adm-info-value">
+                          <strong>{selectedWithdrawal.accountHolder}</strong>
+                        </span>
+                      </div>
+                    </>
+                  )}
                   {selectedWithdrawal.notes && (
                     <div className="adm-info-row">
                       <span className="adm-info-label">Ghi chú từ GV:</span>
                       <span className="adm-info-value">
                         {selectedWithdrawal.notes}
+                      </span>
+                    </div>
+                  )}
+                  {isViewingWithdrawal && selectedWithdrawal.adminNotes && (
+                    <div className="adm-info-row">
+                      <span className="adm-info-label">
+                        Mã giao dịch / ghi chú:
+                      </span>
+                      <span className="adm-info-value">
+                        {selectedWithdrawal.adminNotes}
+                      </span>
+                    </div>
+                  )}
+                  {isViewingWithdrawal && selectedWithdrawal.processedAt && (
+                    <div className="adm-info-row">
+                      <span className="adm-info-label">Thời điểm xử lý:</span>
+                      <span className="adm-info-value">
+                        {formatDate(selectedWithdrawal.processedAt)}
                       </span>
                     </div>
                   )}
@@ -800,7 +865,7 @@ export const AdminRefundManagement: React.FC = () => {
                 )}
               </div>
 
-              {processingAction === 'APPROVE' ? (
+              {isViewingWithdrawal ? null : processingAction === 'APPROVE' ? (
                 <div className="adm-modal-tip">
                   ✓ Khi duyệt rút tiền, hệ thống ghi nhận khoản tiền đã được chi
                   trả thành công cho giảng viên.
@@ -821,39 +886,43 @@ export const AdminRefundManagement: React.FC = () => {
                 </div>
               )}
 
-              <div className="adm-form-group">
-                <label className="adm-form-label">Ghi chú nội bộ</label>
-                <input
-                  type="text"
-                  className="adm-input"
-                  placeholder="Mã giao dịch ngân hàng / ghi chú..."
-                  value={adminNotes}
-                  onChange={(e) => setAdminNotes(e.target.value)}
-                />
-              </div>
+              {!isViewingWithdrawal && (
+                <div className="adm-form-group">
+                  <label className="adm-form-label">Ghi chú nội bộ</label>
+                  <input
+                    type="text"
+                    className="adm-input"
+                    placeholder="Mã giao dịch ngân hàng / ghi chú..."
+                    value={adminNotes}
+                    onChange={(e) => setAdminNotes(e.target.value)}
+                  />
+                </div>
+              )}
 
               <div className="adm-modal-footer">
                 <button
                   type="button"
                   className="adm-btn-sec"
-                  onClick={() => setSelectedWithdrawal(null)}
+                  onClick={closeWithdrawalModal}
                   disabled={isSubmitting}
                 >
-                  Hủy
+                  {isViewingWithdrawal ? 'Đóng' : 'Hủy'}
                 </button>
-                <button
-                  type="submit"
-                  className={`adm-btn-primary ${
-                    processingAction === 'APPROVE' ? 'btn-green' : 'btn-red'
-                  }`}
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting
-                    ? 'Đang xử lý...'
-                    : processingAction === 'APPROVE'
-                      ? 'Xác nhận'
-                      : 'Xác nhận Từ chối'}
-                </button>
+                {!isViewingWithdrawal && (
+                  <button
+                    type="submit"
+                    className={`adm-btn-primary ${
+                      processingAction === 'APPROVE' ? 'btn-green' : 'btn-red'
+                    }`}
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting
+                      ? 'Đang xử lý...'
+                      : processingAction === 'APPROVE'
+                        ? 'Xác nhận'
+                        : 'Xác nhận Từ chối'}
+                  </button>
+                )}
               </div>
             </form>
           </div>

@@ -5,6 +5,8 @@ import type {
   CouponFormData,
   DiscountType,
 } from '../../../types/coupon';
+import type { InstructorCourse } from '../../../types/instructorCourse';
+import { fetchInstructorCourses } from '../../../services/instructorCourseApi';
 import {
   IconlyDiscount,
   IconlySearch,
@@ -78,6 +80,9 @@ export default function CouponManagement() {
   const [showTester, setShowTester] = useState(false);
   const [testCode, setTestCode] = useState('');
   const [testAmount, setTestAmount] = useState('500000');
+  const [testCourseId, setTestCourseId] = useState('');
+  const [testCourses, setTestCourses] = useState<InstructorCourse[]>([]);
+  const [loadingTestCourses, setLoadingTestCourses] = useState(false);
   const [testResult, setTestResult] = useState<{
     tested: boolean;
     valid?: boolean;
@@ -151,6 +156,34 @@ export default function CouponManagement() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typeFilter, statusFilter]);
+
+  useEffect(() => {
+    if (!showTester || testCourses.length > 0) return;
+
+    let ignore = false;
+    setLoadingTestCourses(true);
+    fetchInstructorCourses({ status: 'PUBLISHED', all: true, adminView: true })
+      .then((response) => {
+        if (!ignore) setTestCourses(response.data.courses);
+      })
+      .catch((error: unknown) => {
+        if (!ignore) {
+          addToast(
+            error instanceof Error
+              ? error.message
+              : 'Không thể tải danh sách khóa học.',
+            'error',
+          );
+        }
+      })
+      .finally(() => {
+        if (!ignore) setLoadingTestCourses(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [showTester, testCourses.length]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -331,7 +364,11 @@ export default function CouponManagement() {
     setTestResult(null);
     try {
       const amount = Number(testAmount) || 0;
-      const res = await couponApi.validate(testCode.trim(), amount);
+      const res = await couponApi.validate(
+        testCode.trim(),
+        amount,
+        testCourseId || undefined,
+      );
       setTestResult({
         tested: true,
         valid: res.valid,
@@ -387,10 +424,6 @@ export default function CouponManagement() {
             <IconlyDiscount size={26} color="#27272a" />
             <span>Quản lý mã giảm giá</span>
           </h1>
-          <p className="coupon-subtitle">
-            Khởi tạo các mã coupon khuyến mãi, thiết lập tỷ lệ giảm, thời hạn
-            hiệu lực và hạn mức sử dụng.
-          </p>
         </div>
         <div className="coupon-header-actions">
           <button
@@ -433,6 +466,33 @@ export default function CouponManagement() {
                   onChange={(e) => setTestCode(e.target.value.toUpperCase())}
                   required
                 />
+              </div>
+              <div className="coupon-form-group">
+                <label className="coupon-label" htmlFor="coupon-test-course">
+                  Khóa học
+                </label>
+                <select
+                  id="coupon-test-course"
+                  className="coupon-input"
+                  value={testCourseId}
+                  onChange={(e) => {
+                    setTestCourseId(e.target.value);
+                    setTestResult(null);
+                  }}
+                  disabled={loadingTestCourses}
+                  required
+                >
+                  <option value="">
+                    {loadingTestCourses
+                      ? 'Đang tải khóa học...'
+                      : 'Chọn khóa học để kiểm tra'}
+                  </option>
+                  {testCourses.map((course) => (
+                    <option key={course._id} value={course._id}>
+                      {course.title}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="coupon-form-group">
                 <label className="coupon-label">Giá trị đơn hàng (VND)</label>

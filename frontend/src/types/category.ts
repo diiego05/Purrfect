@@ -1,6 +1,7 @@
 export interface CategoryItem {
   _id: string;
   name: string;
+  nameEn?: string;
   slug: string;
   description?: string;
   icon?: string;
@@ -17,6 +18,7 @@ export interface CategoryTreeNode extends CategoryItem {
 
 export interface CreateCategoryPayload {
   name: string;
+  nameEn?: string;
   slug?: string;
   description?: string;
   parentId?: string | null;
@@ -26,6 +28,7 @@ export interface CreateCategoryPayload {
 
 export interface UpdateCategoryPayload {
   name?: string;
+  nameEn?: string;
   slug?: string;
   description?: string;
   parentId?: string | null;

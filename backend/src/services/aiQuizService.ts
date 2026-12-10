@@ -8,20 +8,6 @@ export interface GenerateQuizParams {
   difficulty?: 'Easy' | 'Medium' | 'Hard';
 }
 
-export interface GradeEssayParams {
-  question: string;
-  sampleAnswer?: string;
-  studentAnswer: string;
-}
-
-export interface GradeEssayResult {
-  score: number; // 0 - 10
-  passed: boolean;
-  feedback: string;
-  strengths: string;
-  improvements: string;
-}
-
 type GroundedQuizQuestion = IQuizQuestion & {
   sourceEvidence?: unknown;
 };
@@ -359,10 +345,7 @@ function createFallbackQuiz(params: GenerateQuizParams): IQuizData {
   };
 }
 
-/**
- * Phương án dự phòng miễn phí: tạo câu điền khuyết và tự luận trực tiếp từ
- * câu trong tài liệu. Không gọi API, nên vẫn dùng được khi Gemini quá tải.
- */
+/** Tạo câu hỏi trắc nghiệm dự phòng từ tài liệu khi Gemini không khả dụng. */
 function createDocumentFallbackQuiz(
   params: GenerateQuizParams,
   content: string,
@@ -376,88 +359,115 @@ function createDocumentFallbackQuiz(
     .split(/\n+|(?<=[.!?;:])\s+/)
     .map((item) => item.replace(/\s+/g, ' ').trim())
     .filter((item) => item.split(' ').length >= 5 && item.length <= 280);
-  const usableFragments = fragments.length
-    ? fragments
+  const uniqueFragments = Array.from(new Set(fragments));
+  const usableFragments = uniqueFragments.length
+    ? uniqueFragments
     : [content.slice(0, 280)];
-  const stopWords = new Set([
-    'và',
-    'của',
-    'các',
-    'cho',
-    'trong',
-    'được',
-    'một',
-    'những',
-    'với',
-    'là',
-    'khi',
-    'này',
-    'theo',
-    'đến',
-    'từ',
-    'để',
-    'that',
-    'with',
-    'from',
-    'the',
-    'and',
-    'for',
-    'this',
-    'into',
-    'your',
-  ]);
-  const terms = Array.from(
-    new Set(
-      usableFragments.flatMap(
-        (item) => item.match(/[\p{L}\p{N}][\p{L}\p{N}-]{3,}/gu) || [],
-      ),
-    ),
-  ).filter((term) => !stopWords.has(term.toLowerCase()));
   const questions: IQuizQuestion[] = [];
+  const effectiveMcCount = Math.min(mcCount, usableFragments.length);
+  const effectiveEssayCount = Math.min(
+    essayCount,
+    Math.max(0, usableFragments.length - effectiveMcCount),
+  );
+  const distractorTemplates = [
+    'Tài liệu khuyến nghị bỏ qua nội dung này và không áp dụng.',
+    'Tài liệu cho rằng nội dung này chỉ có tính lý thuyết, không áp dụng thực tế.',
+    'Tài liệu đề xuất thay nội dung này bằng một quy trình hoàn toàn khác.',
+  ];
 
-  for (let index = 0; index < mcCount; index++) {
+  for (let index = 0; index < effectiveMcCount; index++) {
     const source = usableFragments[index % usableFragments.length];
-    const sourceTerms = (source.match(/[\p{L}\p{N}][\p{L}\p{N}-]{3,}/gu) || [])
-      .filter((term) => !stopWords.has(term.toLowerCase()))
-      .sort((a, b) => b.length - a.length);
-    const answer = sourceTerms[0] || terms[index % terms.length] || 'nội dung';
-    const alternatives = terms
-      .filter((term) => term.toLowerCase() !== answer.toLowerCase())
-      .filter((term, termIndex, list) => list.indexOf(term) === termIndex)
-      .slice(index, index + 3);
-    while (alternatives.length < 3) {
-      alternatives.push(
-        `Phương án ${String.fromCharCode(66 + alternatives.length)}`,
-      );
+    const distractorPool = usableFragments.filter(
+      (fragment) => fragment !== source,
+    );
+    const distractorOffset = distractorPool.length
+      ? index % distractorPool.length
+      : 0;
+    const distractors = [
+      ...distractorPool.slice(distractorOffset),
+      ...distractorPool.slice(0, distractorOffset),
+    ].slice(0, 3);
+    const anchorTerms = (source.match(/[\p{L}\p{N}][\p{L}\p{N}-]{3,}/gu) || [])
+      .filter(
+        (term) =>
+          !new Set([
+            'trong',
+            'được',
+            'theo',
+            'khi',
+            'các',
+            'một',
+            'này',
+            'với',
+            'that',
+            'with',
+            'from',
+            'this',
+            'when',
+            'which',
+          ]).has(term.toLowerCase()),
+      )
+      .slice(0, 4);
+    const anchor = anchorTerms.join(' ') || topic;
+    const questionTemplates =
+      params.difficulty === 'Hard'
+        ? [
+            `Trong tình huống phân tích “${anchor}”, nhận định nào giúp định hướng xử lý phù hợp?`,
+            `Nếu cần đánh giá “${anchor}”, kết luận nào là chính xác nhất?`,
+            `Đâu là cơ sở phù hợp nhất để ra quyết định về “${anchor}”?`,
+            `Phương án nhận định nào phù hợp nhất với “${anchor}”?`,
+          ]
+        : [
+            `“${anchor}” được mô tả như thế nào?`,
+            `Phát biểu nào mô tả đúng “${anchor}”?`,
+            `Đặc điểm nào gắn với “${anchor}”?`,
+            `Cách hiểu nào phù hợp nhất về “${anchor}”?`,
+          ];
+    for (const template of distractorTemplates) {
+      if (distractors.length >= 3) break;
+      const distractor = template.replace('nội dung này', `“${anchor}”`);
+      if (!distractors.includes(distractor) && distractor !== source) {
+        distractors.push(distractor);
+      }
     }
-    const options = [answer, ...alternatives.slice(0, 3)];
+    const options = [source, ...distractors.slice(0, 3)];
     const rotation = index % options.length;
     const shuffledOptions = [
       ...options.slice(rotation),
       ...options.slice(0, rotation),
     ];
-    const blankedSentence = source.replace(
-      new RegExp(answer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'),
-      '_____',
-    );
 
     questions.push({
       id: `doc_mc_${Date.now()}_${index + 1}`,
       type: 'MULTIPLE_CHOICE',
-      question: `Điền từ phù hợp vào chỗ trống theo tài liệu: “${blankedSentence}”`,
+      question: questionTemplates[index % questionTemplates.length],
       options: shuffledOptions,
-      correctAnswer: shuffledOptions.indexOf(answer),
+      correctAnswer: shuffledOptions.indexOf(source),
       explanation: `Đáp án được trích từ tài liệu: “${source}”`,
       points: 10,
     });
   }
 
-  for (let index = 0; index < essayCount; index++) {
-    const source = usableFragments[(mcCount + index) % usableFragments.length];
+  const essayQuestionTemplates = [
+    (source: string) =>
+      `Hãy tóm tắt luận điểm chính trong nội dung sau và nêu các ý quan trọng hỗ trợ cho luận điểm đó: “${source}”`,
+    (source: string) =>
+      `Phân tích mối liên hệ giữa các ý sau và giải thích vì sao chúng quan trọng: “${source}”`,
+    (source: string) =>
+      `Từ nội dung sau, hãy rút ra bài học hoặc nguyên tắc có thể áp dụng vào thực tế và giải thích cách áp dụng: “${source}”`,
+    (source: string) =>
+      `Hãy diễn giải nội dung sau bằng lời của bạn, đồng thời chỉ ra điều kiện hoặc giới hạn cần lưu ý: “${source}”`,
+    (source: string) =>
+      `Dựa trên nội dung sau, hãy nêu vấn đề, phân tích tác động và đề xuất hướng xử lý phù hợp: “${source}”`,
+  ];
+
+  for (let index = 0; index < effectiveEssayCount; index++) {
+    const source = usableFragments[effectiveMcCount + index];
     questions.push({
       id: `doc_essay_${Date.now()}_${index + 1}`,
       type: 'ESSAY',
-      question: `Dựa vào tài liệu, hãy trình bày và giải thích ý chính trong nội dung sau: “${source}”`,
+      question:
+        essayQuestionTemplates[index % essayQuestionTemplates.length](source),
       sampleAnswer: source,
       explanation:
         'Bài làm cần nêu đúng ý chính của đoạn trích và diễn đạt rõ ràng.',
@@ -526,6 +536,10 @@ export async function generateQuizWithAi(params: GenerateQuizParams): Promise<{
 Nhiệm vụ của bạn là đọc nội dung bài học được cung cấp và tạo ra bộ đề kiểm tra chất lượng cao gồm:
 - ${mcCount} câu hỏi trắc nghiệm (mỗi câu đúng 4 lựa chọn A, B, C, D; chỉ có 1 đáp án đúng duy nhất).
 - ${essayCount} câu hỏi tự luận ngắn giúp học viên đào sâu tư duy.
+- Mỗi câu phải kiểm tra một ý khác nhau; không lặp câu hỏi, không chỉ đổi số thứ tự hoặc dấu câu để giả vờ là câu mới.
+- Không dùng các cụm “trong tài liệu”, “theo tài liệu”, “dựa vào tài liệu” trong phần câu hỏi; hỏi trực tiếp vào kiến thức hoặc tình huống.
+- Câu trắc nghiệm phải là câu hỏi hoàn chỉnh, có ngữ cảnh rõ ràng; tuyệt đối không tạo câu điền vào chỗ trống, không dùng dấu gạch dưới để thay từ còn thiếu.
+- Với mức Nâng cao, câu hỏi phải nêu tình huống phân tích/ra quyết định; phương án nhiễu hợp lý và cùng chủ đề, không dùng câu hỏi nhận biết đơn giản.
 
 YÊU CẦU ĐẶC BIỆT VỀ MỨC ĐỘ KHÓ: ${difficulty}
 ${difficultyGuide[difficulty]}
@@ -724,10 +738,34 @@ ${userPrompt}`,
   if (cleaned) {
     try {
       const parsed = JSON.parse(cleaned) as IQuizData;
+      const normalizedQuestions = Array.isArray(parsed?.questions)
+        ? parsed.questions.map((question) =>
+            normalizeGroundingText(String(question.question || '')),
+          )
+        : [];
+      const hasDistinctQuestions =
+        normalizedQuestions.length ===
+        new Set(normalizedQuestions.filter(Boolean)).size;
       if (
         parsed &&
         Array.isArray(parsed.questions) &&
-        parsed.questions.length > 0
+        parsed.questions.length > 0 &&
+        hasDistinctQuestions &&
+        parsed.questions.every((question) => {
+          if (question.type === 'ESSAY')
+            return Boolean(question.question?.trim());
+          if (question.type !== 'MULTIPLE_CHOICE') return false;
+          return (
+            Boolean(question.question?.trim()) &&
+            !/(?:điền.{0,30}chỗ trống|_____+)/i.test(question.question) &&
+            Array.isArray(question.options) &&
+            question.options.length === 4 &&
+            question.options.every((option) => String(option || '').trim()) &&
+            Number.isInteger(Number(question.correctAnswer)) &&
+            Number(question.correctAnswer) >= 0 &&
+            Number(question.correctAnswer) < 4
+          );
+        })
       ) {
         const groundedQuestions = parsed.questions as GroundedQuizQuestion[];
         const normalizedContext = normalizeGroundingText(context);
@@ -793,95 +831,5 @@ ${userPrompt}`,
     quiz: createFallbackQuiz(params),
     isAiGenerated: false,
     message: `Đã sinh bộ câu hỏi mức độ "${difficulty === 'Easy' ? 'Cơ bản' : difficulty === 'Hard' ? 'Nâng cao' : 'Trung bình'}" tối ưu theo chủ đề.`,
-  };
-}
-
-/**
- * Chấm điểm bài làm tự luận bằng AI
- */
-export async function gradeEssayWithAi(
-  params: GradeEssayParams,
-): Promise<GradeEssayResult> {
-  const apiKey = process.env.GEMINI_API_KEY;
-
-  if (isSampleKey(apiKey)) {
-    // Chấm điểm thông minh dự phòng dựa trên độ dài và từ khóa
-    const textLen = (params.studentAnswer || '').trim().length;
-    let score: number;
-    if (textLen > 150) score = 9;
-    else if (textLen > 80) score = 8;
-    else if (textLen > 40) score = 7;
-    else if (textLen > 15) score = 6;
-    else score = 4;
-
-    const passed = score >= 5;
-    return {
-      score,
-      passed,
-      feedback: passed
-        ? 'Bài làm trả lời đúng trọng tâm câu hỏi, có dẫn chứng và lập luận hợp lý.'
-        : 'Câu trả lời còn quá ngắn hoặc chưa nêu được các ý cốt lõi của bài học.',
-      strengths: 'Có tinh thần tìm tòi, nắm được từ khóa cơ bản của chủ đề.',
-      improvements: 'Nên bổ sung thêm ví dụ thực tế và giải pháp cụ thể hơn.',
-    };
-  }
-
-  const prompt = `Bạn là trợ lý khảo thí AI. Hãy chấm điểm câu trả lời tự luận của học viên theo thang điểm 10.
-Câu hỏi: "${params.question}"
-Đáp án mẫu / Barem tiêu chí: "${params.sampleAnswer || 'Không có đáp án mẫu'}"
-Bài làm của học viên: "${params.studentAnswer}"
-
-BẮT BUỘC TRẢ VỀ ĐÚNG 1 JSON thuần túy:
-{
-  "score": 8.5,
-  "passed": true,
-  "feedback": "Nhận xét tổng quan súc tích",
-  "strengths": "Điểm làm tốt của học viên",
-  "improvements": "Điểm cần bổ sung hoặc sửa đổi"
-}`;
-
-  try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey!)}`;
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-      }),
-    });
-
-    if (res.ok) {
-      const data = (await res.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      };
-      let rawText =
-        data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
-      if (rawText.startsWith('```json')) {
-        rawText = rawText
-          .replace(/^```json/, '')
-          .replace(/```$/, '')
-          .trim();
-      } else if (rawText.startsWith('```')) {
-        rawText = rawText.replace(/^```/, '').replace(/```$/, '').trim();
-      }
-      const parsed = JSON.parse(rawText) as GradeEssayResult;
-      return {
-        score: Math.min(10, Math.max(0, Number(parsed.score) || 7)),
-        passed: Boolean(parsed.passed ?? parsed.score >= 5),
-        feedback: parsed.feedback || 'Đã hoàn thành chấm điểm.',
-        strengths: parsed.strengths || 'Nắm được các ý chính.',
-        improvements: parsed.improvements || 'Cần bổ sung thêm ví dụ.',
-      };
-    }
-  } catch (err) {
-    console.warn('[AI Essay] Lỗi chấm bài AI:', err);
-  }
-
-  return {
-    score: 8,
-    passed: true,
-    feedback: 'Bài làm đã được tiếp nhận và đạt chuẩn cơ bản.',
-    strengths: 'Trả lời đúng trọng tâm.',
-    improvements: 'Có thể phát triển thêm ý mở rộng.',
   };
 }

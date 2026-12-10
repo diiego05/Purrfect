@@ -112,16 +112,21 @@
   gap: 10px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  border-radius: 0 16px 0 16px;
   padding: 8px 14px;
-  min-width: 320px;
+  min-width: 0;
+  flex: 1 1 320px;
+  max-width: 520px;
+  box-sizing: border-box;
 }
 
 .adm-search-input {
   border: none;
   background: transparent;
   outline: none;
-  width: 100%;
+  width: 0;
+  min-width: 0;
+  flex: 1;
   font-size: 0.9rem;
   color: #0f172a;
 }
@@ -295,6 +300,16 @@
 .adm-btn--reject {
   background: #ef4444;
   color: #ffffff;
+}
+
+.adm-btn--details {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.adm-btn--details:hover {
+  background: #e2e8f0;
 }
 
 .adm-processed-text {

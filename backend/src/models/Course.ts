@@ -24,6 +24,7 @@ export interface IQuizData {
   availableFrom?: string; // Thời điểm bắt đầu mở bài thi (ISO string e.g. 2026-11-20T08:00)
   availableUntil?: string; // Thời điểm kết thúc hạn nộp (ISO string e.g. 2026-11-20T22:00)
   timeLimitMinutes?: number; // Thời gian làm bài (phút, ví dụ 15, 30, 45, 60)
+  shuffleQuestions?: boolean;
 }
 
 export interface ILecture {

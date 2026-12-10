@@ -61,7 +61,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
   const [earnedCertificate, setEarnedCertificate] =
     useState<Certificate | null>(null);
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'notes' | 'discussion' | 'transcript'
+    'overview' | 'notes' | 'discussion'
   >('overview');
   const [discussionCount, setDiscussionCount] = useState<number>(0);
   const [showLockedModal, setShowLockedModal] = useState<CourseLecture | null>(
@@ -898,7 +898,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                     {activeLecture?.lecture.type === 'DOCUMENT'
                       ? 'Tài liệu học tập'
                       : activeLecture?.lecture.type === 'QUIZ'
-                        ? 'Bài kiểm tra AI'
+                        ? 'Bài kiểm tra'
                         : 'Video bài giảng'}
                   </span>
                   {activeLecture?.lecture.durationMinutes ? (
@@ -938,13 +938,6 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
               >
                 Thảo luận bài học{' '}
                 {discussionCount > 0 ? `(${discussionCount})` : ''}
-              </button>
-              <button
-                type="button"
-                className={`learning-tab-btn ${activeTab === 'transcript' ? 'active' : ''}`}
-                onClick={() => setActiveTab('transcript')}
-              >
-                Phụ đề bài giảng
               </button>
             </div>
 
@@ -1032,48 +1025,6 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                       }}
                     >
                       Vui lòng chọn một bài học để xem và tham gia thảo luận.
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {activeTab === 'transcript' && (
-                <div className="tab-pane-transcript">
-                  {activeLecture?.lecture.transcript ? (
-                    <div className="learning-transcript-box">
-                      <div className="transcript-box-header">
-                        <div className="transcript-header-title">
-                          <IconlyDocument size={16} color="#111111" />
-                          <span>Nội dung phụ đề bài giảng:</span>
-                        </div>
-                        <button
-                          type="button"
-                          className="btn-copy-transcript"
-                          onClick={() => {
-                            navigator.clipboard.writeText(
-                              activeLecture.lecture.transcript || '',
-                            );
-                            toast.success(
-                              'Đã sao chép transcript vào bộ nhớ tạm.',
-                            );
-                          }}
-                        >
-                          Sao chép transcript
-                        </button>
-                      </div>
-                      <div className="transcript-box-content">
-                        {activeLecture.lecture.transcript}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="learning-transcript-empty">
-                      <p>
-                        Bài giảng này chưa có phụ đề hoặc transcript tự động.
-                      </p>
-                      <p className="text-muted">
-                        Hệ thống sẽ cập nhật phụ đề khi giảng viên hoàn tất xử
-                        lý bài giảng.
-                      </p>
                     </div>
                   )}
                 </div>
@@ -1206,13 +1157,13 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                                     {lec.title}
                                   </span>
                                   <div className="lecture-item-meta">
-                                    <span className="meta-type">
-                                      {lec.type === 'QUIZ'
-                                        ? 'Kiểm tra AI'
-                                        : lec.type === 'DOCUMENT'
+                                    {lec.type !== 'QUIZ' && (
+                                      <span className="meta-type">
+                                        {lec.type === 'DOCUMENT'
                                           ? 'Tài liệu'
                                           : 'Video'}
-                                    </span>
+                                      </span>
+                                    )}
                                     {lec.type === 'QUIZ' &&
                                       lec.quizData?.availableFrom &&
                                       new Date() <

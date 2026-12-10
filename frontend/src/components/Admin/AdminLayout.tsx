@@ -13,6 +13,8 @@ import {
   IconlyShield,
   IconlyWork,
   IconlyGraph,
+  IconlyArrowLeft,
+  IconlyArrowRight,
 } from '../Onboarding/IconlyIcons';
 import './AdminLayout.css';
 
@@ -39,6 +41,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 }) => {
   const { user, isAuthenticated, isLoading, logout, navigate } = useAuth();
   const { totalUnreadCount } = useChat();
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
 
   if (isLoading) {
     return (
@@ -109,7 +112,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   }
 
   return (
-    <div className="admin-layout-root">
+    <div
+      className={`admin-layout-root ${isSidebarCollapsed ? 'admin-layout-collapsed' : ''}`}
+    >
       {/* Sidebar */}
       <aside className="admin-sidebar">
         <div className="admin-sidebar-header">
@@ -124,9 +129,27 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
               alt="Purrfect"
               className="admin-brand-logo-img"
             />
-            <span className="admin-brand-badge">Admin</span>
+            <span className="admin-brand-badge">ADMIN</span>
           </div>
         </div>
+        <button
+          type="button"
+          className="admin-sidebar-toggle"
+          aria-label={
+            isSidebarCollapsed
+              ? 'Mở rộng thanh điều hướng'
+              : 'Thu gọn thanh điều hướng'
+          }
+          aria-expanded={!isSidebarCollapsed}
+          title={isSidebarCollapsed ? 'Mở rộng' : 'Thu gọn'}
+          onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
+        >
+          {isSidebarCollapsed ? (
+            <IconlyArrowRight size={16} color="currentColor" />
+          ) : (
+            <IconlyArrowLeft size={16} color="currentColor" />
+          )}
+        </button>
 
         <nav className="admin-sidebar-nav">
           <div className="admin-nav-section-label">Quản trị nội dung</div>
@@ -134,6 +157,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           <button
             type="button"
             className={`admin-nav-item ${activeTab === 'course-approvals' ? 'active' : ''}`}
+            title="Phê duyệt khóa học"
             onClick={() => navigate('/admin/courses')}
           >
             <div className="admin-nav-icon">
@@ -145,6 +169,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           <button
             type="button"
             className={`admin-nav-item ${activeTab === 'moderation' ? 'active' : ''}`}
+            title="Kiểm duyệt nội dung"
             onClick={() => navigate('/admin/moderation')}
           >
             <div className="admin-nav-icon">
@@ -156,6 +181,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           <button
             type="button"
             className={`admin-nav-item ${activeTab === 'categories' ? 'active' : ''}`}
+            title="Quản lý danh mục"
             onClick={() => navigate('/admin/categories')}
           >
             <div className="admin-nav-icon">
@@ -167,6 +193,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           <button
             type="button"
             className={`admin-nav-item ${activeTab === 'coupons' ? 'active' : ''}`}
+            title="Mã giảm giá"
             onClick={() => navigate('/admin/coupons')}
           >
             <div className="admin-nav-icon">
@@ -180,6 +207,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           <button
             type="button"
             className={`admin-nav-item ${activeTab === 'statistics' ? 'active' : ''}`}
+            title="Thống kê"
             onClick={() => navigate('/admin/statistics')}
           >
             <div className="admin-nav-icon">
@@ -191,6 +219,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           <button
             type="button"
             className={`admin-nav-item ${activeTab === 'instructor-applications' ? 'active' : ''}`}
+            title="Duyệt đơn giảng viên"
             onClick={() => navigate('/admin/instructor-applications')}
           >
             <div className="admin-nav-icon">
@@ -202,6 +231,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           <button
             type="button"
             className={`admin-nav-item ${activeTab === 'system-configs' ? 'active' : ''}`}
+            title="Cấu hình hệ thống"
             onClick={() => navigate('/admin/system-configs')}
           >
             <div className="admin-nav-icon">
@@ -213,6 +243,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           <button
             type="button"
             className={`admin-nav-item ${activeTab === 'users' ? 'active' : ''}`}
+            title="Quản lý người dùng"
             onClick={() => navigate('/admin/users')}
           >
             <div className="admin-nav-icon">
@@ -224,6 +255,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           <button
             type="button"
             className={`admin-nav-item ${activeTab === 'refunds' ? 'active' : ''}`}
+            title="Hoàn tiền & Rút tiền"
             onClick={() => navigate('/admin/refunds')}
           >
             <div className="admin-nav-icon">
@@ -235,6 +267,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           <button
             type="button"
             className={`admin-nav-item ${activeTab === 'messages' ? 'active' : ''}`}
+            title="Tin nhắn hỗ trợ"
             onClick={() => navigate('/admin/messages')}
           >
             <div className="admin-nav-icon">

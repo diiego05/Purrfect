@@ -2,6 +2,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 
 export type WithdrawalStatus =
   'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+export type WithdrawalPaymentMethod = 'BANK_ACCOUNT' | 'QR';
 
 export interface IWithdrawalRequest extends Document {
   _id: mongoose.Types.ObjectId;
@@ -10,6 +11,7 @@ export interface IWithdrawalRequest extends Document {
   bankName: string;
   bankAccount: string;
   accountHolder: string;
+  paymentMethod?: WithdrawalPaymentMethod;
   notes?: string;
   qrCodeUrl?: string;
   status: WithdrawalStatus;
@@ -36,18 +38,23 @@ const withdrawalRequestSchema = new Schema<IWithdrawalRequest>(
     },
     bankName: {
       type: String,
-      required: true,
+      default: '',
       trim: true,
     },
     bankAccount: {
       type: String,
-      required: true,
+      default: '',
       trim: true,
     },
     accountHolder: {
       type: String,
-      required: true,
+      default: '',
       trim: true,
+    },
+    paymentMethod: {
+      type: String,
+      enum: ['BANK_ACCOUNT', 'QR'],
+      default: 'BANK_ACCOUNT',
     },
     notes: {
       type: String,

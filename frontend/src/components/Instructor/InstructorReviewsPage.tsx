@@ -265,10 +265,6 @@ export const InstructorReviewsPage: React.FC = () => {
       <div className="reviews-page-header">
         <div className="reviews-header-titles">
           <h1>Đánh giá & Phản hồi từ học viên</h1>
-          <p className="reviews-header-subtitle">
-            Trực tiếp giải đáp thắc mắc và cảm ơn học viên để nâng cao uy tín và
-            trải nghiệm khóa học
-          </p>
         </div>
       </div>
 

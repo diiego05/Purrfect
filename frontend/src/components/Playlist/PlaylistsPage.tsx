@@ -59,6 +59,9 @@ export const PlaylistsPage: React.FC = () => {
   const [formDesc, setFormDesc] = useState<string>('');
   const [formIsPublic, setFormIsPublic] = useState<boolean>(true);
   const [formSubmitting, setFormSubmitting] = useState<boolean>(false);
+  const [visibilityUpdatingIds, setVisibilityUpdatingIds] = useState<string[]>(
+    [],
+  );
 
   // Modal xác nhận xóa
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -297,6 +300,31 @@ export const PlaylistsPage: React.FC = () => {
     }
   };
 
+  const handleToggleVisibility = async (playlist: Playlist) => {
+    if (visibilityUpdatingIds.includes(playlist._id)) return;
+    setVisibilityUpdatingIds((ids) => [...ids, playlist._id]);
+    setErrorMsg('');
+    try {
+      const res = await updatePlaylist(playlist._id, {
+        isPublic: !playlist.isPublic,
+      });
+      setMyCreatedPlaylists((prev) =>
+        prev.map((item) => (item._id === playlist._id ? res.playlist : item)),
+      );
+      setToastMsg(res.message);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Lỗi khi đổi quyền riêng tư playlist',
+      );
+    } finally {
+      setVisibilityUpdatingIds((ids) =>
+        ids.filter((id) => id !== playlist._id),
+      );
+    }
+  };
+
   // Helper render Mosaic Thumbnails (1-4 thumbnails collage)
   const renderMosaic = (courses: PlaylistCourseItem[]) => {
     if (!courses || courses.length === 0) {
@@ -527,18 +555,7 @@ export const PlaylistsPage: React.FC = () => {
       <div className="playlists-header">
         <div className="playlists-header-top">
           <div className="playlists-title-group">
-            <div className="playlists-badge">
-              <IconlyFolder size={14} color="#111111" />
-              <span>Khám phá & Bộ sưu tập khóa học</span>
-            </div>
-            <h1 className="playlists-main-title">
-              Bộ sưu tập & Lộ trình khóa học
-            </h1>
-            <p className="playlists-main-desc">
-              Khám phá các playlist công khai do giảng viên và cộng đồng học
-              viên biên soạn sẵn theo lộ trình bài bản, hoặc tự tạo bộ sưu tập
-              riêng để sắp xếp kế hoạch học tập của bạn.
-            </p>
+            <h1 className="playlists-main-title">Playlist</h1>
           </div>
 
           <button
@@ -776,31 +793,17 @@ export const PlaylistsPage: React.FC = () => {
             >
               Playlist đang theo dõi
             </button>
+            <span
+              className="playlist-limit-count"
+              aria-label="Số playlist đã tạo trên tối đa"
+            >
+              {myCreatedPlaylists.length}/{limits.maxPlaylists}
+            </span>
           </div>
 
           {/* Subtab 1: Playlist tôi đã tạo */}
           {mySubtab === 'created' && (
             <>
-              {/* Giới hạn số lượng playlist theo   */}
-              <div className="playlist-limit-banner">
-                <span>
-                  Bạn đã tạo <strong>{myCreatedPlaylists.length}</strong> /{' '}
-                  <strong>{limits.maxPlaylists}</strong> playlist tối đa cho
-                  phép. Mỗi playlist chứa tối đa{' '}
-                  <strong>{limits.maxCoursesPerPlaylist}</strong> khóa học.
-                </span>
-                {myCreatedPlaylists.length < limits.maxPlaylists && (
-                  <button
-                    type="button"
-                    className="playlist-btn-primary"
-                    style={{ padding: '6px 14px', fontSize: '13px' }}
-                    onClick={handleOpenCreateModal}
-                  >
-                    + Tạo thêm
-                  </button>
-                )}
-              </div>
-
               {loading ? (
                 <div className="playlist-loading-state">
                   <div className="playlist-spinner" />
@@ -878,6 +881,20 @@ export const PlaylistsPage: React.FC = () => {
                         </div>
 
                         <div className="playlist-card-actions">
+                          <button
+                            type="button"
+                            className={`playlist-visibility-toggle ${pl.isPublic ? 'is-public' : ''}`}
+                            role="switch"
+                            aria-checked={pl.isPublic}
+                            aria-label={`${pl.isPublic ? 'Đặt playlist riêng tư' : 'Đặt playlist công khai'}: ${pl.name}`}
+                            title={
+                              pl.isPublic ? 'Đang công khai' : 'Đang riêng tư'
+                            }
+                            disabled={visibilityUpdatingIds.includes(pl._id)}
+                            onClick={() => handleToggleVisibility(pl)}
+                          >
+                            <span className="playlist-visibility-toggle-knob" />
+                          </button>
                           <button
                             type="button"
                             className="playlist-btn-view"

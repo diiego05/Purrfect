@@ -285,6 +285,7 @@ export const createCourseDraft = async (
       thumbnailUrl,
       price,
       discountPrice,
+      durationHours: requestedDurationHours,
       sections,
     } = req.body;
 
@@ -327,7 +328,12 @@ export const createCourseDraft = async (
         }
       });
     }
-    const durationHours = Math.max(1, Math.round(totalMinutes / 60)) || 10;
+    const calculatedDurationHours = Math.max(1, Math.round(totalMinutes / 60));
+    const parsedDurationHours = Number(requestedDurationHours);
+    const durationHours =
+      Number.isFinite(parsedDurationHours) && parsedDurationHours > 0
+        ? Math.round(parsedDurationHours)
+        : calculatedDurationHours;
 
     const newCourse = new Course({
       instructorId: req.user._id,
@@ -443,6 +449,7 @@ export const updateCourse = async (
       thumbnailUrl,
       price,
       discountPrice,
+      durationHours,
       sections,
       status,
     } = req.body;
@@ -452,6 +459,14 @@ export const updateCourse = async (
       discountPrice !== undefined
         ? Number(discountPrice)
         : course.discountPrice || 0;
+    const parsedDurationHours = Number(durationHours);
+    const requestedHoursIsValid =
+      durationHours !== undefined &&
+      Number.isFinite(parsedDurationHours) &&
+      parsedDurationHours > 0;
+    const newDurationHours = requestedHoursIsValid
+      ? Math.round(parsedDurationHours)
+      : course.durationHours;
 
     if (newDiscountPrice > 0 && newDiscountPrice >= newPrice) {
       res.status(400).json({
@@ -476,6 +491,7 @@ export const updateCourse = async (
         thumbnailUrl,
         price: newPrice,
         discountPrice: newDiscountPrice > 0 ? newDiscountPrice : undefined,
+        durationHours: newDurationHours,
         sections,
         savedAt: new Date().toISOString(),
       };
@@ -543,9 +559,13 @@ export const updateCourse = async (
           });
         }
       });
-      const hours = Math.max(1, Math.round(totalMinutes / 60));
+      const calculatedHours = Math.max(1, Math.round(totalMinutes / 60));
+      const hours = requestedHoursIsValid ? newDurationHours : calculatedHours;
       course.durationHours = hours;
       course.durationText = `${hours}h`;
+    } else if (requestedHoursIsValid) {
+      course.durationHours = newDurationHours;
+      course.durationText = `${newDurationHours}h`;
     }
 
     // Nếu giảng viên chọn "Lưu nháp" (Alt flow 7a)

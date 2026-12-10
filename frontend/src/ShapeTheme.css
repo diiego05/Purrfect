@@ -1,0 +1,87 @@
+/*
+ * Shared Purrfect corner language:
+ * sharp at top-left and bottom-right, rounded at the opposite corners.
+ * Circular avatars and notification counters keep their original geometry.
+ */
+body
+  :is(
+    button,
+    a[class*='btn'],
+    [role='button'],
+    input:not([type='checkbox']):not([type='radio']):not([class*='search']):not(
+        [placeholder*='Tìm']
+      ):not([placeholder*='Search']),
+    select,
+    textarea,
+    [class*='card'],
+    [class*='box'],
+    [class*='panel'],
+    [class*='toolbar'],
+    [class*='table'],
+    [class*='modal'],
+    [class*='dialog'],
+    [class*='drawer'],
+    [class*='dropdown'],
+    [class*='popover'],
+    [class*='search-box'],
+    [class*='search-wrap'],
+    [class*='search-wrapper'],
+    [class*='search'],
+    [class*='filter'],
+    [class*='tab'],
+    [class*='banner'],
+    [class*='alert'],
+    [class*='toast'],
+    [class*='notice'],
+    [class*='empty-state'],
+    [class*='form'],
+    [class*='header-container'],
+    [style*='border-radius'],
+    [style*='borderRadius']
+  ):not([class*='badge']):not([class*='pill']):not([class*='chip']):not(
+    [class*='avatar']
+  ):not([class*='toggle']):not([class*='spinner']):not([class*='dot']):not(
+    [class*='progress']
+  ):not([class*='indicator']):not([class*='circle']):not(
+    input[class*='search']
+  ):not(input[placeholder*='Tìm']):not(input[placeholder*='Search']):not(
+    [style*='border-radius: 50%']
+  ):not([style*='borderRadius: 50%']):not([style*='border-radius: 999px']):not(
+    [style*='borderRadius: 999px']
+  ) {
+  border-radius: 0 16px 0 16px !important;
+}
+
+/* Labels and metadata chips use the same asymmetric corners across the app. */
+body
+  :is([class*='badge'], [class*='pill'], [class*='chip'], [class*='tag']):not(
+    [class*='avatar']
+  ):not([class*='icon']):not([class*='count']):not([class*='unread']):not(
+    [class*='notification']
+  ):not([class*='drawer-badge']) {
+  border-radius: 0 8px 0 8px !important;
+}
+
+/* Search text stays inside a regular input; the enclosing search frame gets the shape. */
+body
+  :is(
+    input[class*='search'],
+    input[placeholder*='Tìm'],
+    input[placeholder*='Search']
+  ) {
+  border-radius: 8px !important;
+}
+
+/* Header shortcut actions stay as standalone icons without button frames. */
+.header-right .header-icon-btn {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.header-right .header-icon-btn:hover,
+.header-right .header-icon-btn:focus-visible {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}

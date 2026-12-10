@@ -186,24 +186,7 @@ export const SearchPage: React.FC = () => {
       {/* 1. Header Hero Banner */}
       <section className="search-header-hero">
         <div className="search-header-container">
-          <nav className="search-breadcrumb" aria-label="Breadcrumb">
-            <span
-              className="search-bread-link"
-              onClick={() => navigate('/')}
-              role="button"
-              tabIndex={0}
-            >
-              Trang chủ
-            </span>
-            <span className="search-bread-sep">/</span>
-            <span className="search-bread-current">Tìm kiếm khóa học</span>
-          </nav>
-
           <h1 className="search-hero-title">Khám phá tất cả khóa học</h1>
-          <p className="search-hero-subtitle">
-            Hàng trăm khóa học chuẩn doanh nghiệp, công nghệ mới nhất và lộ
-            trình đào tạo thực chiến tại Purrfect
-          </p>
         </div>
       </section>
 
