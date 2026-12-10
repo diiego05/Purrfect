@@ -238,7 +238,7 @@
 .instructor-course-row {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  border-radius: 0 14px 0 14px;
   padding: 18px 20px;
   display: flex;
   /* Keep thumbnail, course title, and actions on the same visual row. */
@@ -256,7 +256,7 @@
 .instructor-course-thumb {
   width: 160px;
   height: 96px;
-  border-radius: 10px;
+  border-radius: 0 10px 0 10px;
   overflow: hidden;
   background-color: #f1f5f9;
   flex-shrink: 0;

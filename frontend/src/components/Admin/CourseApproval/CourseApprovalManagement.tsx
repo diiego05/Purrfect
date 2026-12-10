@@ -294,10 +294,6 @@ export const CourseApprovalManagement: React.FC = () => {
       <div className="course-approval-header">
         <div className="course-approval-title-group">
           <h1>Kiểm duyệt & Phê duyệt Khóa học</h1>
-          <p>
-            Kiểm tra nội dung bài giảng, video clip, phụ đề transcript AI và xác
-            nhận xuất bản lên nền tảng.
-          </p>
         </div>
 
         <div className="course-approval-actions">

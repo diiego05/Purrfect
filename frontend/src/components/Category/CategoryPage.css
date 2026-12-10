@@ -15,27 +15,11 @@
 
 /* 1. Header Banner */
 .category-header-banner {
-  background: linear-gradient(135deg, #0b1329 0%, #172554 50%, #1e3a8a 100%);
+  background: #3a606e;
   color: #ffffff;
   padding: 3rem 1.5rem 3.5rem;
   position: relative;
   overflow: hidden;
-}
-
-.category-header-banner::before {
-  content: '';
-  position: absolute;
-  top: -50px;
-  right: -50px;
-  width: 320px;
-  height: 320px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(59, 130, 246, 0.25) 0%,
-    transparent 70%
-  );
-  pointer-events: none;
 }
 
 .category-banner-inner {

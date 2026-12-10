@@ -36,23 +36,6 @@ export interface GenerateQuizResponse {
   };
 }
 
-export interface GradeEssayRequest {
-  question: string;
-  sampleAnswer?: string;
-  studentAnswer: string;
-}
-
-export interface GradeEssayResponse {
-  success: boolean;
-  data: {
-    score: number;
-    passed: boolean;
-    feedback: string;
-    strengths: string;
-    improvements: string;
-  };
-}
-
 export const aiQuizApi = {
   /**
    * Lấy số lượt quota tạo Quiz AI trong tuần của giảng viên (tối đa 5 lượt/tuần)
@@ -97,19 +80,5 @@ export const aiQuizApi = {
     } finally {
       window.clearTimeout(timeout);
     }
-  },
-
-  /**
-   * Gọi AI chấm điểm câu hỏi tự luận
-   */
-  async gradeEssay(payload: GradeEssayRequest): Promise<GradeEssayResponse> {
-    const res = await authFetch(`${API_BASE}/grade-essay`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-    return parseJsonSafe<GradeEssayResponse>(
-      res,
-      'Không thể chấm điểm bài tự luận lúc này',
-    );
   },
 };

@@ -9,7 +9,8 @@ export type NotificationType =
   | 'ACCOUNT_LOCKED'
   | 'NEW_INSTRUCTOR_APPLICATION'
   | 'INSTRUCTOR_APPLICATION_APPROVED'
-  | 'INSTRUCTOR_APPLICATION_REJECTED';
+  | 'INSTRUCTOR_APPLICATION_REJECTED'
+  | 'COURSE_ANNOUNCEMENT';
 
 export interface INotification extends Document {
   _id: mongoose.Types.ObjectId;
@@ -73,6 +74,7 @@ const notificationSchema = new Schema<INotification>(
         'NEW_INSTRUCTOR_APPLICATION',
         'INSTRUCTOR_APPLICATION_APPROVED',
         'INSTRUCTOR_APPLICATION_REJECTED',
+        'COURSE_ANNOUNCEMENT',
       ],
       required: true,
     },

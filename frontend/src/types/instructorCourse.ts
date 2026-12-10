@@ -21,6 +21,7 @@ export interface QuizDataItem {
   availableFrom?: string; // Thời điểm bắt đầu mở đề
   availableUntil?: string; // Thời điểm đóng đề (hạn chót)
   timeLimitMinutes?: number; // Thời gian làm bài (phút)
+  shuffleQuestions?: boolean;
 }
 
 export interface LectureItem {

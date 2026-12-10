@@ -23,6 +23,7 @@ export function slugify(text: string): string {
 export interface CategoryTreeNode {
   _id: string;
   name: string;
+  nameEn?: string;
   slug: string;
   description?: string;
   icon?: string;
@@ -92,6 +93,7 @@ export const getCategories = async (
       nodeMap.set(cat._id, {
         _id: cat._id,
         name: cat.name,
+        nameEn: cat.nameEn || '',
         slug: cat.slug,
         description: cat.description || '',
         icon: cat.icon || '',
@@ -192,7 +194,8 @@ export const createCategory = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const { name, slug, description, parentId, icon, isHidden } = req.body;
+    const { name, nameEn, slug, description, parentId, icon, isHidden } =
+      req.body;
 
     if (!name || typeof name !== 'string' || !name.trim()) {
       res.status(400).json({
@@ -250,6 +253,7 @@ export const createCategory = async (
 
     const newCategory: ICategory = await new Category({
       name: cleanName,
+      nameEn: typeof nameEn === 'string' ? nameEn.trim() : '',
       slug: finalSlug,
       description: description ? description.trim() : '',
       parentId: validParentId,
@@ -266,6 +270,7 @@ export const createCategory = async (
         targetId: newCategory._id.toString(),
         details: {
           name: newCategory.name,
+          nameEn: newCategory.nameEn || '',
           slug: newCategory.slug,
           parentId: validParentId ? validParentId.toString() : null,
         },
@@ -297,7 +302,8 @@ export const updateCategory = async (
 ): Promise<void> => {
   try {
     const id = String(req.params.id);
-    const { name, slug, description, parentId, icon, isHidden } = req.body;
+    const { name, nameEn, slug, description, parentId, icon, isHidden } =
+      req.body;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       res.status(400).json({
@@ -318,6 +324,7 @@ export const updateCategory = async (
 
     const oldData = {
       name: category.name,
+      nameEn: category.nameEn || '',
       slug: category.slug,
       parentId: category.parentId,
       icon: category.icon,
@@ -326,6 +333,10 @@ export const updateCategory = async (
 
     if (name && typeof name === 'string') {
       category.name = name.trim();
+    }
+
+    if (nameEn !== undefined) {
+      category.nameEn = typeof nameEn === 'string' ? nameEn.trim() : '';
     }
 
     if (slug && typeof slug === 'string') {
@@ -418,6 +429,7 @@ export const updateCategory = async (
           before: oldData,
           after: {
             name: category.name,
+            nameEn: category.nameEn || '',
             slug: category.slug,
             parentId: category.parentId,
             icon: category.icon,

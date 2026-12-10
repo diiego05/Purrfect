@@ -17,30 +17,6 @@ interface AiQuizGeneratorProps {
 
 type QuizMode = 'ai' | 'manual' | 'import';
 
-const shuffleQuestionOptions = (
-  question: QuizQuestionItem,
-): QuizQuestionItem => {
-  if (question.type !== 'MULTIPLE_CHOICE' || !question.options?.length)
-    return question;
-  const correct = Number(question.correctAnswer);
-  if (
-    !Number.isInteger(correct) ||
-    correct < 0 ||
-    correct >= question.options.length
-  )
-    return question;
-  const choices = question.options.map((text, index) => ({ text, index }));
-  for (let i = choices.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [choices[i], choices[j]] = [choices[j], choices[i]];
-  }
-  return {
-    ...question,
-    options: choices.map((choice) => choice.text),
-    correctAnswer: choices.findIndex((choice) => choice.index === correct),
-  };
-};
-
 const getDaysInMonth = (year: number, month: number) => {
   return new Date(year, month, 0).getDate();
 };
@@ -843,7 +819,9 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
   const [difficulty, setDifficulty] = useState<'Easy' | 'Medium' | 'Hard'>(
     'Medium',
   );
-  const [shuffleAnswers, setShuffleAnswers] = useState<boolean>(true);
+  const [shuffleOnAttempt, setShuffleOnAttempt] = useState<boolean>(
+    initialQuizData?.shuffleQuestions ?? true,
+  );
   const [passingScore, setPassingScore] = useState<number>(
     initialQuizData?.passingScore || 80,
   );
@@ -874,17 +852,28 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
     remaining: number;
     resetDate: string;
   } | null>(null);
+  const [quotaLoading, setQuotaLoading] = useState(true);
+  const [quotaLoadError, setQuotaLoadError] = useState(false);
+
+  const refreshQuizQuota = React.useCallback(async () => {
+    setQuotaLoading(true);
+    setQuotaLoadError(false);
+    try {
+      const res = await aiQuizApi.getQuota();
+      if (!res.success || !res.data) {
+        throw new Error('Không nhận được dữ liệu hạn mức');
+      }
+      setQuota(res.data);
+    } catch {
+      setQuotaLoadError(true);
+    } finally {
+      setQuotaLoading(false);
+    }
+  }, []);
 
   React.useEffect(() => {
-    aiQuizApi
-      .getQuota()
-      .then((res) => {
-        if (res.success && res.data) {
-          setQuota(res.data);
-        }
-      })
-      .catch(() => {});
-  }, []);
+    void refreshQuizQuota();
+  }, [refreshQuizQuota]);
 
   // Import state
   const [importMode, setImportMode] = useState<'replace' | 'append'>('replace');
@@ -1109,6 +1098,14 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
       return;
     }
 
+    if (!quota) {
+      toast.error(
+        'Không tải được hạn mức AI. Vui lòng tải lại hạn mức trước khi tạo đề.',
+        'Chưa xác định hạn mức',
+      );
+      return;
+    }
+
     if (!content.trim() || content.trim().length < 20) {
       toast.warning(
         'Vui lòng dán hoặc tải lên tài liệu kiến thức (bài giảng, giáo trình, slide tóm tắt) để AI đọc và trích xuất câu hỏi chuẩn xác.',
@@ -1138,11 +1135,7 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
       });
 
       if (res.success && res.data) {
-        setQuestions(
-          (res.data.questions || []).map((question) =>
-            shuffleAnswers ? shuffleQuestionOptions(question) : question,
-          ),
-        );
+        setQuestions(res.data.questions || []);
         if (res.data.passingScore) {
           setPassingScore(res.data.passingScore);
         }
@@ -1227,9 +1220,18 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
 
   // Xóa toàn bộ câu hỏi
   const handleClearAllQuestions = () => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa toàn bộ câu hỏi hiện tại?')) {
-      setQuestions([]);
-    }
+    void toast
+      .confirm({
+        title: 'Xác nhận thao tác',
+        message: 'Bạn có chắc chắn muốn xóa toàn bộ câu hỏi hiện tại?',
+        confirmText: 'Xóa',
+        cancelText: 'Hủy bỏ',
+        confirmVariant: 'danger',
+        type: 'error',
+      })
+      .then((confirmed) => {
+        if (confirmed) setQuestions([]);
+      });
   };
 
   // Thêm câu trắc nghiệm thủ công
@@ -1277,6 +1279,7 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
       availableUntil:
         isScheduled && availableUntil ? availableUntil : undefined,
       timeLimitMinutes: timeLimitMinutes || 15,
+      shuffleQuestions: shuffleOnAttempt,
       questions,
     });
   };
@@ -1461,15 +1464,37 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
                   fontWeight: 600,
                 }}
               >
-                Hạn mức AI tuần này: Còn {quota ? quota.remaining : 5}/5 lượt
-                tạo Quiz
+                Hạn mức AI tuần này:{' '}
+                {quota
+                  ? `Còn ${quota.remaining}/${quota.limit} lượt tạo Quiz`
+                  : quotaLoading
+                    ? 'Đang tải hạn mức...'
+                    : 'Không tải được hạn mức'}
               </span>
             </div>
             <span style={{ color: '#64748b', fontSize: '11.5px' }}>
-              {quota && quota.remaining <= 0
-                ? 'Đã hết lượt - Tự động cấp lại vào tuần mới'
-                : 'Giới hạn 5 lần/tuần, tự động cấp mới hàng tuần'}
+              {quotaLoadError
+                ? 'Không thể lấy số lượt hiện tại.'
+                : quota && quota.remaining <= 0
+                  ? 'Đã hết lượt - Tự động cấp lại vào tuần mới'
+                  : `Giới hạn ${quota?.limit || 5} lần/tuần, tự động cấp mới hàng tuần`}
             </span>
+            {quotaLoadError && (
+              <button
+                type="button"
+                onClick={() => void refreshQuizQuota()}
+                disabled={quotaLoading}
+                style={{
+                  border: 0,
+                  background: 'transparent',
+                  color: '#6d28d9',
+                  fontWeight: 700,
+                  cursor: quotaLoading ? 'wait' : 'pointer',
+                }}
+              >
+                {quotaLoading ? 'Đang tải...' : 'Tải lại'}
+              </button>
+            )}
           </div>
 
           <div style={{ gridColumn: 'span 2' }}>
@@ -1693,7 +1718,12 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
               type="button"
               className="btn-create-course"
               onClick={handleGenerate}
-              disabled={loading || (quota !== null && quota.remaining <= 0)}
+              disabled={
+                loading ||
+                quotaLoading ||
+                quota === null ||
+                quota.remaining <= 0
+              }
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -1701,16 +1731,22 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
                 background:
                   quota && quota.remaining <= 0 ? '#94a3b8' : '#7c3aed',
                 cursor:
-                  quota && quota.remaining <= 0 ? 'not-allowed' : 'pointer',
+                  quotaLoading || !quota || quota.remaining <= 0
+                    ? 'not-allowed'
+                    : 'pointer',
                 padding: '8px 20px',
               }}
             >
               <span>
                 {loading
                   ? 'AI đang phân tích tài liệu & soạn câu hỏi...'
-                  : quota && quota.remaining <= 0
-                    ? 'Đã hết hạn mức AI tuần này (0/5)'
-                    : 'Tạo câu hỏi ngay với AI'}
+                  : quotaLoading
+                    ? 'Đang tải hạn mức AI...'
+                    : !quota
+                      ? 'Không tải được hạn mức AI'
+                      : quota.remaining <= 0
+                        ? 'Đã hết hạn mức AI tuần này (0/5)'
+                        : 'Tạo câu hỏi ngay với AI'}
               </span>
             </button>
           </div>
@@ -2308,10 +2344,10 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
             >
               <input
                 type="checkbox"
-                checked={shuffleAnswers}
-                onChange={(e) => setShuffleAnswers(e.target.checked)}
+                checked={shuffleOnAttempt}
+                onChange={(e) => setShuffleOnAttempt(e.target.checked)}
               />
-              Xáo trộn đáp án khi AI tạo
+              Xáo trộn câu hỏi và đáp án khi học viên làm bài
             </label>
             <button
               type="button"
@@ -2457,19 +2493,6 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
                         }}
                       >
                         Câu {qIdx + 1}:
-                      </span>
-                      <span
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          padding: '2px 8px',
-                          borderRadius: '12px',
-                          background: isMC ? '#eff6ff' : '#f5f3ff',
-                          color: isMC ? '#111111' : '#7c3aed',
-                          border: `1px solid ${isMC ? '#bfdbfe' : '#ddd6fe'}`,
-                        }}
-                      >
-                        {isMC ? 'Trắc nghiệm (4 lựa chọn)' : 'Tự luận'}
                       </span>
                     </div>
 

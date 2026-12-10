@@ -111,10 +111,6 @@ export const InstructorRefundLogsPage: React.FC = () => {
           <h1 className="rl-page-title">
             Nhật ký Hoàn trả khóa học & Biến động Doanh thu
           </h1>
-          <p className="rl-page-desc">
-            Thông báo chi tiết các yêu cầu hoàn tiền của học viên đối với các
-            khóa học bạn giảng dạy và tác động giảm trừ doanh thu thực tế
-          </p>
         </div>
         <button
           type="button"

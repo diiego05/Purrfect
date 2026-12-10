@@ -144,9 +144,6 @@ export const AdminStatisticsPage: React.FC = () => {
         <div className="admin-stats-title-wrap">
           <div>
             <h1 className="admin-stats-title">Thống kê</h1>
-            <p className="admin-stats-subtitle">
-              Doanh thu nền tảng và tăng trưởng giảng viên (Năm {selectedYear})
-            </p>
           </div>
         </div>
 
@@ -387,7 +384,7 @@ export const AdminStatisticsPage: React.FC = () => {
                     background: '#0f172a',
                     color: '#ffffff',
                     padding: '10px 14px',
-                    borderRadius: '8px',
+                    borderRadius: '0 16px 0 16px',
                     fontSize: '0.82rem',
                     boxShadow: '0 6px 18px rgba(0, 0, 0, 0.2)',
                     pointerEvents: 'none',

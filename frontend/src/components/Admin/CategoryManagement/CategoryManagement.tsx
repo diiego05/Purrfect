@@ -73,6 +73,7 @@ export const CategoryManagement: React.FC = () => {
 
   // Form states
   const [formName, setFormName] = useState<string>('');
+  const [formNameEn, setFormNameEn] = useState<string>('');
   const [formSlug, setFormSlug] = useState<string>('');
   const [formIcon, setFormIcon] = useState<string>('');
   const [formDescription, setFormDescription] = useState<string>('');
@@ -176,6 +177,7 @@ export const CategoryManagement: React.FC = () => {
     setModalMode('create');
     setEditingCategory(null);
     setFormName('');
+    setFormNameEn('');
     setFormSlug('');
     setFormIcon('');
     setFormDescription('');
@@ -188,6 +190,7 @@ export const CategoryManagement: React.FC = () => {
     setModalMode('edit');
     setEditingCategory(cat);
     setFormName(cat.name);
+    setFormNameEn(cat.nameEn || '');
     setFormSlug(cat.slug);
     setFormIcon(cat.icon || '');
     setFormDescription(cat.description || '');
@@ -225,6 +228,7 @@ export const CategoryManagement: React.FC = () => {
       if (modalMode === 'create') {
         const payload: CreateCategoryPayload = {
           name: formName.trim(),
+          nameEn: formNameEn.trim(),
           slug: cleanSlug,
           description: formDescription.trim(),
           parentId: null,
@@ -242,6 +246,7 @@ export const CategoryManagement: React.FC = () => {
       } else if (editingCategory) {
         const payload: UpdateCategoryPayload = {
           name: formName.trim(),
+          nameEn: formNameEn.trim(),
           slug: cleanSlug,
           description: formDescription.trim(),
           parentId: editingCategory.parentId || null,
@@ -424,10 +429,6 @@ export const CategoryManagement: React.FC = () => {
       <div className="cat-mgmt-header">
         <div className="cat-mgmt-title-group">
           <h1>Quản lý danh mục ngành học</h1>
-          <p>
-            Cấu hình phân cấp danh mục ngành học (Lập trình, Thiết kế, Kinh
-            doanh...), đường dẫn tĩnh và biểu tượng hiển thị trên toàn nền tảng.
-          </p>
         </div>
 
         <div className="cat-mgmt-actions">
@@ -895,6 +896,21 @@ export const CategoryManagement: React.FC = () => {
                     onChange={handleNameChange}
                     autoFocus
                     required
+                  />
+                </div>
+
+                {/* Tên danh mục tiếng Anh (không bắt buộc) */}
+                <div className="form-group">
+                  <label className="form-label">
+                    Tên danh mục (Tiếng Anh)
+                    <span className="form-hint"> — Không bắt buộc</span>
+                  </label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    placeholder="Ví dụ: Programming & Development"
+                    value={formNameEn}
+                    onChange={(e) => setFormNameEn(e.target.value)}
                   />
                 </div>
 

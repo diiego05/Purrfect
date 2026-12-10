@@ -260,10 +260,6 @@ export const UserManagement: React.FC = () => {
             <IconlyUserGroup size={28} color="#27272a" />
             <span>Quản lý người dùng & Tài khoản</span>
           </h1>
-          <p className="user-mgmt-subtitle">
-            Theo dõi tất cả tài khoản trong hệ thống, quản lý phân quyền và kiểm
-            soát bảo mật người dùng.
-          </p>
         </div>
         <div className="user-mgmt-header-actions">
           <button

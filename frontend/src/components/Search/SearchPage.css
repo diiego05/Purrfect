@@ -15,10 +15,9 @@
 
 /* 1. Header Page Section (Nền sáng hiện đại, bỏ nền xanh) */
 .search-header-hero {
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  background: transparent;
   color: #0f172a;
-  padding: 1.75rem 1.5rem;
+  padding: 2rem 1.5rem 0;
   position: relative;
 }
 
@@ -29,54 +28,13 @@
   z-index: 2;
 }
 
-/* Breadcrumb */
-.search-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.88rem;
-  color: #64748b;
-  margin-bottom: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.search-bread-link {
-  color: #64748b;
-  cursor: pointer;
-  transition: color 0.15s ease;
-  text-decoration: none;
-}
-
-.search-bread-link:hover {
-  color: #111111;
-  text-decoration: underline;
-}
-
-.search-bread-sep {
-  color: #94a3b8;
-  font-size: 0.8rem;
-}
-
-.search-bread-current {
-  color: #111111;
-  font-weight: 600;
-}
-
 .search-hero-title {
-  font-size: 1.85rem;
+  font-size: 2rem;
   font-weight: 800;
   line-height: 1.25;
   color: #0f172a;
-  margin: 0 0 0.35rem 0;
-  letter-spacing: -0.02em;
-}
-
-.search-hero-subtitle {
-  font-size: 0.95rem;
-  line-height: 1.5;
-  color: #64748b;
   margin: 0;
-  max-width: 760px;
+  letter-spacing: -0.02em;
 }
 
 /* 2. Main Content Area: 2-Column Layout */

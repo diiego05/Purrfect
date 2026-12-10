@@ -90,11 +90,16 @@ export const couponApi = {
   validate: async (
     code: string,
     orderAmount: number,
+    courseId?: string,
   ): Promise<CouponValidateResult> => {
     const res = await fetch(`${BASE}/validate`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, orderAmount }),
+      body: JSON.stringify({
+        code,
+        orderAmount,
+        ...(courseId ? { courseId } : {}),
+      }),
     });
     const data = await parseJsonSafe<CouponValidateResult>(
       res,

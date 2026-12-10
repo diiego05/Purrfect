@@ -3,7 +3,7 @@
    ========================================================================== */
 
 .playlist-detail-page {
-  background-color: #f8fafc;
+  background-color: #e0e0e0;
   min-height: calc(100vh - 80px);
   padding: 32px 24px 80px;
 }

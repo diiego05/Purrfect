@@ -222,9 +222,6 @@ export const AddToPlaylistModal: React.FC<AddToPlaylistModalProps> = ({
         <div className="playlist-modal-header">
           <div className="playlist-modal-header-info">
             <h3 className="playlist-modal-title">{t('playlist_add_title')}</h3>
-            <p className="playlist-modal-subtitle" title={courseTitle}>
-              {courseTitle}
-            </p>
           </div>
           <button
             type="button"

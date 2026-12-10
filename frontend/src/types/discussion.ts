@@ -56,7 +56,9 @@ export interface DiscussionsApiResponse {
   meta: DiscussionsMeta;
 }
 
-export interface DiscussionSingleApiResponse<T = DiscussionQuestion | DiscussionReply> {
+export interface DiscussionSingleApiResponse<
+  T = DiscussionQuestion | DiscussionReply,
+> {
   success: boolean;
   message?: string;
   data?: T;
@@ -70,16 +72,26 @@ export interface NotificationItem {
     fullName: string;
     avatarUrl?: string;
     role: string;
-  };
-  courseId: {
+  } | null;
+  courseId?: {
     _id: string;
     title: string;
     slug: string;
     thumbnailUrl?: string;
-  };
-  lectureId: string;
+  } | null;
+  lectureId?: string | null;
   discussionId?: string;
-  type: 'NEW_QUESTION' | 'NEW_REPLY' | 'OFFICIAL_ANSWER_PINNED';
+  type:
+    | 'NEW_QUESTION'
+    | 'NEW_REPLY'
+    | 'OFFICIAL_ANSWER_PINNED'
+    | 'NEW_REVIEW_REPLY'
+    | 'CONTENT_WARNING'
+    | 'ACCOUNT_LOCKED'
+    | 'NEW_INSTRUCTOR_APPLICATION'
+    | 'INSTRUCTOR_APPLICATION_APPROVED'
+    | 'INSTRUCTOR_APPLICATION_REJECTED'
+    | 'COURSE_ANNOUNCEMENT';
   title: string;
   message: string;
   isRead: boolean;

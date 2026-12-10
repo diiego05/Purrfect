@@ -210,9 +210,6 @@ export default function SystemConfigManagement() {
             <IconlySetting size={26} color="#27272a" />
             <span>Cấu hình hệ thống</span>
           </h1>
-          <p className="scm-subtitle">
-            Quản lý cài đặt tài chính và các thông số vận hành nền tảng
-          </p>
         </div>
         <button
           className="scm-btn scm-btn--danger-outline"
