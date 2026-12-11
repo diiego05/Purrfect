@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import SystemConfig from '../models/SystemConfig';
 import { recordAuditLog } from '../utils/auditLogger';
+import { syncPoliciesAndCategoriesToRag } from '../services/ragIndexerService';
 
 // Default config values
 const DEFAULT_CONFIGS = [
@@ -162,6 +163,9 @@ export const updateConfigs = async (
     }));
 
     await SystemConfig.bulkWrite(bulkOps);
+    void syncPoliciesAndCategoriesToRag().catch((err) =>
+      console.warn('[RAG Sync] updateSystemConfigs error:', err),
+    );
 
     const adminId = (req as Request & { user?: { id: string } }).user?.id;
     await recordAuditLog({
@@ -200,6 +204,9 @@ export const resetToDefaults = async (
     }));
 
     await SystemConfig.bulkWrite(bulkOps);
+    void syncPoliciesAndCategoriesToRag().catch((err) =>
+      console.warn('[RAG Sync] resetSystemConfigs error:', err),
+    );
 
     const adminId = (req as Request & { user?: { id: string } }).user?.id;
     await recordAuditLog({
