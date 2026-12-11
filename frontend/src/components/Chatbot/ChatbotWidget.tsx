@@ -2,7 +2,11 @@ import { useState, useEffect, useRef, Fragment, type MouseEvent } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useChatbot } from '../../context/ChatbotContext';
 import { aiChatApi } from '../../services/aiChatApi';
-import type { ChatMessage, ChatSuggestedCourse } from '../../types/aiChat';
+import type {
+  AiQuotaInfo,
+  ChatMessage,
+  ChatSuggestedCourse,
+} from '../../types/aiChat';
 import {
   IconlyArrowRight,
   IconlyAward,
@@ -37,8 +41,23 @@ const DEFAULT_QUICK_SUGGESTIONS = [
   'Gợi ý lộ trình học lập trình Web',
 ];
 
+const extractCourseSlugFromPath = (path: string): string | null => {
+  const cleanPath = path.split('?')[0].replace(/\/+$/, '');
+  const learnMatch = cleanPath.match(
+    /^\/(?:learning|learn|hoc-tap)\/([^/]+)$/,
+  );
+  if (learnMatch) return decodeURIComponent(learnMatch[1]);
+  const courseLearnMatch = cleanPath.match(
+    /^\/courses\/([^/]+)\/(?:learn|learning)$/,
+  );
+  if (courseLearnMatch) return decodeURIComponent(courseLearnMatch[1]);
+  const courseDetailMatch = cleanPath.match(/^\/(?:courses|course)\/([^/]+)$/);
+  if (courseDetailMatch) return decodeURIComponent(courseDetailMatch[1]);
+  return null;
+};
+
 export const ChatbotWidget = () => {
-  const { navigate, currentPath } = useAuth();
+  const { navigate, currentPath, isAuthenticated } = useAuth();
   const {
     isOpen,
     isMinimized,
@@ -51,6 +70,7 @@ export const ChatbotWidget = () => {
     DEFAULT_WELCOME_MESSAGE,
   ]);
   const [isLoading, setIsLoading] = useState(false);
+  const [quota, setQuota] = useState<AiQuotaInfo | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>(
     DEFAULT_QUICK_SUGGESTIONS,
   );
@@ -103,10 +123,35 @@ export const ChatbotWidget = () => {
     };
   }, []);
 
-  // Xử lý gửi tin nhắn dạng Server-Sent Events (SSE) Token Streaming (< 3s)
+  // Tải hạn mức hỏi AI hôm nay khi mở chat hoặc đổi trạng thái đăng nhập
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    aiChatApi
+      .getQuota()
+      .then((res) => {
+        if (!cancelled && res.success && res.data) {
+          setQuota(res.data);
+        }
+      })
+      .catch(() => {
+        // Bỏ qua lỗi tạm thời
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, isAuthenticated]);
+
+  const isQuotaExhausted = Boolean(
+    quota && !quota.unlimited && quota.remaining !== null && quota.remaining <= 0,
+  );
+
+  // Xử lý gửi tin nhắn dạng Server-Sent Events (SSE) Token Streaming thật từ Gemini RAG
   const handleSendMessage = async (textToSend?: string) => {
     const query = (textToSend || inputText).trim();
-    if (!query || isLoading) return;
+    if (!query || isLoading || isQuotaExhausted) return;
+
+    const activeCourseSlug = extractCourseSlugFromPath(currentPath);
 
     const userMsgId = getMsgId('user');
     const newUserMsg: ChatMessage = {
@@ -129,44 +174,59 @@ export const ChatbotWidget = () => {
     setIsLoading(true);
     setFallbackInfo(null);
 
-    await aiChatApi.sendMessageStream(query, {
-      onToken: (token) => {
-        setMessages((prev) =>
-          prev.map((msg) =>
-            msg.id === assistantMsgId
-              ? { ...msg, content: msg.content + token }
-              : msg,
-          ),
-        );
+    await aiChatApi.sendMessageStream(
+      query,
+      {
+        onToken: (token) => {
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === assistantMsgId
+                ? { ...msg, content: msg.content + token }
+                : msg,
+            ),
+          );
+        },
+        onDone: ({ suggestedCourses, sources, quota: updatedQuota }) => {
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === assistantMsgId
+                ? { ...msg, suggestedCourses, sources }
+                : msg,
+            ),
+          );
+          if (updatedQuota) {
+            setQuota(updatedQuota);
+          }
+          setIsLoading(false);
+        },
+        onError: (errorMessage, meta) => {
+          if (meta?.quota) {
+            setQuota(meta.quota);
+          }
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === assistantMsgId
+                ? {
+                    ...msg,
+                    content:
+                      errorMessage ||
+                      'Trợ lý AI đang bận phản hồi. Bạn có thể tham khảo Danh mục khóa học nổi bật hoặc gửi yêu cầu tới bộ phận Hỗ trợ khách hàng.',
+                  }
+                : msg,
+            ),
+          );
+          if (meta?.status !== 429) {
+            setFallbackInfo({
+              message:
+                errorMessage || 'Dịch vụ AI đang gặp gián đoạn tạm thời.',
+              supportEmail: 'support@purrfect.vn',
+            });
+          }
+          setIsLoading(false);
+        },
       },
-      onDone: ({ suggestedCourses }) => {
-        setMessages((prev) =>
-          prev.map((msg) =>
-            msg.id === assistantMsgId ? { ...msg, suggestedCourses } : msg,
-          ),
-        );
-        setIsLoading(false);
-      },
-      onError: (errorMessage) => {
-        setMessages((prev) =>
-          prev.map((msg) =>
-            msg.id === assistantMsgId
-              ? {
-                  ...msg,
-                  content:
-                    errorMessage ||
-                    'Trợ lý AI đang bận phản hồi. Bạn có thể tham khảo Danh mục khóa học nổi bật hoặc gửi yêu cầu tới bộ phận Hỗ trợ khách hàng.',
-                }
-              : msg,
-          ),
-        );
-        setFallbackInfo({
-          message: errorMessage || 'Dịch vụ AI đang gặp gián đoạn tạm thời.',
-          supportEmail: 'support@purrfect.com',
-        });
-        setIsLoading(false);
-      },
-    });
+      activeCourseSlug ? { courseSlug: activeCourseSlug } : undefined,
+    );
   };
 
   // Nhấn Enter để gửi
@@ -295,6 +355,15 @@ export const ChatbotWidget = () => {
               <h3 id="chatbot-header-title" className="chatbot-title">
                 Trợ lý AI Purrfect
               </h3>
+              {quota && (
+                <span
+                  className={`chatbot-quota-pill ${isQuotaExhausted ? 'chatbot-quota-pill--empty' : ''}`}
+                >
+                  {quota.unlimited
+                    ? 'RAG • Không giới hạn'
+                    : `Còn ${quota.remaining ?? 0}/${quota.limit ?? 0} lượt hôm nay`}
+                </span>
+              )}
             </div>
           </div>
 
@@ -526,18 +595,24 @@ export const ChatbotWidget = () => {
                 ref={inputRef}
                 type="text"
                 className="chatbot-input"
-                placeholder="Nhập câu hỏi cần tư vấn..."
+                placeholder={
+                  isQuotaExhausted
+                    ? isAuthenticated
+                      ? 'Bạn đã hết lượt hỏi hôm nay...'
+                      : 'Hết lượt khách — Đăng nhập để có 50 lượt/ngày'
+                    : 'Nhập câu hỏi cần tư vấn...'
+                }
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 onKeyDown={handleKeyDown}
-                disabled={isLoading}
+                disabled={isLoading || isQuotaExhausted}
                 aria-label="Nội dung câu hỏi tư vấn"
               />
               <button
                 type="button"
                 className="chatbot-send-btn"
                 onClick={() => handleSendMessage()}
-                disabled={!inputText.trim() || isLoading}
+                disabled={!inputText.trim() || isLoading || isQuotaExhausted}
                 aria-label="Gửi tin nhắn"
               >
                 <IconlySend size={17} color="currentColor" />

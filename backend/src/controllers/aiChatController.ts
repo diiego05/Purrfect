@@ -5,52 +5,94 @@ import {
   chat,
   streamChat,
   getQuickSuggestions,
+  resolveContextCourseId,
 } from '../services/aiChatService';
+import {
+  getAiQuotaStatus,
+  refundAiQuota,
+  reserveAiQuota,
+  resetAiQuotaForSubject,
+  resolveAiQuotaSubject,
+} from '../services/aiQuotaService';
+import {
+  getRagStats,
+  reindexAllKnowledgeBase,
+} from '../services/ragIndexerService';
+
+const MAX_PROMPT_LENGTH = 1500;
+
+function extractPromptAndCourse(req: AuthRequest) {
+  const userPrompt = String(req.body.userPrompt || req.body.message || '').trim();
+  const courseId = req.body.courseId ? String(req.body.courseId).trim() : null;
+  const courseSlug = req.body.courseSlug
+    ? String(req.body.courseSlug).trim()
+    : null;
+  return { userPrompt, courseId, courseSlug };
+}
 
 /**
  * POST /api/v1/ai/chat hoặc POST /api/ai/chat
- * Khớp chuẩn Lược đồ tuần tự 3.2.21:
- * POST /api/v1/ai/chat (courseId, userPrompt)
- * -> saveMessage(studentId, courseId, role = 'USER', prompt = userPrompt)
- * -> POST /ai/v1/rag/query (courseId, userPrompt)
- * -> saveMessage(studentId, courseId, role = 'ASSISTANT', responseText)
- * -> 200 OK (fullResponse)
  */
 export const sendChatMessage = async (
   req: AuthRequest,
   res: Response,
 ): Promise<void> => {
-  try {
-    const userPrompt = (req.body.userPrompt || req.body.message || '')
-      .toString()
-      .trim();
-    const courseId = req.body.courseId || null;
+  const { userPrompt, courseId, courseSlug } = extractPromptAndCourse(req);
 
-    if (!userPrompt || userPrompt.length === 0) {
-      res.status(400).json({
+  if (!userPrompt) {
+    res.status(400).json({
+      success: false,
+      message: 'Vui lòng nhập câu hỏi của bạn.',
+    });
+    return;
+  }
+
+  if (userPrompt.length > MAX_PROMPT_LENGTH) {
+    res.status(400).json({
+      success: false,
+      message: `Câu hỏi quá dài (tối đa ${MAX_PROMPT_LENGTH} ký tự).`,
+    });
+    return;
+  }
+
+  const subject = resolveAiQuotaSubject(req);
+  let reserved = false;
+
+  try {
+    const quotaResult = await reserveAiQuota(subject);
+    if (!quotaResult.allowed) {
+      res.status(429).json({
         success: false,
-        message: 'Vui lòng nhập câu hỏi của bạn.',
+        code: 'QUOTA_EXCEEDED',
+        message:
+          subject.subjectType === 'GUEST'
+            ? `Bạn đã hết ${quotaResult.quota.limit} lượt hỏi Trợ lý AI miễn phí hôm nay. Hãy đăng nhập để nhận đến 50 lượt/ngày!`
+            : `Bạn đã dùng hết hạn mức ${quotaResult.quota.limit} lượt hỏi Trợ lý AI hôm nay. Hạn mức sẽ tự động làm mới vào ngày mai!`,
+        quota: quotaResult.quota,
       });
       return;
     }
+    reserved = quotaResult.reserved;
 
+    const resolvedCourseId = await resolveContextCourseId(courseId, courseSlug);
     const studentId = req.user ? String(req.user._id) : null;
 
-    // Bước 1: saveMessage(studentId, courseId, role = 'USER', prompt = userPrompt)
     await saveMessage({
       studentId,
-      courseId,
+      courseId: resolvedCourseId,
       role: 'USER',
       prompt: userPrompt,
     });
 
-    // Gọi RAG Service (không giới hạn lượt hỏi / token)
-    const aiResponse = await chat(userPrompt, courseId);
+    const aiResponse = await chat(userPrompt, {
+      user: req.user,
+      courseId: resolvedCourseId,
+      courseSlug,
+    });
 
-    // Bước 2: saveMessage(studentId, courseId, role = 'ASSISTANT', responseText)
     await saveMessage({
       studentId,
-      courseId,
+      courseId: resolvedCourseId,
       role: 'ASSISTANT',
       prompt: aiResponse.message,
     });
@@ -60,10 +102,17 @@ export const sendChatMessage = async (
       data: {
         message: aiResponse.message,
         suggestedCourses: aiResponse.suggestedCourses,
+        sources: aiResponse.sources,
+        ragMode: aiResponse.ragMode,
+        quota: quotaResult.quota,
       },
+      quota: quotaResult.quota,
     });
-  } catch {
-    // Exception Flow 3a: Dịch vụ AI gián đoạn
+  } catch (err) {
+    console.error('[AiChatController] sendChatMessage error:', err);
+    if (reserved) {
+      await refundAiQuota(subject);
+    }
     res.status(503).json({
       success: false,
       message:
@@ -71,22 +120,22 @@ export const sendChatMessage = async (
       fallback: {
         faqUrl: '/faq',
         coursesUrl: '/courses',
-        supportEmail: 'support@purrfect.com',
+        supportEmail: 'support@purrfect.vn',
       },
     });
   }
 };
 
+/**
+ * POST /api/v1/ai/chat/stream hoặc POST /api/ai/chat/stream
+ */
 export const sendChatMessageStream = async (
   req: AuthRequest,
   res: Response,
 ): Promise<void> => {
-  const userPrompt = (req.body.userPrompt || req.body.message || '')
-    .toString()
-    .trim();
-  const courseId = req.body.courseId || null;
+  const { userPrompt, courseId, courseSlug } = extractPromptAndCourse(req);
 
-  if (!userPrompt || userPrompt.length === 0) {
+  if (!userPrompt) {
     res.status(400).json({
       success: false,
       message: 'Vui lòng nhập câu hỏi của bạn.',
@@ -94,12 +143,46 @@ export const sendChatMessageStream = async (
     return;
   }
 
+  if (userPrompt.length > MAX_PROMPT_LENGTH) {
+    res.status(400).json({
+      success: false,
+      message: `Câu hỏi quá dài (tối đa ${MAX_PROMPT_LENGTH} ký tự).`,
+    });
+    return;
+  }
+
+  const subject = resolveAiQuotaSubject(req);
+  let quotaResult;
+  try {
+    quotaResult = await reserveAiQuota(subject);
+  } catch (err) {
+    console.error('[AiChatController] quota reserve error:', err);
+    res.status(500).json({
+      success: false,
+      message: 'Không thể kiểm tra hạn mức AI lúc này. Vui lòng thử lại.',
+    });
+    return;
+  }
+
+  if (!quotaResult.allowed) {
+    res.status(429).json({
+      success: false,
+      code: 'QUOTA_EXCEEDED',
+      message:
+        subject.subjectType === 'GUEST'
+          ? `Bạn đã hết ${quotaResult.quota.limit} lượt hỏi Trợ lý AI miễn phí hôm nay. Hãy đăng nhập để nhận đến 50 lượt/ngày!`
+          : `Bạn đã dùng hết hạn mức ${quotaResult.quota.limit} lượt hỏi Trợ lý AI hôm nay. Hạn mức sẽ tự động làm mới vào ngày mai!`,
+      quota: quotaResult.quota,
+    });
+    return;
+  }
+
+  const resolvedCourseId = await resolveContextCourseId(courseId, courseSlug);
   const studentId = req.user ? String(req.user._id) : null;
 
-  // Bước 1: saveMessage(studentId, courseId, role = 'USER', prompt = userPrompt)
   await saveMessage({
     studentId,
-    courseId,
+    courseId: resolvedCourseId,
     role: 'USER',
     prompt: userPrompt,
   });
@@ -113,20 +196,23 @@ export const sendChatMessageStream = async (
   });
 
   try {
-    const stream = streamChat(userPrompt, courseId);
+    const stream = streamChat(userPrompt, {
+      user: req.user,
+      courseId: resolvedCourseId,
+      courseSlug,
+    });
     let fullResponseText = '';
 
     for await (const chunk of stream) {
       if (chunk.type === 'token') {
-        fullResponseText += chunk.token;
+        fullResponseText += chunk.token || '';
         res.write(
           `data: ${JSON.stringify({ type: 'token', token: chunk.token })}\n\n`,
         );
       } else if (chunk.type === 'done') {
-        // Bước 2: saveMessage(studentId, courseId, role = 'ASSISTANT', responseText)
         await saveMessage({
           studentId,
-          courseId,
+          courseId: resolvedCourseId,
           role: 'ASSISTANT',
           prompt: fullResponseText,
         });
@@ -135,12 +221,19 @@ export const sendChatMessageStream = async (
           `data: ${JSON.stringify({
             type: 'done',
             suggestedCourses: chunk.suggestedCourses || [],
+            sources: chunk.sources || [],
+            ragMode: chunk.ragMode || 'RULE_BASED',
+            quota: quotaResult.quota,
           })}\n\n`,
         );
       }
     }
     res.end();
-  } catch {
+  } catch (err) {
+    console.error('[AiChatController] sendChatMessageStream error:', err);
+    if (quotaResult.reserved) {
+      await refundAiQuota(subject);
+    }
     res.write(
       `data: ${JSON.stringify({
         type: 'error',
@@ -153,7 +246,6 @@ export const sendChatMessageStream = async (
 
 /**
  * GET /api/v1/ai/messages hoặc GET /api/ai/messages
- * Lấy lịch sử tin nhắn ChatMessage của học viên
  */
 export const getChatMessages = async (
   req: AuthRequest,
@@ -190,46 +282,60 @@ export const getChatMessages = async (
 
 /**
  * GET /api/v1/ai/quota hoặc GET /api/ai/quota
- * Trả về trạng thái không giới hạn lượt hỏi (giữ tương thích ngược endpoint)
  */
 export const getAiQuota = async (
-  _req: AuthRequest,
+  req: AuthRequest,
   res: Response,
 ): Promise<void> => {
-  res.json({
-    success: true,
-    data: {
-      used: 0,
-      limit: null,
-      remaining: null,
-      unlimited: true,
-    },
-  });
+  try {
+    const subject = resolveAiQuotaSubject(req);
+    const quota = await getAiQuotaStatus(subject);
+    res.json({
+      success: true,
+      data: quota,
+    });
+  } catch (err) {
+    console.error('[AiChatController] getAiQuota error:', err);
+    res.status(500).json({
+      success: false,
+      message: 'Không thể kiểm tra hạn mức Trợ lý AI.',
+    });
+  }
 };
 
 /**
  * POST /api/v1/ai/quota/reset hoặc POST /api/ai/quota/reset
- * Giữ tương thích ngược endpoint khi hệ thống không giới hạn lượt hỏi
+ * Chỉ Quản trị viên (Admin) mới được phép đặt lại hạn mức
  */
 export const resetAiQuota = async (
-  _req: AuthRequest,
+  req: AuthRequest,
   res: Response,
 ): Promise<void> => {
-  res.json({
-    success: true,
-    message: 'Trợ lý AI hoạt động không giới hạn lượt hỏi.',
-    data: {
-      used: 0,
-      limit: null,
-      remaining: null,
-      unlimited: true,
-    },
-  });
+  try {
+    const targetUserId = req.body?.userId ? String(req.body.userId).trim() : '';
+    const targetSubjectKey = req.body?.subjectKey
+      ? String(req.body.subjectKey).trim()
+      : targetUserId
+        ? `user:${targetUserId}`
+        : resolveAiQuotaSubject(req).subjectKey;
+
+    await resetAiQuotaForSubject(targetSubjectKey);
+    res.json({
+      success: true,
+      message: 'Đã đặt lại hạn mức hỏi Trợ lý AI cho đối tượng chỉ định.',
+      data: { subjectKey: targetSubjectKey, used: 0 },
+    });
+  } catch (err) {
+    console.error('[AiChatController] resetAiQuota error:', err);
+    res.status(500).json({
+      success: false,
+      message: 'Không thể đặt lại hạn mức Trợ lý AI.',
+    });
+  }
 };
 
 /**
  * GET /api/v1/ai/suggestions hoặc GET /api/ai/suggestions
- * Lấy danh sách câu hỏi gợi ý nhanh
  */
 export const getAiSuggestions = async (
   _req: AuthRequest,
@@ -245,6 +351,53 @@ export const getAiSuggestions = async (
     res.status(500).json({
       success: false,
       message: 'Không thể lấy danh sách gợi ý.',
+    });
+  }
+};
+
+/**
+ * GET /api/v1/ai/rag/stats [Admin]
+ * Thống kê trạng thái Vector Store `rag_chunks`
+ */
+export const getRagKnowledgeStats = async (
+  _req: AuthRequest,
+  res: Response,
+): Promise<void> => {
+  try {
+    const stats = await getRagStats();
+    res.json({
+      success: true,
+      data: stats,
+    });
+  } catch (err) {
+    console.error('[AiChatController] getRagKnowledgeStats error:', err);
+    res.status(500).json({
+      success: false,
+      message: 'Không thể tải thống kê cơ sở tri thức RAG.',
+    });
+  }
+};
+
+/**
+ * POST /api/v1/ai/rag/reindex [Admin]
+ * Chủ động re-index toàn bộ tri thức RAG vào MongoDB `rag_chunks`
+ */
+export const reindexRagKnowledgeBase = async (
+  _req: AuthRequest,
+  res: Response,
+): Promise<void> => {
+  try {
+    const result = await reindexAllKnowledgeBase();
+    res.json({
+      success: true,
+      message: 'Đã đồng bộ lại toàn bộ cơ sở tri thức RAG thành công.',
+      data: result,
+    });
+  } catch (err) {
+    console.error('[AiChatController] reindexRagKnowledgeBase error:', err);
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi khi đồng bộ cơ sở tri thức RAG.',
     });
   }
 };

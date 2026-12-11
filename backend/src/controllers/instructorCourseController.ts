@@ -7,6 +7,7 @@ import { UserInteraction } from '../models/UserInteraction';
 import { AuthRequest } from '../middlewares/auth';
 import cloudinary from '../config/cloudinary';
 import { invalidateHomeCourseListsCache } from './courseController';
+import { syncCourseToRag } from '../services/ragIndexerService';
 
 /**
  * Helper tạo slug từ tiêu đề tiếng Việt
@@ -575,6 +576,9 @@ export const updateCourse = async (
 
     await course.save();
     void invalidateHomeCourseListsCache();
+    void syncCourseToRag(course._id).catch((err) =>
+      console.warn('[RAG Sync] updateCourse error:', err),
+    );
 
     res.status(200).json({
       success: true,
@@ -1030,6 +1034,9 @@ export const deleteOrDisableCourse = async (
       course.status = 'DISABLED';
       await course.save();
       void invalidateHomeCourseListsCache();
+      void syncCourseToRag(course._id).catch((err) =>
+        console.warn('[RAG Sync] disableCourse error:', err),
+      );
 
       res.status(200).json({
         success: true,
@@ -1046,6 +1053,9 @@ export const deleteOrDisableCourse = async (
     course.deletedAt = new Date();
     await course.save();
     void invalidateHomeCourseListsCache();
+    void syncCourseToRag(course._id).catch((err) =>
+      console.warn('[RAG Sync] deleteCourse error:', err),
+    );
 
     res.status(200).json({
       success: true,
@@ -1109,6 +1119,9 @@ export const toggleCourseStatus = async (
 
     await course.save();
     void invalidateHomeCourseListsCache();
+    void syncCourseToRag(course._id).catch((err) =>
+      console.warn('[RAG Sync] toggleCourseStatus error:', err),
+    );
 
     res.status(200).json({
       success: true,
@@ -1295,6 +1308,9 @@ export const approveCourse = async (
     course.rejectionReason = undefined;
     await course.save();
     void invalidateHomeCourseListsCache();
+    void syncCourseToRag(course._id).catch((err) =>
+      console.warn('[RAG Sync] approveCourse error:', err),
+    );
 
     const populated = await Course.findById(course._id)
       .populate('categoryId', 'name slug')
@@ -1348,6 +1364,9 @@ export const rejectCourse = async (
         : 'Nội dung khóa học chưa đạt tiêu chuẩn phê duyệt.';
     await course.save();
     void invalidateHomeCourseListsCache();
+    void syncCourseToRag(course._id).catch((err) =>
+      console.warn('[RAG Sync] rejectCourse error:', err),
+    );
 
     const populated = await Course.findById(course._id)
       .populate('categoryId', 'name slug')
@@ -1433,6 +1452,9 @@ export const updateLectureTranscript = async (
     }
 
     await course.save();
+    void syncCourseToRag(course._id).catch((err) =>
+      console.warn('[RAG Sync] updateLectureTranscript error:', err),
+    );
 
     res.status(200).json({
       success: true,
@@ -1536,6 +1558,9 @@ export const transcribeLectureWithAI = async (
           foundLecture.transcript = transcript;
           foundLecture.transcriptStatus = 'COMPLETED';
           await course.save();
+          void syncCourseToRag(course._id).catch((err) =>
+            console.warn('[RAG Sync] transcribeLectureWithAI error:', err),
+          );
 
           res.status(200).json({
             success: true,
