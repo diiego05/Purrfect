@@ -4,16 +4,29 @@ import type {
   AiChatApiResponse,
   AiQuotaInfo,
   ChatSuggestedCourse,
+  RagSourceItem,
 } from '../types/aiChat';
 
 const API_BASE = '/api/ai';
 
+export interface SendChatContext {
+  courseId?: string | null;
+  courseSlug?: string | null;
+}
+
 export const aiChatApi = {
   // 1. Gửi tin nhắn dạng thông thường (REST JSON)
-  async sendMessage(message: string): Promise<AiChatApiResponse> {
+  async sendMessage(
+    message: string,
+    context?: SendChatContext,
+  ): Promise<AiChatApiResponse> {
     const res = await authFetch(`${API_BASE}/chat`, {
       method: 'POST',
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({
+        message,
+        ...(context?.courseId ? { courseId: context.courseId } : {}),
+        ...(context?.courseSlug ? { courseSlug: context.courseSlug } : {}),
+      }),
     });
     return parseJsonSafe<AiChatApiResponse>(
       res,
@@ -21,17 +34,23 @@ export const aiChatApi = {
     );
   },
 
-  // 2. Gửi tin nhắn dạng Server-Sent Events (SSE) Token Streaming (< 3s)
+  // 2. Gửi tin nhắn dạng Server-Sent Events (SSE) Token Streaming thật từ Gemini RAG
   async sendMessageStream(
     message: string,
     callbacks: {
       onToken: (token: string) => void;
       onDone: (data: {
         suggestedCourses: ChatSuggestedCourse[];
+        sources?: RagSourceItem[];
+        ragMode?: string;
         quota?: AiQuotaInfo | null;
       }) => void;
-      onError: (errorMessage: string) => void;
+      onError: (
+        errorMessage: string,
+        meta?: { status?: number; code?: string; quota?: AiQuotaInfo | null },
+      ) => void;
     },
+    context?: SendChatContext,
   ): Promise<void> {
     const token = getAccessToken();
     const headers: Record<string, string> = {
@@ -46,18 +65,34 @@ export const aiChatApi = {
         method: 'POST',
         headers,
         credentials: 'include',
-        body: JSON.stringify({ message }),
+        body: JSON.stringify({
+          message,
+          ...(context?.courseId ? { courseId: context.courseId } : {}),
+          ...(context?.courseSlug ? { courseSlug: context.courseSlug } : {}),
+        }),
       });
 
       if (!response.ok) {
         let errMessage = 'Không thể kết nối đến Trợ lý AI.';
+        let errCode: string | undefined;
+        let errQuota: AiQuotaInfo | null | undefined;
         try {
-          const errData = await response.json();
+          const errData = (await response.json()) as {
+            message?: string;
+            code?: string;
+            quota?: AiQuotaInfo | null;
+          };
           if (errData.message) errMessage = errData.message;
+          errCode = errData.code;
+          errQuota = errData.quota;
         } catch {
           // Bỏ qua lỗi parse
         }
-        callbacks.onError(errMessage);
+        callbacks.onError(errMessage, {
+          status: response.status,
+          code: errCode,
+          quota: errQuota,
+        });
         return;
       }
 
@@ -89,6 +124,8 @@ export const aiChatApi = {
               } else if (parsed.type === 'done') {
                 callbacks.onDone({
                   suggestedCourses: parsed.suggestedCourses || [],
+                  sources: parsed.sources || [],
+                  ragMode: parsed.ragMode,
                   quota: parsed.quota,
                 });
               } else if (parsed.type === 'error') {
@@ -111,21 +148,6 @@ export const aiChatApi = {
       res,
       'Không thể tải hạn mức sử dụng AI',
     );
-  },
-
-  async resetQuota(): Promise<{
-    success: boolean;
-    data?: AiQuotaInfo;
-    message?: string;
-  }> {
-    const res = await authFetch(`${API_BASE}/quota/reset`, {
-      method: 'POST',
-    });
-    return parseJsonSafe<{
-      success: boolean;
-      data?: AiQuotaInfo;
-      message?: string;
-    }>(res, 'Không thể đặt lại hạn mức sử dụng AI');
   },
 
   async getSuggestions(): Promise<{ success: boolean; data?: string[] }> {

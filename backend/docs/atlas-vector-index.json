@@ -1,0 +1,27 @@
+{
+  "name": "rag_chunks_vector_index",
+  "type": "vectorSearch",
+  "collectionName": "rag_chunks",
+  "definition": {
+    "fields": [
+      {
+        "type": "vector",
+        "path": "embedding",
+        "numDimensions": 768,
+        "similarity": "cosine"
+      },
+      {
+        "type": "filter",
+        "path": "accessLevel"
+      },
+      {
+        "type": "filter",
+        "path": "courseId"
+      },
+      {
+        "type": "filter",
+        "path": "sourceType"
+      }
+    ]
+  }
+}
