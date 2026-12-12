@@ -9,6 +9,31 @@ import { parseApiJson } from '../utils/api';
 
 const PLAYLIST_API_BASE = '/api/playlists';
 
+const wait = (milliseconds: number) =>
+  new Promise<void>((resolve) => window.setTimeout(resolve, milliseconds));
+
+/**
+ * Render có thể trả 502/503/504 trong lúc service vừa cold-start qua proxy.
+ * Danh sách playlist là dữ liệu chỉ đọc nên có thể retry an toàn, thay vì
+ * hiển thị lỗi cho người dùng ngay ở lần gọi đầu tiên.
+ */
+const fetchPublicPlaylistsWithRetry = async (
+  url: string,
+): Promise<Response> => {
+  const retryDelays = [1200, 2500, 4500];
+
+  for (let attempt = 0; ; attempt += 1) {
+    const res = await authFetch(url);
+    const isTransientGatewayError = [502, 503, 504].includes(res.status);
+
+    if (!isTransientGatewayError || attempt >= retryDelays.length) {
+      return res;
+    }
+
+    await wait(retryDelays[attempt]);
+  }
+};
+
 /**
  * Lấy danh sách các playlist công khai (hỗ trợ tìm kiếm)
  */
@@ -16,7 +41,9 @@ export const fetchPublicPlaylists = async (
   search?: string,
 ): Promise<PublicPlaylistsResponse> => {
   const query = search ? `?search=${encodeURIComponent(search.trim())}` : '';
-  const res = await authFetch(`${PLAYLIST_API_BASE}/public${query}`);
+  const res = await fetchPublicPlaylistsWithRetry(
+    `${PLAYLIST_API_BASE}/public${query}`,
+  );
   return parseApiJson(res, 'Lỗi khi tải danh sách playlist công khai');
 };
 

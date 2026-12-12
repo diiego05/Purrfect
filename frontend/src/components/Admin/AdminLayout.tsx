@@ -41,7 +41,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 }) => {
   const { user, isAuthenticated, isLoading, logout, navigate } = useAuth();
   const { totalUnreadCount } = useChat();
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(
+    () => window.innerWidth <= 768,
+  );
 
   if (isLoading) {
     return (
@@ -319,10 +321,30 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
         </div>
       </aside>
 
+      {!isSidebarCollapsed && (
+        <button
+          type="button"
+          className="admin-sidebar-backdrop"
+          aria-label="Đóng menu quản trị"
+          onClick={() => setIsSidebarCollapsed(true)}
+        />
+      )}
+
       {/* Main Area */}
       <div className="admin-main-container">
         <header className="admin-topbar">
           <div className="admin-topbar-left">
+            <button
+              type="button"
+              className="admin-mobile-nav-toggle"
+              aria-label={
+                isSidebarCollapsed ? 'Mở menu quản trị' : 'Đóng menu quản trị'
+              }
+              aria-expanded={!isSidebarCollapsed}
+              onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
+            >
+              <span aria-hidden="true">☰</span>
+            </button>
             <div className="admin-breadcrumbs">
               <span>Admin</span>
               <span>/</span>

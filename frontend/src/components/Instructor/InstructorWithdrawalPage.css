@@ -137,6 +137,18 @@
   }
 }
 
+@media (max-width: 768px) {
+  .withdrawal-page,
+  .instructor-withdrawal-page {
+    padding: 16px;
+  }
+
+  .withdrawal-kpi-grid,
+  .wp-stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .wp-form-card,
 .wp-history-card {
   background: #ffffff;

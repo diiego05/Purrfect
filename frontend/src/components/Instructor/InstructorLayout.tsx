@@ -302,10 +302,32 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
         </div>
       </aside>
 
+      {!isSidebarCollapsed && (
+        <button
+          type="button"
+          className="instructor-sidebar-backdrop"
+          aria-label="Đóng menu giảng viên"
+          onClick={() => setIsSidebarCollapsed(true)}
+        />
+      )}
+
       {/* Main Container */}
       <div className="instructor-main-container">
         <header className="instructor-topbar">
           <div className="instructor-topbar-left">
+            <button
+              type="button"
+              className="instructor-mobile-nav-toggle"
+              aria-label={
+                isSidebarCollapsed
+                  ? 'Mở menu giảng viên'
+                  : 'Đóng menu giảng viên'
+              }
+              aria-expanded={!isSidebarCollapsed}
+              onClick={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
+            >
+              <span aria-hidden="true">☰</span>
+            </button>
             <div className="instructor-breadcrumbs">
               <span>Giảng viên</span>
               <span>/</span>

@@ -605,6 +605,40 @@
   .instructor-stats-page-container {
     padding: 16px;
   }
+
+  .instructor-stats-topbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .instructor-stats-title {
+    font-size: 23px;
+  }
+
+  .instructor-stats-actions,
+  .stats-header-actions {
+    width: 100%;
+    justify-content: stretch;
+    flex-wrap: wrap;
+  }
+
+  .instructor-stats-actions > button,
+  .stats-header-actions > button {
+    flex: 1 1 140px;
+    justify-content: center;
+  }
+
+  .stats-view-tabs {
+    width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .stats-tab-btn {
+    flex: 0 0 auto;
+  }
+
   .stats-cards-grid,
   .stats-cards-grid.revenue-grid {
     grid-template-columns: 1fr;
