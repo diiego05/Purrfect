@@ -1,7 +1,7 @@
 /* Course Search Page Styles */
 .search-page-root {
   min-height: 100vh;
-  background-color: #f8fafc;
+  background-color: #f7f7f5;
   padding-bottom: 5rem;
   color: #1e293b;
   font-family:
@@ -58,7 +58,7 @@
   flex-shrink: 0;
   background: #ffffff;
   border-radius: 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e4e4e7;
   padding: 1.5rem;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
   position: sticky;
@@ -71,7 +71,7 @@
   justify-content: space-between;
   margin-bottom: 1.25rem;
   padding-bottom: 0.85rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #e4e4e7;
 }
 
 .search-sidebar-title {
@@ -93,7 +93,7 @@
   display: block;
   font-size: 0.82rem;
   font-weight: 700;
-  color: #475569;
+  color: #3f3f46;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   margin-bottom: 0.45rem;
@@ -119,8 +119,8 @@
   width: 100%;
   padding: 0.65rem 2rem 0.65rem 2.25rem;
   border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
+  border: 1px solid #d4d4d8;
+  background: #fafafa;
   color: #0f172a;
   font-size: 0.88rem;
   outline: none;
@@ -154,8 +154,8 @@
   width: 100%;
   padding: 0.65rem 0.9rem;
   border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
+  border: 1px solid #d4d4d8;
+  background: #fafafa;
   color: #0f172a;
   font-size: 0.88rem;
   font-weight: 500;
@@ -200,7 +200,7 @@
 .search-results-meta-line {
   margin-bottom: 1.25rem;
   font-size: 0.95rem;
-  color: #64748b;
+  color: #52525b;
 }
 
 .search-results-count strong {
@@ -219,7 +219,7 @@
   background: #ffffff;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e4e4e7;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
@@ -237,7 +237,7 @@
 .search-empty-state {
   background: #ffffff;
   border-radius: 16px;
-  border: 1px dashed #cbd5e1;
+  border: 1px dashed #d4d4d8;
   padding: 4rem 2rem;
   text-align: center;
   max-width: 650px;
@@ -248,8 +248,8 @@
   width: 72px;
   height: 72px;
   margin: 0 auto 1.25rem;
-  background: #eff6ff;
-  border: 1px solid #dbeafe;
+  background: #f4f4f5;
+  border: 1px solid #e4e4e7;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -265,7 +265,7 @@
 
 .search-empty-desc {
   font-size: 0.95rem;
-  color: #64748b;
+  color: #52525b;
   line-height: 1.5;
   margin: 0 0 1.75rem;
 }
@@ -297,13 +297,13 @@
 }
 
 .search-empty-btn.secondary {
-  background: #f1f5f9;
-  color: #334155;
-  border: 1px solid #cbd5e1;
+  background: #f4f4f5;
+  color: #27272a;
+  border: 1px solid #d4d4d8;
 }
 
 .search-empty-btn.secondary:hover {
-  background: #e2e8f0;
+  background: #e4e4e7;
 }
 
 /* Responsive */

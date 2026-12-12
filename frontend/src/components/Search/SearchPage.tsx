@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   fetchCourses,
   fetchCategories,
@@ -25,6 +26,7 @@ const parseUrlQuery = (path: string): string => {
 
 export const SearchPage: React.FC = () => {
   const { navigate, currentPath } = useAuth();
+  const { t } = useLanguage();
 
   const [searchTerm, setSearchTerm] = useState<string>(() =>
     parseUrlQuery(currentPath),
@@ -186,7 +188,7 @@ export const SearchPage: React.FC = () => {
       {/* 1. Header Hero Banner */}
       <section className="search-header-hero">
         <div className="search-header-container">
-          <h1 className="search-hero-title">Khám phá tất cả khóa học</h1>
+          <h1 className="search-hero-title">{t('search_title')}</h1>
         </div>
       </section>
 
@@ -194,25 +196,30 @@ export const SearchPage: React.FC = () => {
       <main className="search-main-container">
         <div className="search-layout-wrapper">
           {/* Cột trái: Bộ lọc tìm kiếm & Ô từ khóa */}
-          <aside className="search-sidebar-filter" aria-label="Bộ lọc tìm kiếm">
+          <aside
+            className="search-sidebar-filter"
+            aria-label={t('search_filters')}
+          >
             <div className="search-sidebar-header">
-              <h3 className="search-sidebar-title">Bộ lọc tìm kiếm</h3>
+              <h3 className="search-sidebar-title">{t('search_filters')}</h3>
               {hasActiveFilters && (
                 <button
                   type="button"
                   className="search-reset-filter-btn"
                   onClick={handleResetFilters}
-                  title="Xóa tất cả bộ lọc"
+                  title={t('search_clear_filters')}
                 >
                   <IconlyClose size={13} color="currentColor" />
-                  <span>Xóa lọc</span>
+                  <span>{t('search_clear')}</span>
                 </button>
               )}
             </div>
 
             {/* Ô tìm kiếm từ khóa */}
             <div className="search-filter-section">
-              <label className="sidebar-filter-heading">Từ khóa tìm kiếm</label>
+              <label className="sidebar-filter-heading">
+                {t('search_keyword')}
+              </label>
               <div className="search-sidebar-input-box">
                 <span className="search-sidebar-input-icon" aria-hidden="true">
                   <IconlySearch size={16} color="#64748b" />
@@ -220,7 +227,7 @@ export const SearchPage: React.FC = () => {
                 <input
                   type="text"
                   className="search-sidebar-input"
-                  placeholder="Nhập tên khóa, kỹ năng..."
+                  placeholder={t('course_search_placeholder')}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   autoFocus={!searchTerm}
@@ -230,7 +237,7 @@ export const SearchPage: React.FC = () => {
                     type="button"
                     className="search-clear-btn"
                     onClick={() => setSearchTerm('')}
-                    title="Xóa tìm kiếm"
+                    title={t('search_clear_search')}
                   >
                     <IconlyClose size={14} color="#94a3b8" />
                   </button>
@@ -244,7 +251,7 @@ export const SearchPage: React.FC = () => {
                 htmlFor="filter-category"
                 className="sidebar-filter-heading"
               >
-                Ngành học
+                {t('search_category')}
               </label>
               <select
                 id="filter-category"
@@ -252,7 +259,7 @@ export const SearchPage: React.FC = () => {
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
               >
-                <option value="all">Tất cả ngành học</option>
+                <option value="all">{t('search_all_categories')}</option>
                 {categories.map((cat) => (
                   <option key={cat.slug} value={cat.slug}>
                     {cat.name}
@@ -264,7 +271,7 @@ export const SearchPage: React.FC = () => {
             {/* Bộ lọc Trình độ */}
             <div className="search-filter-section">
               <label htmlFor="filter-level" className="sidebar-filter-heading">
-                Trình độ
+                {t('search_level')}
               </label>
               <select
                 id="filter-level"
@@ -272,17 +279,17 @@ export const SearchPage: React.FC = () => {
                 value={selectedLevel}
                 onChange={(e) => setSelectedLevel(e.target.value)}
               >
-                <option value="all">Tất cả trình độ</option>
-                <option value="beginner">Cơ bản (Beginner)</option>
-                <option value="intermediate">Trung cấp (Intermediate)</option>
-                <option value="advanced">Nâng cao (Advanced)</option>
+                <option value="all">{t('search_all_levels')}</option>
+                <option value="beginner">{t('search_beginner')}</option>
+                <option value="intermediate">{t('search_intermediate')}</option>
+                <option value="advanced">{t('search_advanced')}</option>
               </select>
             </div>
 
             {/* Bộ lọc Học phí */}
             <div className="search-filter-section">
               <label htmlFor="filter-price" className="sidebar-filter-heading">
-                Học phí
+                {t('search_price')}
               </label>
               <select
                 id="filter-price"
@@ -292,16 +299,16 @@ export const SearchPage: React.FC = () => {
                   setSelectedPrice(e.target.value as 'all' | 'free' | 'paid')
                 }
               >
-                <option value="all">Tất cả mức giá</option>
-                <option value="paid">Có phí</option>
-                <option value="free">Miễn phí</option>
+                <option value="all">{t('search_all_prices')}</option>
+                <option value="paid">{t('search_paid')}</option>
+                <option value="free">{t('search_free')}</option>
               </select>
             </div>
 
             {/* Sắp xếp */}
             <div className="search-filter-section">
               <label htmlFor="filter-sort" className="sidebar-filter-heading">
-                Sắp xếp theo
+                {t('search_sort_by')}
               </label>
               <select
                 id="filter-sort"
@@ -318,11 +325,11 @@ export const SearchPage: React.FC = () => {
                   )
                 }
               >
-                <option value="newest">Mới nhất</option>
-                <option value="popular">Phổ biến nhất</option>
-                <option value="rating">Đánh giá cao nhất</option>
-                <option value="price-low">Giá: Thấp đến Cao</option>
-                <option value="price-high">Giá: Cao đến Thấp</option>
+                <option value="newest">{t('search_newest')}</option>
+                <option value="popular">{t('search_popular')}</option>
+                <option value="rating">{t('search_top_rated')}</option>
+                <option value="price-low">{t('search_price_low_high')}</option>
+                <option value="price-high">{t('search_price_high_low')}</option>
               </select>
             </div>
           </aside>
@@ -332,11 +339,13 @@ export const SearchPage: React.FC = () => {
             {/* Thông tin số lượng kết quả */}
             <div className="search-results-meta-line">
               <span className="search-results-count">
-                Tìm thấy <strong>{courses.length}</strong> khóa học
+                {t('search_found')} <strong>{courses.length}</strong>{' '}
+                {t('search_courses')}
                 {debouncedQuery && (
                   <>
                     {' '}
-                    cho từ khóa &quot;<strong>{debouncedQuery}</strong>&quot;
+                    {t('search_for_keyword')} &quot;
+                    <strong>{debouncedQuery}</strong>&quot;
                   </>
                 )}
               </span>
@@ -418,8 +427,8 @@ export const SearchPage: React.FC = () => {
                       disabled={loadingMore}
                     >
                       {loadingMore
-                        ? 'Đang tải thêm khóa học...'
-                        : `Xem thêm khóa học (còn ${courses.length - visibleCount} khóa)`}
+                        ? t('search_loading_more')
+                        : `${t('search_load_more')} (${t('search_remaining')} ${courses.length - visibleCount})`}
                     </button>
                   </div>
                 )}
@@ -430,12 +439,12 @@ export const SearchPage: React.FC = () => {
                   <IconlySearch size={36} color="#111111" />
                 </div>
                 <h3 className="search-empty-title">
-                  Không tìm thấy khóa học nào phù hợp
+                  {t('search_empty_title')}
                 </h3>
                 <p className="search-empty-desc">
                   {debouncedQuery
-                    ? `Không có kết quả nào cho "${debouncedQuery}". Bạn thử kiểm tra lỗi chính tả hoặc tìm với từ khóa chung hơn nhé.`
-                    : 'Hiện không có khóa học nào khớp với các bộ lọc bạn đã chọn.'}
+                    ? `${t('search_no_results_for')} "${debouncedQuery}". ${t('search_no_results_hint')}`
+                    : t('search_empty_desc')}
                 </p>
                 <div className="search-empty-actions">
                   <button
@@ -443,14 +452,14 @@ export const SearchPage: React.FC = () => {
                     className="search-empty-btn primary"
                     onClick={handleResetFilters}
                   >
-                    Xóa tất cả bộ lọc
+                    {t('search_clear_filters')}
                   </button>
                   <button
                     type="button"
                     className="search-empty-btn secondary"
                     onClick={() => navigate('/')}
                   >
-                    Về trang chủ
+                    {t('search_back_home')}
                   </button>
                 </div>
               </div>

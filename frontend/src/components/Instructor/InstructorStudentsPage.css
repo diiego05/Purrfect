@@ -185,6 +185,24 @@
   box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.12);
 }
 
+@media (max-width: 768px) {
+  .instructor-students-page,
+  .students-page-container {
+    padding-inline: 16px;
+  }
+
+  .students-toolbar-card {
+    padding: 12px;
+    align-items: stretch;
+  }
+
+  .students-search-box {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
 .btn-clear-search {
   position: absolute;
   right: 10px;

@@ -448,6 +448,96 @@
   color: #b91c1c;
 }
 
+@media (max-width: 768px) {
+  .instructor-page,
+  .course-editor-page {
+    padding: 1rem 1rem 4rem;
+  }
+
+  .instructor-header {
+    align-items: stretch;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .instructor-title,
+  .course-editor-title {
+    font-size: 23px;
+  }
+
+  .btn-create-course {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .instructor-stats-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .instructor-toolbar {
+    align-items: stretch;
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .instructor-filter-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 3px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .filter-tab-btn {
+    flex: 0 0 auto;
+  }
+
+  .instructor-search-box {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .instructor-course-row {
+    padding: 14px;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .instructor-course-thumb {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .instructor-course-actions {
+    width: 100%;
+  }
+
+  .instructor-course-actions > button,
+  .instructor-course-actions > a {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .course-editor-topbar {
+    align-items: flex-start;
+    gap: 12px;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 420px) {
+  .instructor-course-meta {
+    gap: 8px 12px;
+  }
+
+  .instructor-course-actions > button,
+  .instructor-course-actions > a {
+    width: 100%;
+  }
+}
+
 /* ==========================================================================
    5. MODAL SOẠN THẢO KHÓA HỌC (3 TABS: THÔNG TIN, ĐỀ CƯƠNG, HỌC PHÍ)
    ========================================================================== */
