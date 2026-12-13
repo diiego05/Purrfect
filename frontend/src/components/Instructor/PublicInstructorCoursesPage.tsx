@@ -10,7 +10,6 @@ import {
   IconlyStar,
   IconlyUserGroup,
   IconlyAward,
-  IconlyShield,
   IconlyDocument,
 } from '../Onboarding/IconlyIcons';
 import './PublicInstructorCoursesPage.css';
@@ -114,21 +113,6 @@ export const PublicInstructorCoursesPage: React.FC<
 
   return (
     <div className="public-instructor-page">
-      {/* 1. Breadcrumb bar */}
-      <nav className="public-ins-breadcrumb-bar">
-        <div className="public-ins-breadcrumb-container">
-          <span className="link" onClick={() => navigate('/')}>
-            Trang chủ
-          </span>
-          <span className="sep">/</span>
-          <span className="link" onClick={() => navigate('/categories/all')}>
-            Khám phá khóa học
-          </span>
-          <span className="sep">/</span>
-          <span className="current">Giảng viên: {instructorName}</span>
-        </div>
-      </nav>
-
       {/* 2. Profile Hero Header */}
       <section className="public-ins-profile-hero">
         <div className="public-ins-hero-container">
@@ -145,17 +129,13 @@ export const PublicInstructorCoursesPage: React.FC<
           </div>
 
           <div className="public-ins-hero-info">
-            <div className="public-ins-hero-badge">
-              <IconlyShield size={14} color="#60a5fa" />
-              <span>Giảng viên đối tác chính thức</span>
-            </div>
             <h1 className="public-ins-hero-name">{instructorName}</h1>
             <p className="public-ins-hero-headline">{instructorHeadline}</p>
             <p className="public-ins-hero-bio">{instructorBio}</p>
 
             <div className="public-ins-hero-stats">
               <div className="public-ins-stat-pill">
-                <IconlyAward size={18} color="#60a5fa" />
+                <IconlyAward size={18} color="currentColor" />
                 <span>
                   <strong>
                     {stats?.totalCourses || data?.courses?.length || 0}
@@ -164,7 +144,7 @@ export const PublicInstructorCoursesPage: React.FC<
                 </span>
               </div>
               <div className="public-ins-stat-pill">
-                <IconlyUserGroup size={18} color="#60a5fa" />
+                <IconlyUserGroup size={18} color="currentColor" />
                 <span>
                   <strong>
                     {(stats?.totalStudents || 0).toLocaleString('vi-VN')}

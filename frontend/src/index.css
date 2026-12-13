@@ -93,3 +93,39 @@ ul {
   flex-direction: column;
   overflow-x: clip;
 }
+
+/* Shared text badge treatment across public, learner, instructor, and admin UI. */
+:is([class*='badge'], [class*='pill'], [class*='chip'], [class*='tag']):not(
+  [class*='icon-badge'],
+  [class*='badge-icon'],
+  .admin-notification-badge,
+  .instructor-notification-badge,
+  .notification-badge,
+  .header-count-badge,
+  .discussion-count-badge,
+  .chat-unread-badge,
+  .cart-drawer-badge,
+  .wishlist-drawer-badge,
+  .chatbot-avatar-badge,
+  .course-card-badge-placeholder,
+  .tab-pill-select,
+  .vnpay-badge-logo,
+  .cart-page-item-meta-tags,
+  .chat-conv-badges,
+  .chat-filter-pills,
+  .course-hero-badges,
+  .csm-filter-pills,
+  .discussion-filter-chips,
+  .learning-badges-row,
+  .lesson-tags-cell,
+  .playlist-course-meta-tags,
+  .playlist-hero-badges,
+  .rejection-preset-chips,
+  .skills-badge-wrap,
+  .skills-pills-grid,
+  .students-course-pills,
+  .quiz-badge-wrap
+) {
+  border-radius: 0 8px 0 8px !important;
+  font-style: italic !important;
+}

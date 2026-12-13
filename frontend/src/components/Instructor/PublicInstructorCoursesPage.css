@@ -4,44 +4,9 @@
   padding-bottom: 60px;
 }
 
-/* Breadcrumb */
-.public-ins-breadcrumb-bar {
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
-  padding: 14px 24px;
-}
-
-.public-ins-breadcrumb-container {
-  max-width: 1280px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.88rem;
-  color: #64748b;
-}
-
-.public-ins-breadcrumb-container span.link {
-  color: #111111;
-  cursor: pointer;
-}
-
-.public-ins-breadcrumb-container span.link:hover {
-  text-decoration: underline;
-}
-
-.public-ins-breadcrumb-container span.sep {
-  color: #cbd5e1;
-}
-
-.public-ins-breadcrumb-container span.current {
-  color: #0f172a;
-  font-weight: 600;
-}
-
 /* Hero Banner */
 .public-ins-profile-hero {
-  background: linear-gradient(135deg, #0b192c 0%, #1e3a8a 100%);
+  background: linear-gradient(135deg, #111111 0%, #262626 100%);
   color: #ffffff;
   padding: 48px 24px;
 }
@@ -81,21 +46,6 @@
   flex: 1;
 }
 
-.public-ins-hero-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 20px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #93c5fd;
-  margin-bottom: 12px;
-  backdrop-filter: blur(4px);
-}
-
 .public-ins-hero-name {
   font-size: 2rem;
   font-weight: 800;
@@ -106,7 +56,7 @@
 
 .public-ins-hero-headline {
   font-size: 1.05rem;
-  color: #bfdbfe;
+  color: #e5e5e5;
   margin: 0 0 14px;
   line-height: 1.5;
   font-weight: 500;
@@ -114,7 +64,7 @@
 
 .public-ins-hero-bio {
   font-size: 0.92rem;
-  color: #e2e8f0;
+  color: #e5e5e5;
   line-height: 1.6;
   margin: 0 0 20px;
   max-width: 800px;
@@ -147,7 +97,7 @@
 
 .public-ins-stat-pill strong {
   font-size: 1.05rem;
-  color: #60a5fa;
+  color: #ffffff;
 }
 
 /* Main Content: Courses Section */

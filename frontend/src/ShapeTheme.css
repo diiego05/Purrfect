@@ -58,8 +58,27 @@ body
     [class*='avatar']
   ):not([class*='icon']):not([class*='count']):not([class*='unread']):not(
     [class*='notification']
-  ):not([class*='drawer-badge']) {
-  border-radius: 3px 8px 3px 8px !important;
+  ):not([class*='drawer-badge']):not(
+    .cart-page-item-meta-tags,
+    .chat-conv-badges,
+    .chat-filter-pills,
+    .course-hero-badges,
+    .csm-filter-pills,
+    .course-card-badge-placeholder,
+    .discussion-filter-chips,
+    .learning-badges-row,
+    .lesson-tags-cell,
+    .playlist-course-meta-tags,
+    .playlist-hero-badges,
+    .rejection-preset-chips,
+    .skills-badge-wrap,
+    .skills-pills-grid,
+    .students-course-pills,
+    .quiz-badge-wrap,
+    .tab-pill-select
+  ) {
+  border-radius: 0 8px 0 8px !important;
+  font-style: italic !important;
 }
 
 /* Search text stays inside a regular input; the enclosing search frame gets the shape. */
