@@ -18,7 +18,7 @@ import { aiChatRateLimiter } from '../middlewares/aiRateLimit';
 
 const router = Router();
 
-// Chat RAG - bảo vệ bằng Rate-limit theo IP + Quota theo ngày (Guest & User)
+// Chat RAG - bảo vệ bằng Rate-limit chống spam theo IP (không giới hạn quota lượt hỏi)
 router.post(
   '/chat',
   aiChatRateLimiter,
@@ -35,10 +35,8 @@ router.post(
 // Lịch sử tin nhắn ChatMessage
 router.get('/messages', authenticateToken, getChatMessages);
 
-// Kiểm tra hạn mức hỏi AI hôm nay (Guest theo IP, User theo tài khoản)
+// Quota - không giới hạn lượt hỏi (giữ endpoint tương thích ngược)
 router.get('/quota', optionalAuthenticateToken, getAiQuota);
-
-// Chỉ Admin mới được phép reset quota
 router.post('/quota/reset', authenticateToken, requireAdmin, resetAiQuota);
 
 // Gợi ý câu hỏi nhanh - public

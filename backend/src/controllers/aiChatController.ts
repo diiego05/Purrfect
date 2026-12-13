@@ -8,13 +8,6 @@ import {
   resolveContextCourseId,
 } from '../services/aiChatService';
 import {
-  getAiQuotaStatus,
-  refundAiQuota,
-  reserveAiQuota,
-  resetAiQuotaForSubject,
-  resolveAiQuotaSubject,
-} from '../services/aiQuotaService';
-import {
   getRagStats,
   reindexAllKnowledgeBase,
 } from '../services/ragIndexerService';
@@ -55,25 +48,7 @@ export const sendChatMessage = async (
     return;
   }
 
-  const subject = resolveAiQuotaSubject(req);
-  let reserved = false;
-
   try {
-    const quotaResult = await reserveAiQuota(subject);
-    if (!quotaResult.allowed) {
-      res.status(429).json({
-        success: false,
-        code: 'QUOTA_EXCEEDED',
-        message:
-          subject.subjectType === 'GUEST'
-            ? `Bạn đã hết ${quotaResult.quota.limit} lượt hỏi Trợ lý AI miễn phí hôm nay. Hãy đăng nhập để nhận đến 50 lượt/ngày!`
-            : `Bạn đã dùng hết hạn mức ${quotaResult.quota.limit} lượt hỏi Trợ lý AI hôm nay. Hạn mức sẽ tự động làm mới vào ngày mai!`,
-        quota: quotaResult.quota,
-      });
-      return;
-    }
-    reserved = quotaResult.reserved;
-
     const resolvedCourseId = await resolveContextCourseId(courseId, courseSlug);
     const studentId = req.user ? String(req.user._id) : null;
 
@@ -104,15 +79,10 @@ export const sendChatMessage = async (
         suggestedCourses: aiResponse.suggestedCourses,
         sources: aiResponse.sources,
         ragMode: aiResponse.ragMode,
-        quota: quotaResult.quota,
       },
-      quota: quotaResult.quota,
     });
   } catch (err) {
     console.error('[AiChatController] sendChatMessage error:', err);
-    if (reserved) {
-      await refundAiQuota(subject);
-    }
     res.status(503).json({
       success: false,
       message:
@@ -147,32 +117,6 @@ export const sendChatMessageStream = async (
     res.status(400).json({
       success: false,
       message: `Câu hỏi quá dài (tối đa ${MAX_PROMPT_LENGTH} ký tự).`,
-    });
-    return;
-  }
-
-  const subject = resolveAiQuotaSubject(req);
-  let quotaResult;
-  try {
-    quotaResult = await reserveAiQuota(subject);
-  } catch (err) {
-    console.error('[AiChatController] quota reserve error:', err);
-    res.status(500).json({
-      success: false,
-      message: 'Không thể kiểm tra hạn mức AI lúc này. Vui lòng thử lại.',
-    });
-    return;
-  }
-
-  if (!quotaResult.allowed) {
-    res.status(429).json({
-      success: false,
-      code: 'QUOTA_EXCEEDED',
-      message:
-        subject.subjectType === 'GUEST'
-          ? `Bạn đã hết ${quotaResult.quota.limit} lượt hỏi Trợ lý AI miễn phí hôm nay. Hãy đăng nhập để nhận đến 50 lượt/ngày!`
-          : `Bạn đã dùng hết hạn mức ${quotaResult.quota.limit} lượt hỏi Trợ lý AI hôm nay. Hạn mức sẽ tự động làm mới vào ngày mai!`,
-      quota: quotaResult.quota,
     });
     return;
   }
@@ -223,7 +167,6 @@ export const sendChatMessageStream = async (
             suggestedCourses: chunk.suggestedCourses || [],
             sources: chunk.sources || [],
             ragMode: chunk.ragMode || 'RULE_BASED',
-            quota: quotaResult.quota,
           })}\n\n`,
         );
       }
@@ -231,9 +174,6 @@ export const sendChatMessageStream = async (
     res.end();
   } catch (err) {
     console.error('[AiChatController] sendChatMessageStream error:', err);
-    if (quotaResult.reserved) {
-      await refundAiQuota(subject);
-    }
     res.write(
       `data: ${JSON.stringify({
         type: 'error',
@@ -282,56 +222,41 @@ export const getChatMessages = async (
 
 /**
  * GET /api/v1/ai/quota hoặc GET /api/ai/quota
+ * Giữ tương thích ngược endpoint khi Chatbot AI không giới hạn lượt hỏi
  */
 export const getAiQuota = async (
-  req: AuthRequest,
+  _req: AuthRequest,
   res: Response,
 ): Promise<void> => {
-  try {
-    const subject = resolveAiQuotaSubject(req);
-    const quota = await getAiQuotaStatus(subject);
-    res.json({
-      success: true,
-      data: quota,
-    });
-  } catch (err) {
-    console.error('[AiChatController] getAiQuota error:', err);
-    res.status(500).json({
-      success: false,
-      message: 'Không thể kiểm tra hạn mức Trợ lý AI.',
-    });
-  }
+  res.json({
+    success: true,
+    data: {
+      used: 0,
+      limit: null,
+      remaining: null,
+      unlimited: true,
+    },
+  });
 };
 
 /**
  * POST /api/v1/ai/quota/reset hoặc POST /api/ai/quota/reset
- * Chỉ Quản trị viên (Admin) mới được phép đặt lại hạn mức
+ * Giữ tương thích ngược endpoint khi Chatbot AI không giới hạn lượt hỏi
  */
 export const resetAiQuota = async (
-  req: AuthRequest,
+  _req: AuthRequest,
   res: Response,
 ): Promise<void> => {
-  try {
-    const targetUserId = req.body?.userId ? String(req.body.userId).trim() : '';
-    const targetSubjectKey = req.body?.subjectKey
-      ? String(req.body.subjectKey).trim()
-      : targetUserId
-        ? `user:${targetUserId}`
-        : resolveAiQuotaSubject(req).subjectKey;
-
-    await resetAiQuotaForSubject(targetSubjectKey);
-    res.json({
-      success: true,
-      message: 'Đã đặt lại hạn mức hỏi Trợ lý AI cho đối tượng chỉ định.',
-      data: { subjectKey: targetSubjectKey, used: 0 },
-    });
-  } catch (err) {
-    console.error('[AiChatController] resetAiQuota error:', err);
-    res.status(500).json({
-      success: false,
-      message: 'Không thể đặt lại hạn mức Trợ lý AI.',
-    });
-  }
+  res.json({
+    success: true,
+    message: 'Trợ lý AI hoạt động không giới hạn lượt hỏi.',
+    data: {
+      used: 0,
+      limit: null,
+      remaining: null,
+      unlimited: true,
+    },
+  });
 };
 
 /**
