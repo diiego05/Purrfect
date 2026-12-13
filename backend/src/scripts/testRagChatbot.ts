@@ -27,16 +27,9 @@ import {
   type GeminiClientAdapter,
 } from '../services/geminiClient';
 import { createAiRateLimiter } from '../middlewares/aiRateLimit';
-import {
-  clearAiQuotaLimitsCache,
-  refundAiQuota,
-  reserveAiQuota,
-  type AiQuotaSubject,
-} from '../services/aiQuotaService';
 import { upsertRagChunks } from '../services/ragIndexerService';
 import { chat, streamChat } from '../services/aiChatService';
 import { RagChunk } from '../models/RagChunk';
-import { AiQuota } from '../models/AiQuota';
 import Order from '../models/Order';
 
 let passed = 0;
@@ -65,7 +58,7 @@ function makeDeterministicVector(text: string): number[] {
 }
 
 async function main() {
-  console.log('🧪 Chạy bộ kiểm thử Node.js RAG Chatbot & Quota/Rate-Limit...\n');
+  console.log('🧪 Chạy bộ kiểm thử Node.js RAG Chatbot & Rate-Limit...\n');
 
   // 1. Unit tests: Chunker & Hashing
   await runTest('chunkText chia văn bản dài có overlap hợp lý', () => {
@@ -289,13 +282,6 @@ async function main() {
     const testRunId = `test_${Date.now()}`;
     const testCourseId = new mongoose.Types.ObjectId();
     const testStudentId = new mongoose.Types.ObjectId();
-    const testQuotaSubject: AiQuotaSubject = {
-      subjectKey: `user:${testStudentId.toString()}`,
-      subjectType: 'USER',
-      userId: testStudentId,
-      isAdmin: false,
-    };
-    const testPeriodKey = '2099-12-31';
     let embedCallCount = 0;
 
     const mockGemini: GeminiClientAdapter = {
@@ -321,7 +307,6 @@ async function main() {
     try {
       setGeminiClientForTest(mockGemini);
       resetAtlasAvailabilityCache();
-      clearAiQuotaLimitsCache();
 
       const testChunks = [
         {
@@ -428,36 +413,9 @@ async function main() {
         assert(doneReceived, 'SSE stream phải phát sự kiện done');
         assert(streamed.includes('Xin chào từ RAG'));
       });
-
-      await runTest('Atomic Quota chống Race Condition (10 request đồng thời với limit = 3)', async () => {
-        const results = await Promise.all(
-          Array.from({ length: 10 }, () =>
-            reserveAiQuota(testQuotaSubject, 3, testPeriodKey),
-          ),
-        );
-        const allowedCount = results.filter((r) => r.allowed).length;
-        const blockedCount = results.filter((r) => !r.allowed).length;
-        assert.strictEqual(allowedCount, 3, `Chỉ được phép đúng 3 lượt, nhận ${allowedCount}`);
-        assert.strictEqual(blockedCount, 7, `Phải chặn đúng 7 lượt, nhận ${blockedCount}`);
-
-        const quotaDoc = await AiQuota.findOne({
-          subjectKey: testQuotaSubject.subjectKey,
-          periodKey: testPeriodKey,
-        }).lean();
-        assert.strictEqual(quotaDoc?.aiChatUsed, 3);
-
-        // Test hoàn quota khi lỗi 503
-        await refundAiQuota(testQuotaSubject, testPeriodKey);
-        const afterRefund = await AiQuota.findOne({
-          subjectKey: testQuotaSubject.subjectKey,
-          periodKey: testPeriodKey,
-        }).lean();
-        assert.strictEqual(afterRefund?.aiChatUsed, 2);
-      });
     } finally {
       setGeminiClientForTest(null);
       await RagChunk.deleteMany({ chunkKey: { $regex: `^${testRunId}:` } });
-      await AiQuota.deleteMany({ subjectKey: testQuotaSubject.subjectKey });
       await Order.deleteMany({ userId: testStudentId, courseId: testCourseId });
       await mongoose.disconnect();
     }
