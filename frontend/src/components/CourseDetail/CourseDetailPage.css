@@ -421,6 +421,12 @@
   border-bottom: 2px solid #e2e8f0;
   margin-bottom: 32px;
   overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.purr-content-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tab-btn {
@@ -444,7 +450,6 @@
 .tab-btn.active {
   color: #111111;
   border-bottom-color: #111111 !important;
-  border-bottom-left-radius: 16px !important;
   box-shadow: inset 0 -3px 0 #111111;
 }
 

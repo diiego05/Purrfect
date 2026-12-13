@@ -572,7 +572,11 @@ export const InstructorCoursesPage: React.FC = () => {
                           </span>
                           <span>
                             <IconlyStar size={14} color="#f59e0b" />
-                            <span>{(c.averageRating || 5).toFixed(1)}</span>
+                            <span>
+                              {c.averageRating
+                                ? c.averageRating.toFixed(1)
+                                : '—'}
+                            </span>
                           </span>
                         </div>
 

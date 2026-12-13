@@ -22,6 +22,8 @@ export interface QuizDataItem {
   availableUntil?: string; // Thời điểm đóng đề (hạn chót)
   timeLimitMinutes?: number; // Thời gian làm bài (phút)
   shuffleQuestions?: boolean;
+  maxRetakes?: number; // 0 = không giới hạn số lần làm lại
+  allowQuestionNavigation?: boolean; // Cho phép chuyển tự do giữa các câu
 }
 
 export interface LectureItem {

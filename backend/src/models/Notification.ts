@@ -10,7 +10,12 @@ export type NotificationType =
   | 'NEW_INSTRUCTOR_APPLICATION'
   | 'INSTRUCTOR_APPLICATION_APPROVED'
   | 'INSTRUCTOR_APPLICATION_REJECTED'
-  | 'COURSE_ANNOUNCEMENT';
+  | 'COURSE_ANNOUNCEMENT'
+  | 'COURSE_APPROVAL_REQUESTED'
+  | 'NEW_REFUND_REQUEST'
+  | 'REFUND_REQUEST_CANCELLED'
+  | 'REFUND_STATUS_UPDATED'
+  | 'COURSE_COMPLETED';
 
 export interface INotification extends Document {
   _id: mongoose.Types.ObjectId;
@@ -75,6 +80,11 @@ const notificationSchema = new Schema<INotification>(
         'INSTRUCTOR_APPLICATION_APPROVED',
         'INSTRUCTOR_APPLICATION_REJECTED',
         'COURSE_ANNOUNCEMENT',
+        'COURSE_APPROVAL_REQUESTED',
+        'NEW_REFUND_REQUEST',
+        'REFUND_REQUEST_CANCELLED',
+        'REFUND_STATUS_UPDATED',
+        'COURSE_COMPLETED',
       ],
       required: true,
     },

@@ -369,9 +369,6 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
                       <strong>
                         {t('checkout_vnpay_official', 'Cổng thanh toán VNPAY')}
                       </strong>
-                      <span className="badge-recommend">
-                        {t('checkout_vnpay_badge', 'Chính thức')}
-                      </span>
                     </div>
                     <p className="method-option-desc">
                       {t(

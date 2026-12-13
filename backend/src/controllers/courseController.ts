@@ -1,4 +1,6 @@
 import { Request, Response } from 'express';
+import { courseSearchPattern } from '../utils/courseSearch';
+import { searchCourseIds } from '../services/courseSearchIndex';
 import mongoose from 'mongoose';
 import { deleteRedisKey, getRedisJson, setRedisJson } from '../config/redis';
 import { Readable } from 'stream';
@@ -9,6 +11,7 @@ import { Skill } from '../models/Skill';
 import Order from '../models/Order';
 import { User } from '../models/User';
 import { UserInteraction } from '../models/UserInteraction';
+import { Notification } from '../models/Notification';
 import { AuthRequest } from '../middlewares/auth';
 import {
   getPersonalizedRecommendations,
@@ -590,6 +593,21 @@ export const recordCourseInteraction = async (
     }
 
     if (req.user) {
+      const shouldCheckCompletionTransition =
+        req.user.role === 'STUDENT' &&
+        actionType === 'PROGRESS' &&
+        metadata?.action === 'COMPLETED_LECTURE' &&
+        courseId &&
+        mongoose.Types.ObjectId.isValid(String(courseId));
+      const wasCourseCompleted = shouldCheckCompletionTransition
+        ? (
+            await computeCourseProgress(
+              req.user._id.toString(),
+              String(courseId),
+            )
+          ).isCompleted100
+        : false;
+
       await recordInteraction({
         userId: req.user._id,
         courseId: courseId || null,
@@ -597,6 +615,53 @@ export const recordCourseInteraction = async (
         searchKeyword,
         metadata,
       });
+
+      if (shouldCheckCompletionTransition && !wasCourseCompleted) {
+        const progress = await computeCourseProgress(
+          req.user._id.toString(),
+          String(courseId),
+        );
+        if (progress.isCompleted100) {
+          const course = await Course.findById(courseId).select('title').lean();
+          if (course) {
+            try {
+              const admins = await User.find({
+                role: 'ADMIN',
+                status: 'ACTIVE',
+              })
+                .select('_id')
+                .lean();
+              const studentName =
+                req.user.fullName || req.user.email || 'Học viên';
+              await Promise.allSettled([
+                Notification.create({
+                  recipientId: req.user._id,
+                  senderId: req.user._id,
+                  courseId: course._id,
+                  type: 'COURSE_COMPLETED',
+                  title: 'Bạn đã hoàn thành khóa học',
+                  message: `Chúc mừng! Bạn đã hoàn thành 100% khóa học “${course.title}”.`,
+                }),
+                ...admins.map((admin) =>
+                  Notification.create({
+                    recipientId: admin._id,
+                    senderId: req.user!._id,
+                    courseId: course._id,
+                    type: 'COURSE_COMPLETED',
+                    title: 'Học viên hoàn thành khóa học',
+                    message: `${studentName} đã hoàn thành khóa học “${course.title}”.`,
+                  }),
+                ),
+              ]);
+            } catch (notificationError) {
+              console.error(
+                '[CourseController] Could not notify about course completion:',
+                notificationError,
+              );
+            }
+          }
+        }
+      }
 
       // Tự động kiểm tra & cấp chứng chỉ nếu học viên vừa hoàn thành 100% khóa học (BR16.1)
       if (
@@ -669,11 +734,14 @@ export const getCourses = async (
       }
     }
 
-    if (search) {
-      filter.$or = [
-        { title: { $regex: search as string, $options: 'i' } },
-        { shortDescription: { $regex: search as string, $options: 'i' } },
-      ];
+    if (typeof search === 'string' && search.trim()) {
+      const ids = await searchCourseIds(search);
+      if (ids?.length) {
+        filter._id = { $in: ids };
+      } else {
+        const pattern = courseSearchPattern(search);
+        filter.$or = [{ title: pattern }, { shortDescription: pattern }];
+      }
     }
 
     let sortOption: Record<string, 1 | -1> = { createdAt: -1 };

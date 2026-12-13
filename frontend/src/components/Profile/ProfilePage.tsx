@@ -1,9 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { useChat } from '../../context/ChatContext';
 import { authApi } from '../../services/authApi';
 import {
-  IconlyChat,
   IconlyUserGroup,
   IconlyImage,
   IconlyShield,
@@ -11,8 +9,6 @@ import {
   IconlyClose,
   IconlyEdit,
   IconlyTimeCircle,
-  IconlyAward,
-  IconlyPlay,
 } from '../Onboarding/IconlyIcons';
 import './ProfilePage.css';
 
@@ -25,7 +21,6 @@ interface FormState {
 
 export const ProfilePage: React.FC = () => {
   const { user, isAuthenticated, isLoading, updateUser, navigate } = useAuth();
-  const { getMessagesRouteForRole } = useChat();
 
   const [form, setForm] = useState<FormState>(() => ({
     fullName: user?.fullName || '',
@@ -133,22 +128,6 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
-  // Khôi phục Form về thông tin ban đầu
-  const handleReset = () => {
-    if (user) {
-      setForm({
-        fullName: user.fullName || '',
-        phoneNumber: user.phoneNumber || '',
-        bio: user.bio || '',
-        avatarUrl: user.avatarUrl || '',
-      });
-      setPreviewAvatar(user.avatarUrl || '');
-    }
-    setErrorMessage('');
-    setAvatarError('');
-    setSuccessMessage('');
-  };
-
   // 4 & 5. Lưu thay đổi hồ sơ cá nhân
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -245,65 +224,8 @@ export const ProfilePage: React.FC = () => {
 
   return (
     <div className="profile-page-wrapper">
-      {/* 1. Header Banner */}
-      <section className="profile-header-banner">
-        <div className="profile-banner-container">
-          <nav className="profile-breadcrumb" aria-label="Breadcrumb">
-            <span
-              className="profile-bread-link"
-              onClick={() => navigate('/')}
-              role="button"
-              tabIndex={0}
-            >
-              Trang chủ
-            </span>
-            <span className="profile-bread-sep">/</span>
-            <span className="profile-bread-current">Hồ sơ cá nhân</span>
-          </nav>
-
-          <div className="profile-hero-content">
-            <h1 className="profile-hero-title">Cấu hình hồ sơ cá nhân</h1>
-            <p className="profile-hero-subtitle">
-              Quản lý các thông tin cá nhân cơ bản và định danh của bạn trên nền
-              tảng đào tạo Purrfect.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Main Body Form */}
+      {/* Main Body Form */}
       <main className="profile-main-container">
-        {/* Thanh truy cập nhanh trên Trang cá nhân (UC16 Trigger) */}
-        <div className="profile-quick-nav">
-          <button
-            type="button"
-            className="profile-quick-card"
-            onClick={() => navigate('/my-certificates')}
-          >
-            <span className="profile-quick-icon profile-quick-icon--cert">
-              <IconlyAward size={20} color="#0056d2" />
-            </span>
-            <span className="profile-quick-text">
-              <strong>Chứng chỉ của tôi</strong>
-              <small>Xem bản xem trước, tải PDF &amp; chia sẻ xác thực</small>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className="profile-quick-card"
-            onClick={() => navigate('/my-courses')}
-          >
-            <span className="profile-quick-icon profile-quick-icon--course">
-              <IconlyPlay size={20} color="#059669" />
-            </span>
-            <span className="profile-quick-text">
-              <strong>Khóa học của tôi</strong>
-              <small>Tiếp tục học tập để đạt 100% và nhận chứng chỉ</small>
-            </span>
-          </button>
-        </div>
-
         <div className="profile-card">
           {/* Thông báo thành công */}
           {successMessage && (
@@ -412,10 +334,6 @@ export const ProfilePage: React.FC = () => {
                       ? 'Quản trị viên'
                       : 'Học viên'}
                 </span>
-                <p className="avatar-rule-hint">
-                  Hỗ trợ định dạng: <strong>.jpg, .png, .webp</strong> (Dung
-                  lượng tối đa <strong>5MB</strong>).
-                </p>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -431,10 +349,6 @@ export const ProfilePage: React.FC = () => {
             {/* Thông tin cố định / Bảo mật tài khoản */}
             <div className="profile-section-title-group">
               <h2 className="profile-section-heading">Thông tin tài khoản</h2>
-              <p className="profile-section-sub">
-                Địa chỉ email đăng nhập và vai trò người dùng được bảo vệ, không
-                thể tự thay đổi.
-              </p>
             </div>
 
             <div className="profile-fields-grid">
@@ -460,9 +374,6 @@ export const ProfilePage: React.FC = () => {
                     <IconlyShield size={16} color="#94a3b8" />
                   </span>
                 </div>
-                <span className="form-field-hint">
-                  Email dùng để đăng nhập và nhận thông báo từ nền tảng.
-                </span>
               </div>
 
               {/* Vai trò tài khoản (Readonly) */}
@@ -493,9 +404,6 @@ export const ProfilePage: React.FC = () => {
                     <IconlyUserGroup size={16} color="#94a3b8" />
                   </span>
                 </div>
-                <span className="form-field-hint">
-                  Vai trò được cấp và quản lý bởi Quản trị viên hệ thống.
-                </span>
               </div>
             </div>
 
@@ -506,9 +414,6 @@ export const ProfilePage: React.FC = () => {
               <h2 className="profile-section-heading">
                 Thông tin cá nhân cơ bản
               </h2>
-              <p className="profile-section-sub">
-                Cập nhật họ tên hiển thị và số điện thoại liên hệ của bạn.
-              </p>
             </div>
 
             <div className="profile-fields-grid">
@@ -534,10 +439,6 @@ export const ProfilePage: React.FC = () => {
                     <IconlyEdit size={16} color="#94a3b8" />
                   </span>
                 </div>
-                <span className="form-field-hint">
-                  Tên này sẽ hiển thị trên giấy chứng chỉ và hồ sơ công khai của
-                  bạn.
-                </span>
               </div>
 
               {/* Số điện thoại */}
@@ -564,9 +465,6 @@ export const ProfilePage: React.FC = () => {
                     <IconlyTimeCircle size={16} color="#94a3b8" />
                   </span>
                 </div>
-                <span className="form-field-hint">
-                  Hỗ trợ định dạng 10 chữ số (Đầu 03, 05, 07, 08, 09 hoặc +84).
-                </span>
               </div>
             </div>
 
@@ -597,31 +495,11 @@ export const ProfilePage: React.FC = () => {
                     setForm((prev) => ({ ...prev, bio: e.target.value }))
                   }
                 />
-                <span className="form-field-hint">
-                  Phần giới thiệu sẽ được hiển thị ở mục thông tin Giảng viên
-                  trong các khóa học mà bạn giảng dạy.
-                </span>
               </div>
             ) : null}
 
             {/* Action Buttons */}
             <div className="profile-actions-bar">
-              <button
-                type="button"
-                className="btn-profile-secondary"
-                onClick={() => navigate(getMessagesRouteForRole())}
-              >
-                <IconlyChat size={16} color="currentColor" />
-                <span>Tin nhắn & Hỗ trợ</span>
-              </button>
-              <button
-                type="button"
-                className="btn-profile-secondary"
-                onClick={handleReset}
-                disabled={submitting}
-              >
-                Khôi phục ban đầu
-              </button>
               <button
                 type="submit"
                 className="btn-profile-primary"

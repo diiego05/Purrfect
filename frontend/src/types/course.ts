@@ -41,6 +41,8 @@ export interface CourseLecture {
     availableUntil?: string;
     timeLimitMinutes?: number;
     shuffleQuestions?: boolean;
+    maxRetakes?: number;
+    allowQuestionNavigation?: boolean;
     questions: Array<{
       id: string;
       type: 'MULTIPLE_CHOICE' | 'ESSAY';

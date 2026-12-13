@@ -22,6 +22,7 @@ import './QuizPlayer.css';
 interface QuizPlayerProps {
   quizData?: QuizDataItem;
   lectureTitle: string;
+  quizKey?: string;
   onCompleteQuiz?: (score: number, passed: boolean) => void;
   onNextLecture?: () => void;
 }
@@ -90,6 +91,7 @@ function shuffleForAttempt(questions: QuizQuestionItem[]): QuizQuestionItem[] {
 export const QuizPlayer: React.FC<QuizPlayerProps> = ({
   quizData,
   lectureTitle,
+  quizKey,
   onCompleteQuiz,
   onNextLecture,
 }) => {
@@ -156,6 +158,9 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
 
   const passingScorePercent = quizData?.passingScore || 80;
   const timeLimitMinutes = quizData?.timeLimitMinutes || 15;
+  const maxRetakes = Math.max(0, quizData?.maxRetakes ?? 0);
+  const allowQuestionNavigation = quizData?.allowQuestionNavigation ?? true;
+  const attemptStorageKey = `purrfect.quiz-attempts.${quizKey || lectureTitle}`;
 
   // Lịch ngày giờ mở / đóng
   const availableFrom = quizData?.availableFrom
@@ -191,6 +196,14 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
   const [calculatedScorePercent, setCalculatedScorePercent] =
     useState<number>(0);
   const [isPassed, setIsPassed] = useState<boolean>(false);
+  const [activeQuestionIndex, setActiveQuestionIndex] = useState(0);
+  const [attemptsUsed, setAttemptsUsed] = useState(0);
+
+  useEffect(() => {
+    const savedAttempts = Number(localStorage.getItem(attemptStorageKey));
+    setAttemptsUsed(Number.isFinite(savedAttempts) ? savedAttempts : 0);
+    setActiveQuestionIndex(0);
+  }, [attemptStorageKey]);
 
   // Chọn đáp án trắc nghiệm
   const handleSelectOption = (questionId: string, optionIdx: number) => {
@@ -199,6 +212,12 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
       ...prev,
       [questionId]: optionIdx,
     }));
+    if (!allowQuestionNavigation) {
+      const currentIndex = questions.findIndex((q) => q.id === questionId);
+      if (currentIndex >= 0 && currentIndex < questions.length - 1) {
+        setActiveQuestionIndex(currentIndex + 1);
+      }
+    }
   };
 
   // Nhập câu trả lời tự luận
@@ -267,6 +286,9 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
         setCalculatedScorePercent(scorePercent);
         setIsPassed(passed);
         setIsSubmitted(true);
+        const nextAttemptsUsed = attemptsUsed + 1;
+        setAttemptsUsed(nextAttemptsUsed);
+        localStorage.setItem(attemptStorageKey, String(nextAttemptsUsed));
 
         if (onCompleteQuiz) {
           onCompleteQuiz(scorePercent, passed);
@@ -282,6 +304,8 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
       selectedAnswers,
       passingScorePercent,
       onCompleteQuiz,
+      attemptsUsed,
+      attemptStorageKey,
     ],
   );
 
@@ -322,6 +346,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
     setIsSubmitted(false);
     setCalculatedScorePercent(0);
     setIsPassed(false);
+    setActiveQuestionIndex(0);
     setSecondsRemaining(timeLimitMinutes * 60);
     setHasStarted(false);
   };
@@ -459,12 +484,14 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
                   {timeLimitMinutes} phút
                 </strong>
               </div>
-              <div className="guideline-item">
-                <span className="item-label">Hình thức chấm</span>
-                <strong className="item-value">
-                  Trắc nghiệm tự chấm • Tự luận tự đối chiếu
-                </strong>
-              </div>
+              {availableUntil && (
+                <div className="guideline-item guideline-item-due-date">
+                  <span className="item-label">Hạn nộp bài</span>
+                  <strong className="item-value">
+                    {formatViDateTime(availableUntil)}
+                  </strong>
+                </div>
+              )}
             </div>
 
             {(availableFrom || availableUntil) && (
@@ -519,6 +546,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
   const timerMinutes = Math.floor(secondsRemaining / 60);
   const timerSecs = secondsRemaining % 60;
   const isUrgent = secondsRemaining < 180 && !isSubmitted; // Dưới 3 phút
+  const canRetake = maxRetakes === 0 || attemptsUsed <= maxRetakes;
 
   return (
     <div className="quiz-player-container">
@@ -526,9 +554,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
       <div className="quiz-player-header">
         <div className="quiz-header-top-row">
           <div className="quiz-badge-wrap">
-            <span className="quiz-badge-meta">
-              {questions.length} câu hỏi • Điểm đạt: {passingScorePercent}%
-            </span>
+            <span className="quiz-badge-meta">{questions.length} câu hỏi</span>
           </div>
 
           {/* ĐỒNG HỒ ĐẾM NGƯỢC THỜI GIAN LÀM BÀI */}
@@ -559,28 +585,12 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
         <div
           className={`quiz-result-banner ${isPassed ? 'result-passed' : 'result-failed'}`}
         >
-          <div className="result-score-circle">
-            <span className="result-score-number">
-              {calculatedScorePercent}%
-            </span>
-            <span className="result-score-label">
-              {isPassed ? 'ĐẠT' : 'CHƯA ĐẠT'}
-            </span>
-          </div>
           <div className="result-info-box">
-            <h3 className="result-heading">
-              {isPassed
-                ? '🎉 Bạn đã đạt yêu cầu phần trắc nghiệm'
-                : '⚠️ Phần trắc nghiệm chưa đạt điểm chuẩn'}
-            </h3>
-            <p className="result-detail-text">
-              Điểm trắc nghiệm: <strong>{calculatedScorePercent}%</strong> (yêu
-              cầu tối thiểu {passingScorePercent}%). Câu tự luận không được chấm
-              tự động và không tính vào điểm này; hãy tự đối chiếu với đáp án
-              mẫu.
+            <p className="result-score-text">
+              Điểm của bạn: <strong>{calculatedScorePercent}%</strong>
             </p>
             <div className="result-action-buttons">
-              {!isExpired && (
+              {!isExpired && canRetake && (
                 <button
                   type="button"
                   className="btn-retake-quiz"
@@ -604,133 +614,155 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
       )}
 
       {/* Danh sách câu hỏi */}
-      <div className="quiz-questions-list">
-        {questions.map((q, idx) => {
-          const isMC = q.type === 'MULTIPLE_CHOICE';
-          const selectedOption = selectedAnswers[q.id];
-          const correctOption = Number(q.correctAnswer);
-          const isCorrect = isMC && selectedOption === correctOption;
+      <div className="quiz-attempt-layout">
+        <aside className="quiz-question-nav" aria-label="Danh sách câu hỏi">
+          <span className="quiz-question-nav-title">Câu hỏi</span>
+          <div className="quiz-question-nav-list">
+            {questions.map((question, index) => {
+              const answered =
+                selectedAnswers[question.id] !== undefined ||
+                Boolean(essayAnswers[question.id]?.trim());
+              const disabled =
+                !isSubmitted &&
+                !allowQuestionNavigation &&
+                index !== activeQuestionIndex;
+              return (
+                <button
+                  key={question.id || index}
+                  type="button"
+                  className={`quiz-question-nav-button ${
+                    index === activeQuestionIndex ? 'active' : ''
+                  } ${answered ? 'answered' : ''}`}
+                  disabled={disabled}
+                  onClick={() => setActiveQuestionIndex(index)}
+                  aria-label={`Câu ${index + 1}${answered ? ' đã trả lời' : ''}`}
+                >
+                  {index + 1}
+                </button>
+              );
+            })}
+          </div>
+        </aside>
 
-          return (
-            <div
-              key={q.id || idx}
-              className={`quiz-question-card ${
-                isSubmitted
-                  ? isMC
-                    ? isCorrect
-                      ? 'card-correct'
-                      : 'card-wrong'
-                    : 'card-essay-reviewed'
-                  : ''
-              }`}
-            >
-              {/* Question Meta */}
-              <div className="question-header-row">
-                <div className="question-num-tag">
+        <div className="quiz-questions-list">
+          {questions.map((q, idx) => {
+            if (idx !== activeQuestionIndex) return null;
+            const isMC = q.type === 'MULTIPLE_CHOICE';
+            const selectedOption = selectedAnswers[q.id];
+            const correctOption = Number(q.correctAnswer);
+            const isCorrect = isMC && selectedOption === correctOption;
+
+            return (
+              <div
+                key={q.id || idx}
+                className={`quiz-question-card ${
+                  isSubmitted
+                    ? isMC
+                      ? isCorrect
+                        ? 'card-correct'
+                        : 'card-wrong'
+                      : 'card-essay-reviewed'
+                    : ''
+                }`}
+              >
+                {/* Question Meta */}
+                <div className="question-header-row">
                   <span className="q-index">Câu {idx + 1}</span>
-                  <span
-                    className={`q-type-badge ${isMC ? 'badge-mc' : 'badge-essay'}`}
-                  >
-                    {isMC ? 'Trắc nghiệm' : 'Tự luận ngắn'}
-                  </span>
                 </div>
-                <span className="q-points">
-                  {q.points || (isMC ? 10 : 20)} điểm
-                </span>
-              </div>
 
-              {/* Question Text */}
-              <p className="question-title-text">{q.question}</p>
+                {/* Question Text */}
+                <p className="question-title-text">{q.question}</p>
 
-              {/* Form trắc nghiệm */}
-              {isMC && q.options && (
-                <div className="mc-options-grid">
-                  {q.options.map((optText, optIdx) => {
-                    const isSelected = selectedOption === optIdx;
-                    const isTheCorrectOne = correctOption === optIdx;
+                {/* Form trắc nghiệm */}
+                {isMC && q.options && (
+                  <div className="mc-options-grid">
+                    {q.options.map((optText, optIdx) => {
+                      const isSelected = selectedOption === optIdx;
+                      const isTheCorrectOne = correctOption === optIdx;
 
-                    let optionStateClass = '';
-                    if (isSubmitted) {
-                      if (isTheCorrectOne) {
-                        optionStateClass = 'opt-is-correct';
-                      } else if (isSelected && !isTheCorrectOne) {
-                        optionStateClass = 'opt-is-wrong';
+                      let optionStateClass = '';
+                      if (isSubmitted) {
+                        if (isTheCorrectOne) {
+                          optionStateClass = 'opt-is-correct';
+                        } else if (isSelected && !isTheCorrectOne) {
+                          optionStateClass = 'opt-is-wrong';
+                        }
+                      } else if (isSelected) {
+                        optionStateClass = 'opt-selected';
                       }
-                    } else if (isSelected) {
-                      optionStateClass = 'opt-selected';
-                    }
 
-                    const optLetter = String.fromCharCode(65 + optIdx); // A, B, C, D
+                      const optLetter = String.fromCharCode(65 + optIdx); // A, B, C, D
 
-                    return (
-                      <button
-                        key={optIdx}
-                        type="button"
-                        className={`mc-option-btn ${optionStateClass}`}
-                        onClick={() => handleSelectOption(q.id, optIdx)}
-                        disabled={isSubmitted}
-                      >
-                        <span className="opt-letter">{optLetter}</span>
-                        <span className="opt-text">{optText}</span>
-                        {isSubmitted && isTheCorrectOne && (
-                          <span className="opt-status-icon icon-success">
-                            <IconlyTick size={16} color="#16a34a" />
-                          </span>
-                        )}
-                        {isSubmitted && isSelected && !isTheCorrectOne && (
-                          <span className="opt-status-icon icon-error">
-                            <IconlyClose size={16} color="#dc2626" />
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Form tự luận */}
-              {!isMC && (
-                <div className="essay-answer-box">
-                  <textarea
-                    className="essay-input-area"
-                    placeholder="Nhập câu trả lời để tự đối chiếu với đáp án mẫu sau khi nộp bài..."
-                    rows={4}
-                    value={essayAnswers[q.id] || ''}
-                    onChange={(e) => handleEssayChange(q.id, e.target.value)}
-                    disabled={isSubmitted}
-                  />
-
-                  {isSubmitted && (
-                    <div className="essay-self-review-panel">
-                      <strong>Tự luận – tự đối chiếu</strong>
-                      <p>
-                        Phần này không được chấm tự động và không tính vào điểm
-                        trắc nghiệm.
-                      </p>
-                      {q.sampleAnswer && (
-                        <div className="essay-sample-box">
-                          <strong>Đáp án mẫu / tiêu chí tham khảo:</strong>{' '}
-                          {q.sampleAnswer}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Giải thích của AI khi nộp bài */}
-              {isSubmitted && isMC && q.explanation && (
-                <div className="ai-explanation-box">
-                  <div className="ai-exp-header">
-                    <IconlyDocument size={15} color="#111111" />
-                    <span>Giải thích chi tiết từ Trợ lý AI Purrfect</span>
+                      return (
+                        <button
+                          key={optIdx}
+                          type="button"
+                          className={`mc-option-btn ${optionStateClass}`}
+                          onClick={() => handleSelectOption(q.id, optIdx)}
+                          disabled={isSubmitted}
+                        >
+                          <span className="opt-letter">{optLetter}</span>
+                          <span className="opt-text">{optText}</span>
+                          {isSubmitted && isTheCorrectOne && (
+                            <span className="opt-status-icon icon-success">
+                              <IconlyTick size={16} color="#16a34a" />
+                            </span>
+                          )}
+                          {isSubmitted && isSelected && !isTheCorrectOne && (
+                            <span className="opt-status-icon icon-error">
+                              <IconlyClose size={16} color="#dc2626" />
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
-                  <p className="ai-exp-content">{q.explanation}</p>
-                </div>
-              )}
-            </div>
-          );
-        })}
+                )}
+
+                {/* Form tự luận */}
+                {!isMC && (
+                  <div className="essay-answer-box">
+                    <textarea
+                      className="essay-input-area"
+                      placeholder="Nhập câu trả lời để tự đối chiếu với đáp án mẫu sau khi nộp bài..."
+                      rows={4}
+                      value={essayAnswers[q.id] || ''}
+                      onChange={(e) => handleEssayChange(q.id, e.target.value)}
+                      disabled={isSubmitted}
+                    />
+
+                    {isSubmitted && (
+                      <div className="essay-self-review-panel">
+                        <strong>Tự luận – tự đối chiếu</strong>
+                        <p>
+                          Phần này không được chấm tự động và không tính vào
+                          điểm trắc nghiệm.
+                        </p>
+                        {q.sampleAnswer && (
+                          <div className="essay-sample-box">
+                            <strong>Đáp án mẫu / tiêu chí tham khảo:</strong>{' '}
+                            {q.sampleAnswer}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Giải thích của AI khi nộp bài */}
+                {isSubmitted && isMC && q.explanation && (
+                  <div className="ai-explanation-box">
+                    <div className="ai-exp-header">
+                      <IconlyDocument size={15} color="#111111" />
+                      <span>Giải thích</span>
+                    </div>
+                    <p className="ai-exp-content">{q.explanation}</p>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* Footer Submit Action */}

@@ -374,6 +374,120 @@
   gap: 1rem;
 }
 
+.instructor-notification-bell-wrap {
+  position: relative;
+}
+
+.instructor-notification-bell {
+  position: relative;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #111111;
+  cursor: pointer;
+}
+
+.instructor-notification-bell:hover {
+  background: #f8fafc;
+}
+
+.instructor-notification-badge {
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.64rem;
+  font-weight: 700;
+}
+
+.instructor-notification-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 50;
+  width: min(380px, calc(100vw - 32px));
+  max-height: 440px;
+  overflow-y: auto;
+  border: 1px solid #dbe3eb;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+}
+
+.instructor-notification-dropdown-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  color: #0f172a;
+  font-size: 0.88rem;
+}
+
+.instructor-notification-dropdown-heading span {
+  color: #64748b;
+  font-size: 0.76rem;
+}
+
+.instructor-notification-dropdown > p {
+  margin: 0;
+  padding: 18px 14px;
+  color: #64748b;
+  font-size: 0.84rem;
+}
+
+.instructor-notification-dropdown-list {
+  display: grid;
+}
+
+.instructor-notification-dropdown-list button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-bottom: 1px solid #eef2f7;
+  background: #ffffff;
+  color: #475569;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.instructor-notification-dropdown-list button.unread {
+  background: #f8fafc;
+}
+
+.instructor-notification-dropdown-list button:hover {
+  background: #f1f5f9;
+}
+
+.instructor-notification-dropdown-list strong,
+.instructor-notification-dropdown-list span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.instructor-notification-dropdown-list strong {
+  color: #0f172a;
+  font-size: 0.84rem;
+}
+
+.instructor-notification-dropdown-list span {
+  font-size: 0.78rem;
+}
+
 .instructor-btn-return-home {
   display: flex;
   align-items: center;

@@ -4,6 +4,7 @@ import { Course, ISection, ILecture } from '../models/Course';
 import { User } from '../models/User';
 import { Order } from '../models/Order';
 import { UserInteraction } from '../models/UserInteraction';
+import { Notification } from '../models/Notification';
 import { AuthRequest } from '../middlewares/auth';
 import cloudinary from '../config/cloudinary';
 import { invalidateHomeCourseListsCache } from './courseController';
@@ -85,26 +86,11 @@ export const getInstructorCourses = async (
       req.user.role === 'ADMIN' &&
       (req.query.all === 'true' || req.query.adminView === 'true');
 
-    // Bộ lọc theo giảng viên
-    const filter: Record<string, unknown> = {
+    const scope = {
       isDeleted: false,
+      ...(isAdminView ? {} : { instructorId }),
     };
-
-    // Nếu là instructor, chỉ xem khóa học của mình; nếu là admin và chưa có khóa học nào riêng thì xem tất cả
-    if (req.user.role === 'INSTRUCTOR') {
-      filter.instructorId = instructorId;
-    } else if (req.user.role === 'ADMIN') {
-      // Cho phép Admin xem tất cả hoặc lọc theo instructorId nếu chỉ định
-      if (!isAdminView) {
-        const hasOwnCourses = await Course.exists({
-          instructorId,
-          isDeleted: false,
-        });
-        if (hasOwnCourses) {
-          filter.instructorId = instructorId;
-        }
-      }
-    }
+    const filter: Record<string, unknown> = { ...scope };
 
     // Lọc theo trạng thái
     if (status && status !== 'ALL') {
@@ -124,13 +110,9 @@ export const getInstructorCourses = async (
       .lean();
 
     // Tính toán KPI
-    const allCoursesForStats = isAdminView
-      ? await Course.find({ isDeleted: false }).lean()
-      : await Course.find({
-          instructorId:
-            req.user.role === 'INSTRUCTOR' ? instructorId : { $exists: true },
-          isDeleted: false,
-        }).lean();
+    const allCoursesForStats = await Course.find(scope)
+      .select('status totalStudents price discountPrice')
+      .lean();
 
     const stats = {
       total: allCoursesForStats.length,
@@ -226,11 +208,7 @@ export const getInstructorCourseById = async (
     const currentUserId =
       req.user?._id?.toString() || (req.user as any)?.id?.toString();
 
-    if (
-      req.user?.role !== 'ADMIN' &&
-      courseInstructorId &&
-      courseInstructorId !== currentUserId
-    ) {
+    if (req.user?.role !== 'ADMIN' && courseInstructorId !== currentUserId) {
       res.status(403).json({
         success: false,
         message: 'Bạn không có quyền quản lý khóa học này',
@@ -374,7 +352,7 @@ export const createCourseDraft = async (
       sections: Array.isArray(sections) ? sections : [],
       status: 'DRAFT',
       totalStudents: 0,
-      averageRating: 5.0,
+      averageRating: 0,
       isDeleted: false,
     });
 
@@ -964,6 +942,29 @@ export const submitCourseForApproval = async (
     course.rejectionReason = '';
     await course.save();
     void invalidateHomeCourseListsCache();
+
+    try {
+      const admins = await User.find({ role: 'ADMIN', status: 'ACTIVE' })
+        .select('_id')
+        .lean();
+      await Promise.allSettled(
+        admins.map((admin) =>
+          Notification.create({
+            recipientId: admin._id,
+            senderId: req.user!._id,
+            courseId: course._id,
+            type: 'COURSE_APPROVAL_REQUESTED',
+            title: 'Khóa học cần được phê duyệt',
+            message: `${req.user?.fullName || 'Một giảng viên'} đã gửi khóa học “${course.title}” để xét duyệt.`,
+          }),
+        ),
+      );
+    } catch (notificationError) {
+      console.error(
+        '[InstructorCourseController] Could not notify admins about course approval:',
+        notificationError,
+      );
+    }
 
     res.status(200).json({
       success: true,
@@ -1769,13 +1770,21 @@ export const getInstructorStudents = async (
 
     // 1. Tìm tất cả các khóa học thuộc về giảng viên này (hoặc tất cả nếu là ADMIN)
     const courseFilter: Record<string, unknown> = { isDeleted: false };
-    if (req.user.role !== 'ADMIN') {
-      courseFilter.instructorId = instructorId;
-    }
+    courseFilter.instructorId = instructorId;
     const instructorCourses = await Course.find(courseFilter).select(
       '_id title thumbnailUrl slug price sections totalStudents',
     );
     const courseIds = instructorCourses.map((c) => c._id);
+    if (
+      courseId &&
+      courseId !== 'ALL' &&
+      !courseIds.some((id) => String(id) === courseId)
+    ) {
+      res
+        .status(403)
+        .json({ success: false, message: 'Không có quyền xem khóa học này.' });
+      return;
+    }
 
     if (courseIds.length === 0) {
       res.status(200).json({
@@ -2104,9 +2113,7 @@ export const getCourseStudents = async (
       _id: id,
       isDeleted: false,
     };
-    if (req.user.role !== 'ADMIN') {
-      courseFilter.instructorId = req.user._id;
-    }
+    courseFilter.instructorId = req.user._id;
 
     const targetCourse = await Course.findOne(courseFilter);
     if (!targetCourse) {
@@ -2147,9 +2154,7 @@ export const getInstructorStatistics = async (
 
     const instructorId = req.user._id;
     const courseFilter: Record<string, unknown> = { isDeleted: false };
-    if (req.user.role !== 'ADMIN') {
-      courseFilter.instructorId = instructorId;
-    }
+    courseFilter.instructorId = instructorId;
 
     const courses = await Course.find(courseFilter)
       .populate('categoryId', 'name')
@@ -2180,7 +2185,15 @@ export const getInstructorStatistics = async (
 
     // 2. Thống kê doanh thu từng tháng
     const currentYear = new Date().getFullYear();
-    const currentMonth = new Date().getMonth() + 1; // 1 - 12
+    const requestedYear = Number(req.query.year);
+    const reportYear =
+      Number.isInteger(requestedYear) &&
+      requestedYear >= 2019 &&
+      requestedYear <= currentYear
+        ? requestedYear
+        : currentYear;
+    const currentMonth =
+      reportYear === currentYear ? new Date().getMonth() + 1 : 12;
 
     // Truy vấn đơn hàng thật trong năm
     const courseIds = courses.map((c) => c._id);
@@ -2203,7 +2216,7 @@ export const getInstructorStatistics = async (
       monthlyStats.push({
         monthNumber: m,
         monthLabel: `Tháng ${m}`,
-        year: currentYear,
+        year: reportYear,
         revenue: 0,
         ordersCount: 0,
         enrollmentsCount: 0,
@@ -2214,7 +2227,7 @@ export const getInstructorStatistics = async (
     realOrders.forEach((ord) => {
       if (ord.createdAt) {
         const orderDate = new Date(ord.createdAt);
-        if (orderDate.getFullYear() === currentYear) {
+        if (orderDate.getFullYear() === reportYear) {
           const mIdx = orderDate.getMonth();
           if (mIdx >= 0 && mIdx < 12) {
             monthlyStats[mIdx].revenue += ord.amount || 0;
@@ -2227,7 +2240,11 @@ export const getInstructorStatistics = async (
 
     // Nếu chưa có đơn hàng thật, tự động tính doanh thu từng tháng theo hiệu suất khóa học
     const hasEnoughRealRevenue = monthlyStats.some((m) => m.revenue > 0);
-    if (!hasEnoughRealRevenue && totalEstimatedRevenue > 0) {
+    if (
+      reportYear === currentYear &&
+      !hasEnoughRealRevenue &&
+      totalEstimatedRevenue > 0
+    ) {
       const monthWeights = [
         0.06, 0.05, 0.07, 0.08, 0.09, 0.11, 0.08, 0.1, 0.12, 0.11, 0.08, 0.05,
       ];
@@ -2301,7 +2318,7 @@ export const getInstructorStatistics = async (
           })),
         },
         revenueStats: {
-          year: currentYear,
+          year: reportYear,
           totalAccumulatedRevenue,
           currentMonthRevenue,
           lastMonthRevenue,

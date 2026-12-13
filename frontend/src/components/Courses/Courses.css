@@ -96,6 +96,7 @@
     box-shadow 0.22s ease;
   outline: none;
   position: relative;
+  height: 100%;
 }
 
 .course-card:hover {
@@ -211,6 +212,7 @@
   padding: 16px 18px 18px;
   display: flex;
   flex-direction: column;
+  min-width: 0;
   flex: 1;
 }
 
@@ -300,10 +302,7 @@
   color: #111827;
   line-height: 1.35;
   margin-bottom: 8px;
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 /* Short Description */
@@ -312,10 +311,7 @@
   color: #4b5563;
   line-height: 1.48;
   margin-bottom: 18px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow-wrap: anywhere;
   flex: 1;
 }
 

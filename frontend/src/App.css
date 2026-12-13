@@ -1760,7 +1760,8 @@
 }
 
 .footer-nav-link:hover {
-  color: var(--color-primary);
+  color: #ffffff;
+  text-decoration: underline;
   transform: translateY(-1px);
 }
 

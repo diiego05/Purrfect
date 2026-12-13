@@ -8,8 +8,50 @@ import { UserInteraction } from '../models/UserInteraction';
 import Certificate from '../models/Certificate';
 import { User } from '../models/User';
 import SystemConfig from '../models/SystemConfig';
+import { Notification } from '../models/Notification';
 
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
+
+const notifyActiveAdmins = async (notification: {
+  senderId: mongoose.Types.ObjectId;
+  courseId: mongoose.Types.ObjectId;
+  type: 'NEW_REFUND_REQUEST' | 'REFUND_REQUEST_CANCELLED';
+  title: string;
+  message: string;
+}) => {
+  try {
+    const admins = await User.find({ role: 'ADMIN', status: 'ACTIVE' })
+      .select('_id')
+      .lean();
+    await Promise.allSettled(
+      admins.map((admin) =>
+        Notification.create({
+          ...notification,
+          recipientId: admin._id,
+        }),
+      ),
+    );
+  } catch (error) {
+    console.error('[RefundController] Could not notify admins:', error);
+  }
+};
+
+const notifyRefundStudent = async (notification: {
+  recipientId: mongoose.Types.ObjectId;
+  senderId?: mongoose.Types.ObjectId | null;
+  courseId: mongoose.Types.ObjectId;
+  title: string;
+  message: string;
+}) => {
+  try {
+    await Notification.create({
+      ...notification,
+      type: 'REFUND_STATUS_UPDATED',
+    });
+  } catch (error) {
+    console.error('[RefundController] Could not notify student:', error);
+  }
+};
 
 /**
  * Hàm kiểm tra 3 điều kiện hoàn tiền:
@@ -369,6 +411,24 @@ export const createRefundRequest = async (
     order.status = 'REFUND_PENDING';
     await order.save();
 
+    const requesterName = req.user?.fullName || req.user?.email || 'Học viên';
+    await Promise.all([
+      notifyRefundStudent({
+        recipientId: userId,
+        senderId: userId,
+        courseId: order.courseId,
+        title: 'Đã tiếp nhận yêu cầu hoàn tiền',
+        message: `Yêu cầu hoàn tiền khóa học của bạn đã được gửi và đang chờ Admin xem xét.`,
+      }),
+      notifyActiveAdmins({
+        senderId: userId,
+        courseId: order.courseId,
+        type: 'NEW_REFUND_REQUEST',
+        title: 'Có yêu cầu hoàn tiền mới',
+        message: `${requesterName} vừa gửi yêu cầu hoàn tiền cho một khóa học.`,
+      }),
+    ]);
+
     res.status(201).json({
       success: true,
       message:
@@ -426,6 +486,14 @@ export const cancelRefundRequest = async (
       order.status = 'PAID';
       await order.save();
     }
+
+    await notifyActiveAdmins({
+      senderId: userId,
+      courseId: refundRequest.courseId,
+      type: 'REFUND_REQUEST_CANCELLED',
+      title: 'Yêu cầu hoàn tiền đã bị hủy',
+      message: `${req.user?.fullName || req.user?.email || 'Học viên'} đã hủy yêu cầu hoàn tiền.`,
+    });
 
     res.json({
       success: true,
@@ -596,6 +664,14 @@ export const processAdminRefund = async (
         actionType: 'ENROLL',
       });
 
+      await notifyRefundStudent({
+        recipientId: refundRequest.userId,
+        senderId: adminId || null,
+        courseId: refundRequest.courseId,
+        title: 'Yêu cầu hoàn tiền đã được duyệt',
+        message: `Yêu cầu hoàn tiền của bạn đã được duyệt. ${pointsToAdd.toLocaleString('vi-VN')} điểm PurrPoint đã được cộng vào tài khoản.`,
+      });
+
       res.json({
         success: true,
         message: `Đã phê duyệt hoàn tiền thành công. Tiền hoàn đã được quy đổi thành ${pointsToAdd.toLocaleString('vi-VN')} điểm PurrPoint và cộng vào tài khoản học viên.`,
@@ -623,6 +699,14 @@ export const processAdminRefund = async (
         order.status = 'PAID';
         await order.save();
       }
+
+      await notifyRefundStudent({
+        recipientId: refundRequest.userId,
+        senderId: adminId || null,
+        courseId: refundRequest.courseId,
+        title: 'Yêu cầu hoàn tiền bị từ chối',
+        message: `Yêu cầu hoàn tiền của bạn bị từ chối. Lý do: ${rejectionReason.trim()}`,
+      });
 
       res.json({
         success: true,

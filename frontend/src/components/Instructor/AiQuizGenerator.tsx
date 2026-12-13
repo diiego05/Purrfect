@@ -834,6 +834,11 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
   const [timeLimitMinutes, setTimeLimitMinutes] = useState<number>(
     initialQuizData?.timeLimitMinutes || 15,
   );
+  const [maxRetakes, setMaxRetakes] = useState<number>(
+    initialQuizData?.maxRetakes ?? 0,
+  );
+  const [allowQuestionNavigation, setAllowQuestionNavigation] =
+    useState<boolean>(initialQuizData?.allowQuestionNavigation ?? true);
   const [isScheduled, setIsScheduled] = useState<boolean>(
     Boolean(initialQuizData?.availableFrom || initialQuizData?.availableUntil),
   );
@@ -1280,6 +1285,8 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
         isScheduled && availableUntil ? availableUntil : undefined,
       timeLimitMinutes: timeLimitMinutes || 15,
       shuffleQuestions: shuffleOnAttempt,
+      maxRetakes,
+      allowQuestionNavigation,
       questions,
     });
   };
@@ -2169,7 +2176,14 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
             <span>Hẹn ngày giờ tháng năm tổ chức bài kiểm tra</span>
           </label>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '14px',
+            }}
+          >
             <div
               style={{
                 display: 'inline-flex',
@@ -2237,6 +2251,92 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
               />
               <span style={{ fontSize: '12px', color: '#64748b' }}>%</span>
             </div>
+
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <span
+                style={{
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  color: '#334155',
+                }}
+              >
+                Làm lại:
+              </span>
+              <input
+                type="number"
+                min={0}
+                max={99}
+                value={maxRetakes}
+                onChange={(e) =>
+                  setMaxRetakes(
+                    Math.min(99, Math.max(0, Number(e.target.value) || 0)),
+                  )
+                }
+                className="editor-form-input"
+                style={{
+                  width: '60px',
+                  padding: '4px 6px',
+                  textAlign: 'center',
+                }}
+              />
+              <span style={{ fontSize: '12px', color: '#64748b' }}>
+                lượt (0 = không giới hạn)
+              </span>
+            </div>
+
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                color: '#334155',
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={allowQuestionNavigation}
+                onChange={(e) => setAllowQuestionNavigation(e.target.checked)}
+                style={{
+                  width: '15px',
+                  height: '15px',
+                  accentColor: '#111111',
+                }}
+              />
+              Cho phép chuyển câu
+            </label>
+
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                color: '#334155',
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={shuffleOnAttempt}
+                onChange={(e) => setShuffleOnAttempt(e.target.checked)}
+                style={{
+                  width: '15px',
+                  height: '15px',
+                  accentColor: '#111111',
+                }}
+              />
+              Xáo trộn câu hỏi và đáp án
+            </label>
           </div>
         </div>
 
@@ -2332,23 +2432,6 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
             Danh sách câu hỏi đề thi ({questions.length} câu)
           </h5>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <label
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px',
-                fontSize: '12px',
-                color: '#475569',
-                cursor: 'pointer',
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={shuffleOnAttempt}
-                onChange={(e) => setShuffleOnAttempt(e.target.checked)}
-              />
-              Xáo trộn câu hỏi và đáp án khi học viên làm bài
-            </label>
             <button
               type="button"
               className="btn-action-secondary"

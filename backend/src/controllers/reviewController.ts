@@ -308,21 +308,17 @@ export const getCourseReviews = async (
     });
 
     const averageRating =
-      totalReviews > 0
-        ? Number((sumRating / totalReviews).toFixed(1))
-        : course.averageRating || 5.0;
+      totalReviews > 0 ? Number((sumRating / totalReviews).toFixed(1)) : 0;
 
     const starPercentages = {
       5:
-        totalReviews > 0
-          ? Math.round((starCounts[5] / totalReviews) * 100)
-          : 88,
+        totalReviews > 0 ? Math.round((starCounts[5] / totalReviews) * 100) : 0,
       4:
-        totalReviews > 0 ? Math.round((starCounts[4] / totalReviews) * 100) : 9,
+        totalReviews > 0 ? Math.round((starCounts[4] / totalReviews) * 100) : 0,
       3:
-        totalReviews > 0 ? Math.round((starCounts[3] / totalReviews) * 100) : 2,
+        totalReviews > 0 ? Math.round((starCounts[3] / totalReviews) * 100) : 0,
       2:
-        totalReviews > 0 ? Math.round((starCounts[2] / totalReviews) * 100) : 1,
+        totalReviews > 0 ? Math.round((starCounts[2] / totalReviews) * 100) : 0,
       1:
         totalReviews > 0 ? Math.round((starCounts[1] / totalReviews) * 100) : 0,
     };
@@ -509,9 +505,7 @@ export const getInstructorReviews = async (
     }
 
     // Lấy danh sách khóa học thuộc sở hữu
-    const courseQuery = isAdmin
-      ? { isDeleted: false }
-      : { instructorId: req.user._id, isDeleted: false };
+    const courseQuery = { instructorId: req.user._id, isDeleted: false };
 
     const courses = await Course.find(courseQuery).select(
       '_id title slug thumbnailUrl averageRating',
@@ -527,7 +521,7 @@ export const getInstructorReviews = async (
     const query: Record<string, unknown> = {
       courseId:
         selectedCourseId && mongoose.Types.ObjectId.isValid(selectedCourseId)
-          ? new mongoose.Types.ObjectId(selectedCourseId)
+          ? { $in: courseIds.filter((id) => String(id) === selectedCourseId) }
           : { $in: courseIds },
     };
 
@@ -581,11 +575,9 @@ export const getInstructorReviews = async (
     });
   } catch (error) {
     console.error('[ReviewController] Error in getInstructorReviews:', error);
-    res
-      .status(500)
-      .json({
-        success: false,
-        message: 'Lỗi tải danh sách đánh giá của giảng viên',
-      });
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi tải danh sách đánh giá của giảng viên',
+    });
   }
 };

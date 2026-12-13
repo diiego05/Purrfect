@@ -387,7 +387,7 @@ export const InstructorStudentsPage: React.FC = () => {
           <input
             type="text"
             className="students-search-input"
-            placeholder="Tìm theo tên học viên, email, mã đơn..."
+            placeholder="Tìm theo tên học viên, email..."
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -687,20 +687,6 @@ export const InstructorStudentsPage: React.FC = () => {
                                   Nhắn tin
                                 </button>
                               )}
-
-                            {/* Nút Xem trang khóa học */}
-                            <button
-                              type="button"
-                              className="btn-table-action preview"
-                              title="Xem trang khóa học"
-                              onClick={() =>
-                                navigate(
-                                  `/courses/${item.course.slug || item.course.id}`,
-                                )
-                              }
-                            >
-                              Xem
-                            </button>
                           </div>
                         </td>
                       </tr>

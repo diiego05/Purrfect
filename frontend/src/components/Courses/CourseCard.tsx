@@ -47,9 +47,7 @@ export const CourseCard: FC<CourseCardProps> = ({ course, onClick }) => {
     durationText || (durationHours ? `${durationHours}h` : '15h');
 
   // Format rating (e.g. "4.8")
-  const displayRating = averageRating
-    ? Number(averageRating).toFixed(1)
-    : '4.8';
+  const displayRating = averageRating ? Number(averageRating).toFixed(1) : '—';
 
   return (
     <article

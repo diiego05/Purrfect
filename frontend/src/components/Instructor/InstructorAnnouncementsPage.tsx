@@ -24,9 +24,7 @@ export const InstructorAnnouncementsPage: FC = () => {
     const loadCourses = async () => {
       setLoadingCourses(true);
       try {
-        const res = await fetchInstructorCourses(
-          user?.role === 'ADMIN' ? { all: true, adminView: true } : undefined,
-        );
+        const res = await fetchInstructorCourses();
         if (!isMounted) return;
         const publishedCourses = (res.data?.courses || []).filter(
           (course) => course.status === 'PUBLISHED',
@@ -50,7 +48,7 @@ export const InstructorAnnouncementsPage: FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [user?.role]);
+  }, [user?.id]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

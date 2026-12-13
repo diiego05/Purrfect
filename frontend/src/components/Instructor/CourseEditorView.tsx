@@ -1469,7 +1469,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                             `Kiểm tra kiến thức Chương ${secIdx + 1}`
                           }
                           defaultContent={quizPresetContext?.content || ''}
-                          onSaveQuiz={async (quizData) => {
+                          onSaveQuiz={(quizData) => {
                             const currentSecLectures =
                               sections[secIdx].lectures || [];
                             const newQuizLecture: LectureItem = {
@@ -1490,24 +1490,6 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                             setSections(updated);
                             setAddingQuizSectionIdx(null);
                             setQuizPresetContext(null);
-
-                            if (currentCourse?._id) {
-                              try {
-                                await updateInstructorCourse(
-                                  currentCourse._id,
-                                  {
-                                    sections: updated,
-                                  },
-                                );
-                                toast.ai(
-                                  `Đã tạo và lưu thành công bài kiểm tra "${newQuizLecture.title}" (${quizData.questions.length} câu hỏi) vào khóa học!`,
-                                  'Tạo Quiz AI thành công',
-                                );
-                                return;
-                              } catch (err) {
-                                console.warn('Lỗi lưu quiz tự động:', err);
-                              }
-                            }
 
                             toast.ai(
                               `Đã tạo thành công bài kiểm tra "${newQuizLecture.title}" (${quizData.questions.length} câu hỏi). Hãy bấm "Lưu thay đổi khóa học" bên dưới để hoàn tất!`,
@@ -2381,7 +2363,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                       .trim()}
                                     defaultContent={lecture.transcript || ''}
                                     initialQuizData={lecture.quizData}
-                                    onSaveQuiz={async (updatedQuiz) => {
+                                    onSaveQuiz={(updatedQuiz) => {
                                       const updated = [...sections];
                                       updated[secIdx].lectures[
                                         lecIdx
@@ -2389,26 +2371,8 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                       setSections(updated);
                                       setActiveQuizLoc(null);
 
-                                      if (currentCourse?._id) {
-                                        try {
-                                          await updateInstructorCourse(
-                                            currentCourse._id,
-                                            {
-                                              sections: updated,
-                                            },
-                                          );
-                                          toast.ai(
-                                            `Đã cập nhật và lưu ${updatedQuiz.questions.length} câu hỏi bài kiểm tra vào khóa học!`,
-                                            'Cập nhật đề thi AI',
-                                          );
-                                          return;
-                                        } catch (err) {
-                                          console.warn('Lỗi lưu quiz:', err);
-                                        }
-                                      }
-
                                       toast.ai(
-                                        `Đã cập nhật ${updatedQuiz.questions.length} câu hỏi cho bài kiểm tra.`,
+                                        `Đã cập nhật ${updatedQuiz.questions.length} câu hỏi cho bài kiểm tra. Hãy bấm "Lưu thay đổi khóa học" để áp dụng.`,
                                         'Cập nhật đề thi AI',
                                       );
                                     }}

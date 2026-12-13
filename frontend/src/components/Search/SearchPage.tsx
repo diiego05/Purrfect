@@ -147,6 +147,14 @@ export const SearchPage: React.FC = () => {
             list = list.filter((c) => c.price && c.price > 0);
           }
 
+          if (debouncedQuery && sortBy === 'newest') {
+            const keyword = debouncedQuery.normalize().toLowerCase();
+            const matches = (title: string) =>
+              Number(title.normalize().toLowerCase().includes(keyword));
+            list = [...list].sort(
+              (a, b) => matches(b.title) - matches(a.title),
+            );
+          }
           setCourses(list);
         }
       } catch (err) {

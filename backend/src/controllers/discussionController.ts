@@ -749,7 +749,7 @@ export const deleteDiscussion = async (
 
 /**
  * GET /api/v1/notifications
- * Lấy danh sách thông báo của người dùng hiện tại (Giảng viên / Học viên)
+ * Lấy danh sách thông báo của người dùng hiện tại (Admin / Giảng viên / Học viên)
  */
 export const getUserNotifications = async (
   req: AuthRequest,

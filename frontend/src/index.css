@@ -17,6 +17,18 @@
   --color-green-check: #607b7d;
 }
 
+/* Hide browser number-input spinners; values are entered directly. */
+input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
 *,
 *::before,
 *::after {

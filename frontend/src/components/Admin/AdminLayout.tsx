@@ -1,6 +1,8 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useChat } from '../../context/ChatContext';
+import { discussionApi } from '../../services/discussionApi';
+import type { NotificationItem } from '../../types/discussion';
 import {
   IconlyCategory,
   IconlyChat,
@@ -15,6 +17,7 @@ import {
   IconlyGraph,
   IconlyArrowLeft,
   IconlyArrowRight,
+  IconlyBell,
 } from '../Onboarding/IconlyIcons';
 import './AdminLayout.css';
 
@@ -44,6 +47,76 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(
     () => window.innerWidth <= 768,
   );
+  const [adminNotifications, setAdminNotifications] = React.useState<
+    NotificationItem[]
+  >([]);
+  const [isNotificationMenuOpen, setIsNotificationMenuOpen] =
+    React.useState(false);
+
+  React.useEffect(() => {
+    if (!isAuthenticated || user?.role !== 'ADMIN') {
+      setAdminNotifications([]);
+      return;
+    }
+
+    let isActive = true;
+    const loadAdminNotifications = async () => {
+      try {
+        const result = await discussionApi.getNotifications();
+        if (!isActive || !result.success) return;
+        setAdminNotifications(
+          (result.data || []).filter(
+            (notification) =>
+              notification.type === 'COURSE_APPROVAL_REQUESTED' ||
+              notification.type === 'COURSE_COMPLETED' ||
+              notification.type === 'NEW_REFUND_REQUEST' ||
+              notification.type === 'REFUND_REQUEST_CANCELLED',
+          ),
+        );
+      } catch {
+        // Notification loading should not block the admin workspace.
+      }
+    };
+
+    void loadAdminNotifications();
+    const timer = window.setInterval(
+      () => void loadAdminNotifications(),
+      30000,
+    );
+    return () => {
+      isActive = false;
+      window.clearInterval(timer);
+    };
+  }, [isAuthenticated, user]);
+
+  const unreadAdminNotifications = adminNotifications.filter(
+    (notification) => !notification.isRead,
+  ).length;
+
+  const handleAdminNotificationClick = async (
+    notification: NotificationItem,
+  ) => {
+    if (!notification.isRead) {
+      setAdminNotifications((items) =>
+        items.map((item) =>
+          item._id === notification._id ? { ...item, isRead: true } : item,
+        ),
+      );
+      try {
+        await discussionApi.markNotificationAsRead(notification._id);
+      } catch {
+        // The unread state will be restored on the next notification refresh.
+      }
+    }
+    setIsNotificationMenuOpen(false);
+    navigate(
+      notification.type === 'COURSE_APPROVAL_REQUESTED'
+        ? '/admin/courses'
+        : notification.type === 'COURSE_COMPLETED'
+          ? '/admin/statistics'
+          : '/admin/refunds',
+    );
+  };
 
   if (isLoading) {
     return (
@@ -353,6 +426,57 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           </div>
 
           <div className="admin-topbar-right">
+            <div className="admin-notification-wrap">
+              <button
+                type="button"
+                className="admin-notification-button"
+                aria-label={`Thông báo${unreadAdminNotifications ? `, ${unreadAdminNotifications} chưa đọc` : ''}`}
+                aria-expanded={isNotificationMenuOpen}
+                onClick={() => setIsNotificationMenuOpen((isOpen) => !isOpen)}
+              >
+                <IconlyBell size={19} color="currentColor" />
+                {unreadAdminNotifications > 0 && (
+                  <span className="admin-notification-badge">
+                    {unreadAdminNotifications > 99
+                      ? '99+'
+                      : unreadAdminNotifications}
+                  </span>
+                )}
+              </button>
+              {isNotificationMenuOpen && (
+                <div className="admin-notification-dropdown">
+                  <div className="admin-notification-heading">
+                    <strong>Thông báo</strong>
+                    <span>{unreadAdminNotifications} chưa đọc</span>
+                  </div>
+                  {adminNotifications.length === 0 ? (
+                    <p>Chưa có thông báo mới.</p>
+                  ) : (
+                    <div className="admin-notification-list">
+                      {adminNotifications.slice(0, 10).map((notification) => (
+                        <button
+                          key={notification._id}
+                          type="button"
+                          className={notification.isRead ? '' : 'unread'}
+                          onClick={() =>
+                            void handleAdminNotificationClick(notification)
+                          }
+                        >
+                          <strong>{notification.title}</strong>
+                          <span>{notification.message}</span>
+                          <small>
+                            {new Date(notification.createdAt).toLocaleString(
+                              'vi-VN',
+                              { dateStyle: 'short', timeStyle: 'short' },
+                            )}
+                          </small>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
             <button
               type="button"
               className="admin-btn-return-home"

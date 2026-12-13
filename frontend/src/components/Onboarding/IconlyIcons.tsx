@@ -1708,6 +1708,36 @@ export const IconlySend: React.FC<IconProps> = ({
   </svg>
 );
 
+export const IconlyBell: React.FC<IconProps> = ({
+  size = 24,
+  color = 'currentColor',
+  className = '',
+}) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`iconly-icon ${className}`}
+  >
+    <path
+      d="M18.2 10.1C18.2 6.68 15.51 4 12 4S5.8 6.68 5.8 10.1c0 5.3-2.1 6.17-2.1 7.25h16.6c0-1.08-2.1-1.95-2.1-7.25Z"
+      fill={color}
+      fillOpacity="0.16"
+      stroke={color}
+      strokeWidth="1.75"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M9.5 20c.62.65 1.46 1 2.5 1s1.88-.35 2.5-1"
+      stroke={color}
+      strokeWidth="1.75"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
 export const IconlyBot: React.FC<IconProps> = ({
   size = 24,
   color = 'currentColor',

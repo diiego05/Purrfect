@@ -96,6 +96,8 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
     fetchCourseBySlug(slug, { previewDraft: isDraftPreview }).then((data) => {
       if (isMounted) {
         setCourse(data);
+        setReviewStats(null);
+        setReviews([]);
         setLoading(false);
 
         if (data?._id) {
@@ -147,7 +149,7 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
   }, [course]);
 
   useEffect(() => {
-    if (!course?._id || (activeTab !== 'reviews' && !isEnrolled)) return;
+    if (!course?._id) return;
     let isMounted = true;
     reviewApi
       .getCourseReviews(course._id)
@@ -175,7 +177,7 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
     return () => {
       isMounted = false;
     };
-  }, [course, activeTab, isEnrolled]);
+  }, [course]);
 
   // Giảng viên / Admin gửi phản hồi trực tiếp (  Basic Flow 4)
   const handleSendReply = async (reviewId: string) => {
@@ -499,14 +501,8 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
     (course.durationHours ? `${course.durationHours} giờ` : '1.5 hours');
 
   // Chuẩn hóa số sao và số lượt đánh giá
-  const ratingNum = course.averageRating
-    ? Number(course.averageRating).toFixed(1)
-    : '4.8';
-  const ratingCount = course.totalStudents
-    ? Math.max(12, Math.round(course.totalStudents * 0.35)).toLocaleString(
-        'vi-VN',
-      )
-    : '14.314';
+  const ratingCount = reviewStats?.totalReviews ?? 0;
+  const ratingNum = ratingCount ? reviewStats?.averageRating.toFixed(1) : null;
 
   const categoryName =
     typeof course.categoryId === 'object' && course.categoryId?.name
@@ -806,8 +802,12 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
           {/* Cột 2: Số sao & Đánh giá (Thông số chỉ định) */}
           <div className="info-bar-col">
             <div className="col-rating-line">
-              <span className="rating-score">{ratingNum}</span>
-              <IconlyStar size={18} color="#f59e0b" />
+              {ratingNum && (
+                <>
+                  <span className="rating-score">{ratingNum}</span>
+                  <IconlyStar size={18} color="#f59e0b" />
+                </>
+              )}
               <span className="rating-count">
                 ({ratingCount} {language === 'vi' ? 'đánh giá' : 'reviews'})
               </span>
@@ -822,7 +822,7 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
           {/* Cột 3: Cấp độ (Thông số chỉ định) */}
           <div className="info-bar-col">
             <h3 className="col-headline">{levelInfo.title}</h3>
-            <p className="col-subtext">{levelInfo.desc} ⓘ</p>
+            <p className="col-subtext">{levelInfo.desc}</p>
           </div>
 
           {/* Cột 4: Giờ học (Thông số chỉ định) */}
@@ -871,11 +871,14 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
                   gap: '4px',
                 }}
               >
-                <span>
-                  {language === 'vi' ? 'Đánh giá' : 'Reviews'} ({ratingNum}
-                </span>
-                <IconlyStar size={13} color="#f59e0b" />
-                <span>)</span>
+                <span>{language === 'vi' ? 'Đánh giá' : 'Reviews'}</span>
+                {ratingNum && (
+                  <>
+                    <span>({ratingNum}</span>
+                    <IconlyStar size={13} color="#f59e0b" />
+                    <span>)</span>
+                  </>
+                )}
               </span>
             </button>
           </div>
@@ -1128,12 +1131,6 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
                     <p className="instructor-role">{instructorHeadline}</p>
                     <div className="instructor-stats-row">
                       <span className="stat-item">
-                        <IconlyStar size={16} color="#f59e0b" />
-                        <span>
-                          <strong>{ratingNum}</strong> Điểm giảng viên
-                        </span>
-                      </span>
-                      <span className="stat-item">
                         <IconlyUserGroup size={16} color="#111111" />
                         <span>
                           <strong>
@@ -1213,7 +1210,7 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
               <section className="detail-section-card">
                 <div className="reviews-tab-top-row">
                   <h2 className="section-heading">
-                    Đánh giá & Phản hồi từ học viên
+                    {language === 'vi' ? 'Đánh giá' : 'Reviews'}
                   </h2>
                   {isEnrolled && !showWriteReview && (
                     <button
@@ -1246,51 +1243,38 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
                 )}
 
                 {/* Khối Thống kê điểm số & Phân bố sao */}
-                <div className="reviews-summary-box">
-                  <div className="review-big-score">
-                    <span className="big-number">
-                      {reviewStats
-                        ? reviewStats.averageRating.toFixed(1)
-                        : ratingNum}
-                    </span>
-                    <div className="stars-gold-row">
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <IconlyStar key={s} size={20} color="#f59e0b" />
-                      ))}
+                {reviewStats && ratingCount > 0 && (
+                  <div className="reviews-summary-box">
+                    <div className="review-big-score">
+                      <span className="big-number">{ratingNum}</span>
+                      <div className="stars-gold-row">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <IconlyStar key={s} size={20} color="#f59e0b" />
+                        ))}
+                      </div>
+                      <span className="score-desc">
+                        {ratingCount} đánh giá từ học viên
+                      </span>
                     </div>
-                    <span className="score-desc">
-                      {reviewStats ? reviewStats.totalReviews : ratingCount}{' '}
-                      đánh giá từ học viên
-                    </span>
-                  </div>
-                  <div className="review-bars-col">
-                    {[5, 4, 3, 2, 1].map((star) => {
-                      const pct = reviewStats?.starPercentages
-                        ? reviewStats.starPercentages[star] || 0
-                        : star === 5
-                          ? 88
-                          : star === 4
-                            ? 9
-                            : star === 3
-                              ? 2
-                              : star === 2
-                                ? 1
-                                : 0;
-                      return (
-                        <div key={star} className="review-bar-line">
-                          <span className="bar-label">{star} sao</span>
-                          <div className="bar-track">
-                            <div
-                              className="bar-fill"
-                              style={{ width: `${pct}%` }}
-                            />
+                    <div className="review-bars-col">
+                      {[5, 4, 3, 2, 1].map((star) => {
+                        const pct = reviewStats.starPercentages[star] ?? 0;
+                        return (
+                          <div key={star} className="review-bar-line">
+                            <span className="bar-label">{star} sao</span>
+                            <div className="bar-track">
+                              <div
+                                className="bar-fill"
+                                style={{ width: `${pct}%` }}
+                              />
+                            </div>
+                            <span className="bar-pct">{pct}%</span>
                           </div>
-                          <span className="bar-pct">{pct}%</span>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Form Viết đánh giá của Học viên đã ghi danh */}
                 {isEnrolled && showWriteReview && (

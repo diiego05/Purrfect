@@ -133,9 +133,11 @@
   box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.12);
 }
 
-.search-clear-btn {
+.search-sidebar-input-box .search-clear-btn {
   position: absolute;
-  right: 8px;
+  right: 8px !important;
+  left: auto !important;
+  z-index: 2;
   background: none;
   border: none;
   color: #94a3b8;
@@ -143,6 +145,10 @@
   cursor: pointer;
   padding: 2px 4px;
   border-radius: 4px;
+}
+
+.search-sidebar-input-box input {
+  padding-right: 40px;
 }
 
 .search-clear-btn:hover {

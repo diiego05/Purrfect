@@ -1,6 +1,6 @@
 /*
  * Shared Purrfect corner language:
- * sharp at top-left and bottom-right, rounded at the opposite corners.
+ * subtly sharp corners while retaining a small radius for text safety.
  * Circular avatars and notification counters keep their original geometry.
  */
 body
@@ -49,17 +49,17 @@ body
   ):not([style*='borderRadius: 50%']):not([style*='border-radius: 999px']):not(
     [style*='borderRadius: 999px']
   ) {
-  border-radius: 0 16px 0 16px !important;
+  border-radius: 4px 16px 4px 16px !important;
 }
 
-/* Labels and metadata chips use the same asymmetric corners across the app. */
+/* Labels and metadata chips use a compact asymmetric corner treatment. */
 body
   :is([class*='badge'], [class*='pill'], [class*='chip'], [class*='tag']):not(
     [class*='avatar']
   ):not([class*='icon']):not([class*='count']):not([class*='unread']):not(
     [class*='notification']
   ):not([class*='drawer-badge']) {
-  border-radius: 0 8px 0 8px !important;
+  border-radius: 3px 8px 3px 8px !important;
 }
 
 /* Search text stays inside a regular input; the enclosing search frame gets the shape. */

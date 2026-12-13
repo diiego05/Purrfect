@@ -905,11 +905,7 @@ export const CourseApprovalManagement: React.FC = () => {
                                         />
                                         <span>Có AI Transcript</span>
                                       </span>
-                                    ) : (
-                                      <span style={{ color: '#94a3b8' }}>
-                                        Chưa có transcript
-                                      </span>
-                                    )}
+                                    ) : null}
                                   </div>
                                 </div>
 

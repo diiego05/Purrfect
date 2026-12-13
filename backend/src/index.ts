@@ -11,6 +11,7 @@ import express, {
 import cors from 'cors';
 import multer from 'multer';
 import { connectDB } from './config/db';
+import { syncCourseIndex } from './services/courseSearchIndex';
 import { initChatSocket } from './socket/chatSocket';
 import authRoutes from './routes/authRoutes';
 import courseRoutes from './routes/courseRoutes';
@@ -250,6 +251,8 @@ app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
 const startServer = async () => {
   // Kết nối đến MongoDB trước khi mở cổng nhận request
   await connectDB();
+  void syncCourseIndex();
+  setInterval(syncCourseIndex, 60000).unref();
 
   const httpServer = http.createServer(app);
   initChatSocket(httpServer);

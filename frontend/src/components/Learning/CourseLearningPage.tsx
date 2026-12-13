@@ -12,6 +12,7 @@ import {
 import { paymentApi } from '../../services/paymentApi';
 import { useAuth } from '../../context/AuthContext';
 import { useChat } from '../../context/ChatContext';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   IconlyChat,
   IconlyPlay,
@@ -19,7 +20,7 @@ import {
   IconlyLock,
   IconlyArrowLeft,
   IconlyTick,
-  IconlySparkles,
+  IconlyAward,
   IconlyClose,
   IconlyChevronDown,
   IconlyChevronUp,
@@ -44,6 +45,7 @@ interface ActiveLectureState {
 export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
   const { navigate, isAuthenticated, user, currentPath } = useAuth();
   const { openDirectChat } = useChat();
+  const { t } = useLanguage();
 
   const [course, setCourse] = useState<Course | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -60,6 +62,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
   >({});
   const [earnedCertificate, setEarnedCertificate] =
     useState<Certificate | null>(null);
+  const [discussionTarget, setDiscussionTarget] = useState<string>();
   const [activeTab, setActiveTab] = useState<
     'overview' | 'notes' | 'discussion'
   >('overview');
@@ -159,9 +162,28 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
             );
 
           // Chọn bài giảng ban đầu theo query params hoặc bài học đầu tiên có thể truy cập
-          const { sectionIndex: targetS, lectureIndex: targetL } =
-            getInitialIndices();
+          const initial = getInitialIndices();
           const sections = data.sections || [];
+          const params = new URLSearchParams(window.location.search);
+          const lectureId = params.get('lectureId');
+          if (lectureId) {
+            const sectionIndex = sections.findIndex((section) =>
+              section.lectures?.some(
+                (lecture) => String(lecture._id) === lectureId,
+              ),
+            );
+            if (sectionIndex < 0) {
+              toast.warning('Bài giảng trong thông báo không còn khả dụng.');
+              return;
+            }
+            initial.sectionIndex = sectionIndex;
+            initial.lectureIndex = (
+              sections[sectionIndex].lectures ?? []
+            ).findIndex((lecture) => String(lecture._id) === lectureId);
+            setActiveTab('discussion');
+            setDiscussionTarget(params.get('discussionId') || '');
+          }
+          const { sectionIndex: targetS, lectureIndex: targetL } = initial;
 
           if (sections.length > 0) {
             const targetSection = sections[targetS] || sections[0];
@@ -307,6 +329,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
     lectureIndex: number,
     lecture: CourseLecture,
   ) => {
+    setDiscussionTarget(undefined);
     setActiveLecture({ sectionIndex, lectureIndex, lecture });
     setVideoCurrentTime(0);
     setExpandedSections((prev) => ({ ...prev, [sectionIndex]: true }));
@@ -395,9 +418,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
       try {
         const cert = await issueCertificate(course._id);
         setEarnedCertificate(cert);
-        toast.success(
-          'Chúc mừng! Bạn đã hoàn thành 100% khóa học và nhận được chứng chỉ!',
-        );
+        toast.success(t('learning_certificate_earned'));
       } catch {
         // Trường hợp chưa đủ điều kiện hoặc đã có chứng chỉ
       }
@@ -428,7 +449,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
     return (
       <div className="learning-page-loading">
         <div className="learning-loading-spinner" />
-        <p>Đang tải phòng học và dữ liệu bài giảng...</p>
+        <p>{t('learning_loading')}</p>
       </div>
     );
   }
@@ -437,14 +458,14 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
     return (
       <div className="learning-page-error">
         <div className="learning-error-box">
-          <h2>Không tìm thấy khóa học</h2>
-          <p>Khóa học này không tồn tại hoặc đã bị ngừng cung cấp.</p>
+          <h2>{t('learning_course_not_found')}</h2>
+          <p>{t('learning_course_not_found_desc')}</p>
           <button
             type="button"
             className="btn-learning-back"
             onClick={() => navigate('/')}
           >
-            Quay về Trang chủ
+            {t('learning_back_home')}
           </button>
         </div>
       </div>
@@ -454,7 +475,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
   const activeSectionTitle =
     activeLecture && normalizedSections[activeLecture.sectionIndex]
       ? normalizedSections[activeLecture.sectionIndex].title
-      : 'Tổng quan khóa học';
+      : t('learning_course_overview');
 
   const currentLectureKey = activeLecture
     ? `${activeLecture.sectionIndex}-${activeLecture.lectureIndex}`
@@ -463,13 +484,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
   const isCurrentCompleted = currentLectureKey
     ? Boolean(completedLectures[currentLectureKey])
     : false;
-  const completedCount =
-    Object.values(completedLectures).filter(Boolean).length;
   const totalLecturesCount = flatLectures.length;
-  const progressPercent =
-    totalLecturesCount > 0
-      ? Math.round((completedCount / totalLecturesCount) * 100)
-      : 0;
 
   return (
     <div className="course-learning-page">
@@ -480,10 +495,10 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
             type="button"
             className="btn-learning-return"
             onClick={() => navigate(`/courses/${course.slug || course._id}`)}
-            title="Quay lại thông tin khóa học"
+            title={t('learning_back_course_title')}
           >
             <IconlyArrowLeft size={16} color="currentColor" />
-            <span>Khóa học</span>
+            <span>{t('learning_course')}</span>
           </button>
 
           <div className="learning-topbar-divider" />
@@ -495,7 +510,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
             <h1 className="learning-lecture-headline">
               {activeLecture
                 ? activeLecture.lecture.title
-                : 'Chọn bài giảng để bắt đầu học'}
+                : t('learning_select_lesson')}
             </h1>
           </div>
         </div>
@@ -507,9 +522,11 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
               className="btn-learning-step"
               onClick={() => handleStepLecture(-1)}
               disabled={currentFlatIndex <= 0}
-              title="Bài học trước"
+              title={t('learning_previous_lesson')}
             >
-              <span className="learning-step-label">‹ Bài trước</span>
+              <span className="learning-step-label">
+                ‹ {t('learning_previous')}
+              </span>
               <span className="learning-step-icon" aria-hidden="true">
                 ‹
               </span>
@@ -519,9 +536,11 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
               className="btn-learning-step"
               onClick={() => handleStepLecture(1)}
               disabled={currentFlatIndex >= flatLectures.length - 1}
-              title="Bài học kế tiếp"
+              title={t('learning_next_lesson')}
             >
-              <span className="learning-step-label">Bài tiếp ›</span>
+              <span className="learning-step-label">
+                {t('learning_next')} ›
+              </span>
               <span className="learning-step-icon" aria-hidden="true">
                 ›
               </span>
@@ -534,14 +553,16 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
             onClick={() =>
               currentLectureKey && toggleCompleteLecture(currentLectureKey)
             }
-            title="Đánh dấu đã hoàn thành bài giảng"
+            title={t('learning_mark_complete_title')}
           >
             <IconlyTick
               size={15}
               color={isCurrentCompleted ? '#ffffff' : 'currentColor'}
             />
             <span>
-              {isCurrentCompleted ? 'Đã hoàn thành' : 'Đánh dấu hoàn thành'}
+              {isCurrentCompleted
+                ? t('learning_completed')
+                : t('learning_mark_complete')}
             </span>
           </button>
 
@@ -569,10 +590,12 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                 });
               }
             }}
-            title="Nhắn hỏi giảng viên hoặc hỗ trợ khóa học"
+            title={t('learning_ask_instructor_title')}
           >
             <IconlyChat size={16} color="currentColor" />
-            <span className="sidebar-toggle-text">Hỏi giảng viên</span>
+            <span className="sidebar-toggle-text">
+              {t('learning_ask_instructor')}
+            </span>
           </button>
 
           <button
@@ -581,13 +604,13 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
             onClick={() => setIsSidebarOpen((prev) => !prev)}
             title={
               isSidebarOpen
-                ? 'Thu gọn danh sách bài học'
-                : 'Mở danh sách bài học'
+                ? t('learning_collapse_lessons')
+                : t('learning_expand_lessons')
             }
           >
             <IconlyDocument size={16} color="currentColor" />
             <span className="sidebar-toggle-text">
-              Bài học ({totalLecturesCount})
+              {t('learning_lessons')} ({totalLecturesCount})
             </span>
           </button>
 
@@ -595,8 +618,8 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
             type="button"
             className="btn-learning-exit"
             onClick={() => navigate(`/courses/${course.slug || course._id}`)}
-            title="Đóng trình phát và quay lại chi tiết khóa học"
-            aria-label="Đóng trình phát"
+            title={t('learning_close_player_title')}
+            aria-label={t('learning_close_player')}
           >
             <IconlyClose size={18} color="currentColor" />
           </button>
@@ -629,9 +652,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                 }}
               >
                 <span>
-                  ⚠️ <strong>Quyền truy cập phòng học tạm thời bị khóa:</strong>{' '}
-                  Đơn hàng của bạn đang có yêu cầu hoàn tiền chờ Admin xét duyệt
-                  .
+                  ⚠️ <strong>{t('learning_refund_pending')}</strong>
                 </span>
                 <button
                   type="button"
@@ -648,7 +669,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                   }}
                   onClick={() => navigate('/purchase-history')}
                 >
-                  Xem Lịch sử mua hàng
+                  {t('learning_purchase_history')}
                 </button>
               </div>
             )}
@@ -660,7 +681,9 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
               !isOwnerOrAdmin && (
                 <div className="learning-preview-sticky-bar">
                   <div className="preview-sticky-left">
-                    <span className="preview-sticky-tag">BÀI HỌC XEM THỬ</span>
+                    <span className="preview-sticky-tag">
+                      {t('learning_preview_lesson')}
+                    </span>
                     <span className="preview-sticky-text">
                       Bạn đang trải nghiệm bài giảng xem thử miễn phí. Mở khóa
                       toàn bộ {flatLectures.length} bài giảng bằng cách thanh
@@ -676,7 +699,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                       )
                     }
                   >
-                    Thanh toán khóa học (
+                    {t('learning_pay_course')} (
                     {formatVND(
                       course?.discountPrice && course.discountPrice > 0
                         ? course.discountPrice
@@ -694,10 +717,10 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                     <IconlyLock size={44} color="#d97706" />
                   </div>
                   <span className="paywall-badge-pill">
-                    NỘI DUNG CÓ PHÍ • CẦN THANH TOÁN
+                    {t('learning_paid_content')}
                   </span>
                   <h2 className="paywall-title">
-                    Bài học yêu cầu thanh toán khóa học
+                    {t('learning_payment_required')}
                   </h2>
                   <p className="paywall-desc">
                     Bài giảng <strong>"{activeLecture.lecture.title}"</strong>{' '}
@@ -709,7 +732,9 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
 
                   <div className="paywall-pricing-card">
                     <div className="paywall-price-row">
-                      <span className="paywall-label">Học phí khóa học:</span>
+                      <span className="paywall-label">
+                        {t('learning_course_fee')}
+                      </span>
                       <div className="paywall-values">
                         <span className="paywall-final-price">
                           {formatVND(
@@ -752,7 +777,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                         )
                       }
                     >
-                      <span>Thanh toán khóa học ngay</span>
+                      <span>{t('learning_pay_now')}</span>
                       <span>→</span>
                     </button>
                     <button
@@ -764,7 +789,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                         )
                       }
                     >
-                      Xem trang giới thiệu khóa học
+                      {t('learning_view_course_page')}
                     </button>
                   </div>
                 </div>
@@ -775,6 +800,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                       .quizData as unknown as import('../../types/instructorCourse').QuizDataItem
                   }
                   lectureTitle={activeLecture.lecture.title}
+                  quizKey={`${course._id}-${activeLecture.lecture._id || currentLectureKey}`}
                   onCompleteQuiz={(_score, passed) => {
                     if (currentLectureKey && passed) {
                       toggleCompleteLecture(currentLectureKey);
@@ -817,18 +843,18 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                                 activeLecture.lecture.fileName || 'tai-lieu.pdf'
                               }
                               className="btn-learning-doc-download"
-                              title="Tải tệp tài liệu về máy"
+                              title={t('learning_download_file')}
                             >
-                              Tải về máy ↓
+                              {t('learning_download')} ↓
                             </a>
                             <a
                               href={docViewUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="btn-learning-doc-download"
-                              title="Mở toàn màn hình trong tab mới"
+                              title={t('learning_open_new_tab')}
                             >
-                              Mở trong tab mới ↗
+                              {t('learning_open_new_tab')} ↗
                             </a>
                           </div>
                         </div>
@@ -838,8 +864,8 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                 ) : (
                   <div className="learning-empty-stage">
                     <IconlyDocument size={42} color="#64748b" />
-                    <h3>Bài giảng tài liệu chưa có tệp đính kèm</h3>
-                    <p>Giảng viên đang chuẩn bị tài liệu cho phần học này.</p>
+                    <h3>{t('learning_document_missing')}</h3>
+                    <p>{t('learning_document_missing_desc')}</p>
                   </div>
                 )
               ) : activeLecture.lecture.contentUrl ? (
@@ -862,7 +888,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
               ) : (
                 <div className="learning-empty-stage">
                   <IconlyPlay size={42} color="#64748b" />
-                  <h3>Bài giảng chưa có video đính kèm</h3>
+                  <h3>{t('learning_video_missing')}</h3>
                   <p>
                     Giảng viên hiện đang hoàn thiện video bài giảng cho bài học
                     này.
@@ -873,7 +899,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                       className="btn-learning-edit-course"
                       onClick={() => navigate('/instructor/courses')}
                     >
-                      Mở quản lý để cập nhật bài giảng
+                      {t('learning_open_management')}
                     </button>
                   )}
                 </div>
@@ -881,7 +907,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
             ) : (
               <div className="learning-empty-stage">
                 <IconlyPlay size={42} color="#64748b" />
-                <h3>Chọn bài giảng từ danh sách để bắt đầu học</h3>
+                <h3>{t('learning_select_lesson')}</h3>
               </div>
             )}
           </div>
@@ -896,19 +922,20 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                 <div className="learning-badges-row">
                   <span className="learning-badge badge-type">
                     {activeLecture?.lecture.type === 'DOCUMENT'
-                      ? 'Tài liệu học tập'
+                      ? t('learning_document')
                       : activeLecture?.lecture.type === 'QUIZ'
-                        ? 'Bài kiểm tra'
-                        : 'Video bài giảng'}
+                        ? t('learning_quiz')
+                        : t('learning_video')}
                   </span>
                   {activeLecture?.lecture.durationMinutes ? (
                     <span className="learning-badge badge-duration">
-                      {activeLecture.lecture.durationMinutes} phút
+                      {activeLecture.lecture.durationMinutes}{' '}
+                      {t('learning_minutes')}
                     </span>
                   ) : null}
                   {activeLecture?.lecture.isPreview && (
                     <span className="learning-badge badge-preview">
-                      Xem thử miễn phí
+                      {t('learning_free_preview')}
                     </span>
                   )}
                 </div>
@@ -922,21 +949,21 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                 className={`learning-tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
                 onClick={() => setActiveTab('overview')}
               >
-                Tổng quan
+                {t('learning_overview')}
               </button>
               <button
                 type="button"
                 className={`learning-tab-btn ${activeTab === 'notes' ? 'active' : ''}`}
                 onClick={() => setActiveTab('notes')}
               >
-                Ghi chú
+                {t('learning_notes')}
               </button>
               <button
                 type="button"
                 className={`learning-tab-btn ${activeTab === 'discussion' ? 'active' : ''}`}
                 onClick={() => setActiveTab('discussion')}
               >
-                Thảo luận bài học{' '}
+                {t('learning_discussion')}{' '}
                 {discussionCount > 0 ? `(${discussionCount})` : ''}
               </button>
             </div>
@@ -948,7 +975,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                   <div className="learning-overview-meta">
                     <p className="learning-course-desc">
                       {course.shortDescription ||
-                        'Khóa học thực chiến cung cấp đầy đủ lý thuyết, bài tập tương tác và hướng dẫn chi tiết.'}
+                        t('learning_description_fallback')}
                     </p>
                   </div>
 
@@ -958,13 +985,13 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                         {typeof course.instructorId === 'object' &&
                         course.instructorId?.fullName
                           ? course.instructorId.fullName
-                          : 'Giảng viên chuyên môn Purrfect Academy'}
+                          : t('learning_instructor_fallback')}
                       </h4>
                       <p className="instructor-card-sub">
                         {typeof course.instructorId === 'object' &&
                         course.instructorId?.headline
                           ? course.instructorId.headline
-                          : 'Chuyên gia đào tạo & Cố vấn công nghệ cấp cao'}
+                          : t('learning_instructor_headline_fallback')}
                       </p>
                     </div>
                   </div>
@@ -982,9 +1009,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                   currentTime={videoCurrentTime}
                   onSeek={(seconds) => {
                     if (!videoRef.current) {
-                      toast.warning(
-                        'Ghi chú này chỉ có thể tua lại khi đang xem bài giảng video.',
-                      );
+                      toast.warning(t('learning_notes_video_only'));
                       return;
                     }
                     videoRef.current.currentTime = seconds;
@@ -998,6 +1023,8 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                 <div className="tab-pane-discussion">
                   {activeLecture?.lecture?._id ? (
                     <LectureDiscussionPanel
+                      key={String(activeLecture.lecture._id)}
+                      discussionTarget={discussionTarget}
                       lectureId={String(activeLecture.lecture._id)}
                       courseId={String(course._id)}
                       lectureTitle={activeLecture.lecture.title}
@@ -1024,7 +1051,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                         color: '#64748b',
                       }}
                     >
-                      Vui lòng chọn một bài học để xem và tham gia thảo luận.
+                      {t('learning_select_for_discussion')}
                     </div>
                   )}
                 </div>
@@ -1038,44 +1065,10 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
           <aside className="learning-sidebar">
             <div className="learning-sidebar-header">
               <div className="sidebar-header-title">
-                <h3>Nội dung khóa học</h3>
+                <h3>{t('learning_course_content')}</h3>
                 <span className="sidebar-lectures-count">
-                  ({totalLecturesCount} bài giảng)
+                  ({totalLecturesCount} {t('learning_lectures')})
                 </span>
-              </div>
-              <div className="sidebar-progress-box">
-                <div className="sidebar-progress-text">
-                  <span>Tiến độ học</span>
-                  <span>{progressPercent}%</span>
-                </div>
-                <div className="sidebar-progress-bar">
-                  <div
-                    className="sidebar-progress-fill"
-                    style={{ width: `${progressPercent}%` }}
-                  />
-                </div>
-                {(earnedCertificate ||
-                  (isEnrolled && progressPercent >= 100)) && (
-                  <button
-                    type="button"
-                    onClick={() => navigate('/my-certificates')}
-                    style={{
-                      marginTop: '10px',
-                      width: '100%',
-                      padding: '8px 12px',
-                      borderRadius: '8px',
-                      border: 'none',
-                      background:
-                        'linear-gradient(135deg, #0056d2 0%, #1d4ed8 100%)',
-                      color: '#ffffff',
-                      fontWeight: 600,
-                      fontSize: '0.84rem',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    🎓 Xem chứng chỉ của tôi
-                  </button>
-                )}
               </div>
             </div>
 
@@ -1091,13 +1084,14 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                     >
                       <div className="section-title-wrap">
                         <span className="section-number">
-                          Chương {sIdx + 1}:
+                          {t('learning_chapter')} {sIdx + 1}:
                         </span>
                         <span className="section-name">{sec.title}</span>
                       </div>
                       <div className="section-meta-wrap">
                         <span className="section-meta-text">
-                          {sec.lessons} bài • {sec.duration}
+                          {sec.lessons} {t('learning_lessons_short')} •{' '}
+                          {sec.duration}
                         </span>
                         {isExpanded ? (
                           <IconlyChevronUp size={14} color="#94a3b8" />
@@ -1135,10 +1129,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                                     <IconlyPlay size={15} color="#111111" />
                                   ) : unlocked ? (
                                     lec.type === 'QUIZ' ? (
-                                      <IconlySparkles
-                                        size={15}
-                                        color="#8b5cf6"
-                                      />
+                                      <IconlyAward size={15} color="#111111" />
                                     ) : lec.type === 'DOCUMENT' ? (
                                       <IconlyDocument
                                         size={15}
@@ -1160,8 +1151,8 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                                     {lec.type !== 'QUIZ' && (
                                       <span className="meta-type">
                                         {lec.type === 'DOCUMENT'
-                                          ? 'Tài liệu'
-                                          : 'Video'}
+                                          ? t('learning_document')
+                                          : t('learning_video')}
                                       </span>
                                     )}
                                     {lec.type === 'QUIZ' &&
@@ -1181,7 +1172,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                                             marginLeft: '4px',
                                           }}
                                         >
-                                          Chưa mở
+                                          {t('learning_not_open')}
                                         </span>
                                       )}
                                     {lec.type === 'QUIZ' &&
@@ -1201,7 +1192,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                                             marginLeft: '4px',
                                           }}
                                         >
-                                          Đóng cổng
+                                          {t('learning_closed')}
                                         </span>
                                       )}
                                     {lec.durationMinutes ? (
@@ -1211,7 +1202,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                                     ) : null}
                                     {lec.isPreview && (
                                       <span className="meta-preview-pill">
-                                        Xem thử
+                                        {t('learning_preview')}
                                       </span>
                                     )}
                                   </div>
@@ -1221,7 +1212,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                           })
                         ) : (
                           <li className="learning-lecture-empty">
-                            Chưa có bài giảng trong chương này
+                            {t('learning_no_lessons')}
                           </li>
                         )}
                       </ul>
@@ -1241,10 +1232,11 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
             <div className="locked-dialog-icon">
               <IconlyLock size={32} color="#f59e0b" />
             </div>
-            <h3>Bài học này dành riêng cho học viên đã đăng ký</h3>
+            <h3>{t('learning_locked_title')}</h3>
             <p>
-              Bài giảng <strong>"{showLockedModal.title}"</strong> thuộc phần
-              nội dung nâng cao của khóa học <strong>"{course.title}"</strong>.
+              {t('learning_locked_description')
+                .replace('{lesson}', showLockedModal.title)
+                .replace('{course}', course.title)}
             </p>
             <div className="locked-dialog-actions">
               <button
@@ -1252,7 +1244,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                 className="btn-locked-cancel"
                 onClick={() => setShowLockedModal(null)}
               >
-                Đóng
+                {t('learning_close_player')}
               </button>
               <button
                 type="button"
@@ -1262,7 +1254,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                   navigate(`/checkout/${course.slug || course._id}`);
                 }}
               >
-                Thanh toán khóa học ngay
+                {t('learning_pay_now')}
               </button>
             </div>
           </div>

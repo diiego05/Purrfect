@@ -1,6 +1,8 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useChat } from '../../context/ChatContext';
+import { discussionApi } from '../../services/discussionApi';
+import type { NotificationItem } from '../../types/discussion';
 import {
   IconlyChat,
   IconlyPlay,
@@ -16,6 +18,7 @@ import {
   IconlySend,
   IconlyArrowLeft,
   IconlyArrowRight,
+  IconlyBell,
 } from '../Onboarding/IconlyIcons';
 import './InstructorLayout.css';
 
@@ -41,9 +44,80 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
 }) => {
   const { user, isAuthenticated, isLoading, logout, navigate } = useAuth();
   const { totalUnreadCount } = useChat();
+  const [discussionUnreadCount, setDiscussionUnreadCount] = React.useState(0);
+  const [discussionNotifications, setDiscussionNotifications] = React.useState<
+    NotificationItem[]
+  >([]);
+  const [isNotificationBellOpen, setIsNotificationBellOpen] =
+    React.useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(
     () => window.innerWidth <= 1024,
   );
+
+  React.useEffect(() => {
+    if (!isAuthenticated || !user) {
+      setDiscussionUnreadCount(0);
+      return;
+    }
+
+    let active = true;
+    const loadUnreadDiscussions = async () => {
+      try {
+        const result = await discussionApi.getNotifications();
+        if (!active || !result.success) return;
+        const discussionItems = (result.data || []).filter(
+          (item) => item.type === 'NEW_QUESTION' || item.type === 'NEW_REPLY',
+        );
+        setDiscussionNotifications(discussionItems);
+        setDiscussionUnreadCount(
+          discussionItems.filter((item) => !item.isRead).length,
+        );
+      } catch {
+        // Thông báo không được phép chặn việc sử dụng dashboard.
+      }
+    };
+
+    void loadUnreadDiscussions();
+    const timer = window.setInterval(() => void loadUnreadDiscussions(), 30000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [isAuthenticated, user]);
+
+  const handleReadDiscussionNotification = async (
+    notification: NotificationItem,
+  ) => {
+    const slug = notification.courseId?.slug;
+    if (slug && notification.lectureId) {
+      const params = new URLSearchParams({ lectureId: notification.lectureId });
+      if (notification.discussionId) {
+        params.set('discussionId', notification.discussionId);
+      }
+      setIsNotificationBellOpen(false);
+      navigate(`/learning/${encodeURIComponent(slug)}?${params}`);
+    } else {
+      window.alert('Không tìm thấy bài giảng của thông báo này.');
+      return;
+    }
+    if (notification.isRead) return;
+    setDiscussionNotifications((items) =>
+      items.map((item) =>
+        item._id === notification._id ? { ...item, isRead: true } : item,
+      ),
+    );
+    setDiscussionUnreadCount((count) => Math.max(0, count - 1));
+    try {
+      await discussionApi.markNotificationAsRead(notification._id);
+    } catch {
+      setDiscussionNotifications((items) =>
+        items.map((item) =>
+          item._id === notification._id ? { ...item, isRead: false } : item,
+        ),
+      );
+      setDiscussionUnreadCount((count) => count + 1);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -336,6 +410,53 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
           </div>
 
           <div className="instructor-topbar-right">
+            <div className="instructor-notification-bell-wrap">
+              <button
+                type="button"
+                className="instructor-notification-bell"
+                aria-label="Thông báo thảo luận"
+                aria-expanded={isNotificationBellOpen}
+                onClick={() => setIsNotificationBellOpen((open) => !open)}
+              >
+                <IconlyBell size={20} color="currentColor" />
+                {discussionUnreadCount > 0 && (
+                  <span className="instructor-notification-badge">
+                    {discussionUnreadCount > 99 ? '99+' : discussionUnreadCount}
+                  </span>
+                )}
+              </button>
+              {isNotificationBellOpen && (
+                <div className="instructor-notification-dropdown">
+                  <div className="instructor-notification-dropdown-heading">
+                    <strong>Thảo luận từ học viên</strong>
+                    <span>{discussionUnreadCount} chưa đọc</span>
+                  </div>
+                  {discussionNotifications.length === 0 ? (
+                    <p>Chưa có thông báo thảo luận mới.</p>
+                  ) : (
+                    <div className="instructor-notification-dropdown-list">
+                      {discussionNotifications
+                        .slice(0, 8)
+                        .map((notification) => (
+                          <button
+                            key={notification._id}
+                            type="button"
+                            className={notification.isRead ? '' : 'unread'}
+                            onClick={() =>
+                              void handleReadDiscussionNotification(
+                                notification,
+                              )
+                            }
+                          >
+                            <strong>{notification.title}</strong>
+                            <span>{notification.message}</span>
+                          </button>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
             <button
               type="button"
               className="instructor-btn-return-home"

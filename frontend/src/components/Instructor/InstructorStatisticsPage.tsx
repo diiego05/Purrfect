@@ -35,12 +35,16 @@ interface MonthlyRevenueItem {
   enrollmentsCount: number;
 }
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 export const InstructorStatisticsPage: React.FC = () => {
   const { navigate } = useAuth();
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshTick, setRefreshTick] = useState<number>(0);
   const [activeTab, setActiveTab] = useState<'COURSES' | 'REVENUE'>('COURSES');
   const [coursePage, setCoursePage] = useState<number>(1);
+  const [selectedRevenueYear, setSelectedRevenueYear] =
+    useState<number>(CURRENT_YEAR);
   const coursePageSize = 8;
 
   const [coursesStats, setCoursesStats] = useState<{
@@ -71,7 +75,7 @@ export const InstructorStatisticsPage: React.FC = () => {
     avgMonthlyRevenue: number;
     monthlyBreakdown: MonthlyRevenueItem[];
   }>({
-    year: new Date().getFullYear(),
+    year: CURRENT_YEAR,
     totalAccumulatedRevenue: 0,
     currentMonthRevenue: 0,
     lastMonthRevenue: 0,
@@ -103,7 +107,7 @@ export const InstructorStatisticsPage: React.FC = () => {
 
   useEffect(() => {
     let isMounted = true;
-    fetchInstructorStatisticsApi()
+    fetchInstructorStatisticsApi(selectedRevenueYear)
       .then((res) => {
         if (!isMounted) return;
         if (res.success && res.data) {
@@ -125,7 +129,7 @@ export const InstructorStatisticsPage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [refreshTick]);
+  }, [refreshTick, selectedRevenueYear]);
 
   // Xuất file CSV báo cáo doanh thu & khóa học
   const handleExportCSV = () => {
@@ -174,6 +178,8 @@ export const InstructorStatisticsPage: React.FC = () => {
     1,
   );
   const currentMonthNum = new Date().getMonth() + 1;
+  const reportingMonthNum =
+    selectedRevenueYear === CURRENT_YEAR ? currentMonthNum : 12;
 
   return (
     <div className="instructor-stats-page-container">
@@ -379,42 +385,21 @@ export const InstructorStatisticsPage: React.FC = () => {
                       ))}
                   </tbody>
                 </table>
-
                 {coursesStats.coursesList.length > coursePageSize && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '14px 16px',
-                      borderTop: '1px solid #f1f5f9',
-                      fontSize: '0.85rem',
-                      color: '#64748b',
-                    }}
-                  >
+                  <div className="stats-pagination">
                     <span>
-                      Hiển thị {(coursePage - 1) * coursePageSize + 1} -{' '}
+                      Hiển thị {(coursePage - 1) * coursePageSize + 1}–
                       {Math.min(
                         coursePage * coursePageSize,
                         coursesStats.coursesList.length,
                       )}{' '}
-                      trong <strong>{coursesStats.coursesList.length}</strong>{' '}
-                      khóa học
+                      trong {coursesStats.coursesList.length} khóa học
                     </span>
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div>
                       <button
                         type="button"
-                        style={{
-                          padding: '6px 12px',
-                          border: '1px solid #e2e8f0',
-                          borderRadius: '6px',
-                          background: coursePage <= 1 ? '#f8fafc' : '#ffffff',
-                          cursor: coursePage <= 1 ? 'not-allowed' : 'pointer',
-                          color: coursePage <= 1 ? '#94a3b8' : '#334155',
-                          fontWeight: 500,
-                        }}
                         disabled={coursePage <= 1}
-                        onClick={() => setCoursePage((p) => Math.max(1, p - 1))}
+                        onClick={() => setCoursePage((page) => page - 1)}
                       >
                         Trước
                       </button>
@@ -424,73 +409,28 @@ export const InstructorStatisticsPage: React.FC = () => {
                             coursesStats.coursesList.length / coursePageSize,
                           ),
                         },
-                        (_, i) => i + 1,
-                      ).map((p) => (
+                        (_, index) => index + 1,
+                      ).map((page) => (
                         <button
-                          key={p}
+                          key={page}
                           type="button"
-                          style={{
-                            padding: '6px 12px',
-                            border:
-                              p === coursePage ? 'none' : '1px solid #e2e8f0',
-                            borderRadius: '6px',
-                            background:
-                              p === coursePage ? '#111111' : '#ffffff',
-                            color: p === coursePage ? '#ffffff' : '#334155',
-                            cursor: 'pointer',
-                            fontWeight: p === coursePage ? 600 : 500,
-                          }}
-                          onClick={() => setCoursePage(p)}
+                          aria-current={
+                            page === coursePage ? 'page' : undefined
+                          }
+                          onClick={() => setCoursePage(page)}
                         >
-                          {p}
+                          {page}
                         </button>
                       ))}
                       <button
                         type="button"
-                        style={{
-                          padding: '6px 12px',
-                          border: '1px solid #e2e8f0',
-                          borderRadius: '6px',
-                          background:
-                            coursePage >=
-                            Math.ceil(
-                              coursesStats.coursesList.length / coursePageSize,
-                            )
-                              ? '#f8fafc'
-                              : '#ffffff',
-                          cursor:
-                            coursePage >=
-                            Math.ceil(
-                              coursesStats.coursesList.length / coursePageSize,
-                            )
-                              ? 'not-allowed'
-                              : 'pointer',
-                          color:
-                            coursePage >=
-                            Math.ceil(
-                              coursesStats.coursesList.length / coursePageSize,
-                            )
-                              ? '#94a3b8'
-                              : '#334155',
-                          fontWeight: 500,
-                        }}
                         disabled={
                           coursePage >=
                           Math.ceil(
                             coursesStats.coursesList.length / coursePageSize,
                           )
                         }
-                        onClick={() =>
-                          setCoursePage((p) =>
-                            Math.min(
-                              Math.ceil(
-                                coursesStats.coursesList.length /
-                                  coursePageSize,
-                              ),
-                              p + 1,
-                            ),
-                          )
-                        }
+                        onClick={() => setCoursePage((page) => page + 1)}
                       >
                         Sau
                       </button>
@@ -525,6 +465,26 @@ export const InstructorStatisticsPage: React.FC = () => {
                 <div
                   style={{ display: 'flex', alignItems: 'center', gap: '12px' }}
                 >
+                  <label className="stats-year-select">
+                    <span>Năm</span>
+                    <select
+                      value={selectedRevenueYear}
+                      onChange={(event) => {
+                        setLoading(true);
+                        setSelectedRevenueYear(Number(event.target.value));
+                      }}
+                      aria-label="Chọn năm thống kê doanh thu"
+                    >
+                      {Array.from(
+                        { length: CURRENT_YEAR - 2019 + 1 },
+                        (_, index) => CURRENT_YEAR - index,
+                      ).map((year) => (
+                        <option key={year} value={year}>
+                          {year}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <button
                     type="button"
                     style={{
@@ -567,12 +527,14 @@ export const InstructorStatisticsPage: React.FC = () => {
                 </div>
                 <div className="stat-highlight-card blue">
                   <span className="shc-label">
-                    Doanh thu Tháng {currentMonthNum} (Hiện tại)
+                    Doanh thu Tháng {reportingMonthNum}
                   </span>
                   <strong className="shc-value">
                     {formatVND(revenueStats.currentMonthRevenue)}
                   </strong>
-                  <span className="shc-sub">Ghi nhận trong tháng này</span>
+                  <span className="shc-sub">
+                    Ghi nhận trong tháng {reportingMonthNum}
+                  </span>
                 </div>
                 <div className="stat-highlight-card purple">
                   <span className="shc-label">
@@ -601,7 +563,9 @@ export const InstructorStatisticsPage: React.FC = () => {
                             Math.round((m.revenue / maxMonthlyRevenue) * 100),
                           )
                         : 6;
-                    const isCurrent = m.monthNumber === currentMonthNum;
+                    const isCurrent =
+                      selectedRevenueYear === CURRENT_YEAR &&
+                      m.monthNumber === currentMonthNum;
                     return (
                       <div key={m.monthNumber} className="month-bar-column">
                         <div className="month-bar-val-bubble">
@@ -637,22 +601,13 @@ export const InstructorStatisticsPage: React.FC = () => {
                       <th>Lượt học viên ghi danh</th>
                       <th>Số đơn thanh toán</th>
                       <th>Doanh thu ghi nhận (VNĐ)</th>
-                      <th>Tỷ trọng</th>
-                      <th>Trạng thái</th>
                     </tr>
                   </thead>
                   <tbody>
                     {revenueStats.monthlyBreakdown.map((m) => {
-                      const sharePercent =
-                        revenueStats.totalAccumulatedRevenue > 0
-                          ? (
-                              (m.revenue /
-                                revenueStats.totalAccumulatedRevenue) *
-                              100
-                            ).toFixed(1)
-                          : '0.0';
-                      const isCurrent = m.monthNumber === currentMonthNum;
-                      const isPast = m.monthNumber < currentMonthNum;
+                      const isCurrent =
+                        selectedRevenueYear === CURRENT_YEAR &&
+                        m.monthNumber === currentMonthNum;
 
                       return (
                         <tr
@@ -697,178 +652,11 @@ export const InstructorStatisticsPage: React.FC = () => {
                               {formatVND(m.revenue)}
                             </strong>
                           </td>
-                          <td>
-                            <div
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '8px',
-                              }}
-                            >
-                              <div
-                                style={{
-                                  width: '50px',
-                                  height: '6px',
-                                  background: '#e2e8f0',
-                                  borderRadius: '4px',
-                                  overflow: 'hidden',
-                                }}
-                              >
-                                <div
-                                  style={{
-                                    width: `${sharePercent}%`,
-                                    height: '100%',
-                                    background: '#16a34a',
-                                  }}
-                                />
-                              </div>
-                              <span
-                                style={{ fontSize: '12px', color: '#475569' }}
-                              >
-                                {sharePercent}%
-                              </span>
-                            </div>
-                          </td>
-                          <td>
-                            {isCurrent ? (
-                              <span className="status-pill active">
-                                Đang diễn ra
-                              </span>
-                            ) : isPast ? (
-                              <span className="status-pill completed">
-                                Đã hoàn thành
-                              </span>
-                            ) : (
-                              <span
-                                style={{ color: '#94a3b8', fontSize: '12px' }}
-                              >
-                                Sắp tới
-                              </span>
-                            )}
-                          </td>
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
-
-                {coursesStats.coursesList.length > coursePageSize && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '14px 16px',
-                      borderTop: '1px solid #f1f5f9',
-                      fontSize: '0.85rem',
-                      color: '#64748b',
-                    }}
-                  >
-                    <span>
-                      Hiển thị {(coursePage - 1) * coursePageSize + 1} -{' '}
-                      {Math.min(
-                        coursePage * coursePageSize,
-                        coursesStats.coursesList.length,
-                      )}{' '}
-                      trong <strong>{coursesStats.coursesList.length}</strong>{' '}
-                      khóa học
-                    </span>
-                    <div style={{ display: 'flex', gap: '6px' }}>
-                      <button
-                        type="button"
-                        style={{
-                          padding: '6px 12px',
-                          border: '1px solid #e2e8f0',
-                          borderRadius: '6px',
-                          background: coursePage <= 1 ? '#f8fafc' : '#ffffff',
-                          cursor: coursePage <= 1 ? 'not-allowed' : 'pointer',
-                          color: coursePage <= 1 ? '#94a3b8' : '#334155',
-                          fontWeight: 500,
-                        }}
-                        disabled={coursePage <= 1}
-                        onClick={() => setCoursePage((p) => Math.max(1, p - 1))}
-                      >
-                        Trước
-                      </button>
-                      {Array.from(
-                        {
-                          length: Math.ceil(
-                            coursesStats.coursesList.length / coursePageSize,
-                          ),
-                        },
-                        (_, i) => i + 1,
-                      ).map((p) => (
-                        <button
-                          key={p}
-                          type="button"
-                          style={{
-                            padding: '6px 12px',
-                            border:
-                              p === coursePage ? 'none' : '1px solid #e2e8f0',
-                            borderRadius: '6px',
-                            background:
-                              p === coursePage ? '#111111' : '#ffffff',
-                            color: p === coursePage ? '#ffffff' : '#334155',
-                            cursor: 'pointer',
-                            fontWeight: p === coursePage ? 600 : 500,
-                          }}
-                          onClick={() => setCoursePage(p)}
-                        >
-                          {p}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        style={{
-                          padding: '6px 12px',
-                          border: '1px solid #e2e8f0',
-                          borderRadius: '6px',
-                          background:
-                            coursePage >=
-                            Math.ceil(
-                              coursesStats.coursesList.length / coursePageSize,
-                            )
-                              ? '#f8fafc'
-                              : '#ffffff',
-                          cursor:
-                            coursePage >=
-                            Math.ceil(
-                              coursesStats.coursesList.length / coursePageSize,
-                            )
-                              ? 'not-allowed'
-                              : 'pointer',
-                          color:
-                            coursePage >=
-                            Math.ceil(
-                              coursesStats.coursesList.length / coursePageSize,
-                            )
-                              ? '#94a3b8'
-                              : '#334155',
-                          fontWeight: 500,
-                        }}
-                        disabled={
-                          coursePage >=
-                          Math.ceil(
-                            coursesStats.coursesList.length / coursePageSize,
-                          )
-                        }
-                        onClick={() =>
-                          setCoursePage((p) =>
-                            Math.min(
-                              Math.ceil(
-                                coursesStats.coursesList.length /
-                                  coursePageSize,
-                              ),
-                              p + 1,
-                            ),
-                          )
-                        }
-                      >
-                        Sau
-                      </button>
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
           )}

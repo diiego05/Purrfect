@@ -1,4 +1,4 @@
-import { useState, useEffect, type FC } from 'react';
+import { useState, useEffect, useRef, type FC } from 'react';
 import type { DiscussionQuestion } from '../../types/discussion';
 import { discussionApi } from '../../services/discussionApi';
 import { useAuth } from '../../context/AuthContext';
@@ -11,14 +11,15 @@ import {
   IconlyRefresh,
   IconlyLock,
   IconlyStar,
-  IconlyBulb,
   IconlySearch,
   IconlyDanger,
+  IconlyHeart,
 } from '../Onboarding/IconlyIcons';
 import { ReportModal } from '../Common/ReportModal';
 import './LectureDiscussionPanel.css';
 
 interface LectureDiscussionPanelProps {
+  discussionTarget?: string;
   lectureId: string;
   courseId: string;
   lectureTitle: string;
@@ -31,6 +32,7 @@ interface LectureDiscussionPanelProps {
 }
 
 export const LectureDiscussionPanel: FC<LectureDiscussionPanelProps> = ({
+  discussionTarget,
   lectureId,
   courseId,
   lectureTitle,
@@ -43,6 +45,21 @@ export const LectureDiscussionPanel: FC<LectureDiscussionPanelProps> = ({
   const { user } = useAuth();
   const [questions, setQuestions] = useState<DiscussionQuestion[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (loading || discussionTarget === undefined || !panel) return;
+    const target = document.getElementById(`discussion-${discussionTarget}`);
+    (target || panel).scrollIntoView({ block: target ? 'center' : 'start' });
+    if (target) {
+      target.animate(
+        [{ backgroundColor: '#fef3c7' }, { backgroundColor: 'transparent' }],
+        2200,
+      );
+    } else if (discussionTarget) {
+      toast.warning('Không tìm thấy nội dung thảo luận trong thông báo.');
+    }
+  }, [loading, discussionTarget]);
   const [accessDenied, setAccessDenied] = useState<boolean>(false);
 
   // Form states
@@ -335,7 +352,7 @@ export const LectureDiscussionPanel: FC<LectureDiscussionPanelProps> = ({
   }
 
   return (
-    <div className="lecture-discussion-panel">
+    <div className="lecture-discussion-panel" ref={panelRef}>
       {/* Toast thông báo */}
       {toastMessage && (
         <div
@@ -420,11 +437,6 @@ export const LectureDiscussionPanel: FC<LectureDiscussionPanelProps> = ({
         />
 
         <div className="discussion-input-footer">
-          <span className="discussion-hint">
-            <IconlyBulb size={15} color="#eab308" />
-            Nhấn <strong>Ctrl + Enter</strong> để gửi nhanh
-          </span>
-
           <button
             type="button"
             className="btn-post-question"
@@ -466,7 +478,7 @@ export const LectureDiscussionPanel: FC<LectureDiscussionPanelProps> = ({
               className={`filter-chip ${filterType === 'has_instructor_reply' ? 'active' : ''}`}
               onClick={() => setFilterType('has_instructor_reply')}
             >
-              ⭐ Có phản hồi Giảng viên
+              Có phản hồi Giảng viên
             </button>
             <button
               type="button"
@@ -488,7 +500,6 @@ export const LectureDiscussionPanel: FC<LectureDiscussionPanelProps> = ({
         </div>
       ) : filteredQuestions.length === 0 ? (
         <div className="discussion-empty">
-          <div className="discussion-empty-icon">💬</div>
           <div className="discussion-empty-title">
             {searchQuery
               ? 'Không tìm thấy câu hỏi phù hợp với từ khóa'
@@ -505,6 +516,7 @@ export const LectureDiscussionPanel: FC<LectureDiscussionPanelProps> = ({
           {filteredQuestions.map((q) => (
             <div
               key={q._id}
+              id={`discussion-${q._id}`}
               className={`question-card ${q.isPinned ? 'pinned' : ''}`}
             >
               {/* Header câu hỏi */}
@@ -555,7 +567,12 @@ export const LectureDiscussionPanel: FC<LectureDiscussionPanelProps> = ({
                   onClick={() => handleToggleUpvote(q._id)}
                   title="Thích câu hỏi này"
                 >
-                  👍 {q.upvoteCount > 0 ? q.upvoteCount : 'Thích'}
+                  <IconlyHeart
+                    size={14}
+                    color="currentColor"
+                    filled={q.isUpvoted}
+                  />
+                  {q.upvoteCount > 0 ? q.upvoteCount : 'Thích'}
                 </button>
 
                 {/* Reply button */}
@@ -567,7 +584,7 @@ export const LectureDiscussionPanel: FC<LectureDiscussionPanelProps> = ({
                     setReplyText('');
                   }}
                 >
-                  💬{' '}
+                  <IconlyChat size={14} color="currentColor" />
                   {q.repliesCount > 0 ? `${q.repliesCount} trả lời` : 'Trả lời'}
                 </button>
 
@@ -643,6 +660,7 @@ export const LectureDiscussionPanel: FC<LectureDiscussionPanelProps> = ({
                   {q.replies.map((reply) => (
                     <div
                       key={reply._id}
+                      id={`discussion-${reply._id}`}
                       className={`reply-card ${reply.isPinned ? 'official-pinned' : ''}`}
                     >
                       {reply.isPinned && (
@@ -710,7 +728,11 @@ export const LectureDiscussionPanel: FC<LectureDiscussionPanelProps> = ({
                           onClick={() => handleToggleUpvote(reply._id)}
                           style={{ fontSize: '0.78rem' }}
                         >
-                          👍{' '}
+                          <IconlyHeart
+                            size={13}
+                            color="currentColor"
+                            filled={reply.isUpvoted}
+                          />
                           {reply.upvoteCount > 0 ? reply.upvoteCount : 'Thích'}
                         </button>
 

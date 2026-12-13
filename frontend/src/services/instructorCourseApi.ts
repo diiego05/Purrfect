@@ -372,7 +372,9 @@ export const removeStudentFromCourseApi = async (payload: {
 /**
  * Thống kê giảng viên: Thống kê tổng khóa học đang có và tổng doanh thu từng tháng
  */
-export const fetchInstructorStatisticsApi = async (): Promise<{
+export const fetchInstructorStatisticsApi = async (
+  year?: number,
+): Promise<{
   success: boolean;
   data: {
     coursesStats: {
@@ -417,6 +419,7 @@ export const fetchInstructorStatisticsApi = async (): Promise<{
     };
   };
 }> => {
-  const res = await authFetch(`${API_BASE}/statistics`);
+  const query = year ? `?year=${year}` : '';
+  const res = await authFetch(`${API_BASE}/statistics${query}`);
   return parseApiJson(res, 'Lỗi khi tải dữ liệu thống kê');
 };
