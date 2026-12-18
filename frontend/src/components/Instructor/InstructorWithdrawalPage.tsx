@@ -228,6 +228,7 @@ export const InstructorWithdrawalPage: React.FC = () => {
           <IconlyRefresh size={16} color="currentColor" />
           <span>Làm mới</span>
         </button>
+        <div id="withdrawal-notices" />
       </div>
 
       {/* KPI Cards */}

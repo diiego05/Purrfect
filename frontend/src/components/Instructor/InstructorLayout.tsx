@@ -272,13 +272,13 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
           <button
             type="button"
             className={`instructor-nav-item ${activeTab === 'reviews' ? 'active' : ''}`}
-            title="Đánh giá & Phản hồi"
+            title="Đánh giá"
             onClick={() => navigate('/instructor/reviews')}
           >
             <div className="instructor-nav-icon">
               <IconlyStar size={18} color="currentColor" />
             </div>
-            <span>Đánh giá & Phản hồi</span>
+            <span>Đánh giá</span>
           </button>
 
           <button

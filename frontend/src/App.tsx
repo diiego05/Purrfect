@@ -9,6 +9,8 @@ import { Hero } from './components/Hero';
 import { HomeCourses } from './components/Courses/HomeCourses';
 import { CourseDetail } from './components/Courses/CourseDetail';
 import { Footer } from './components/Footer';
+import { InfoPage } from './components/InfoPage';
+import { isInfoPath } from './components/infoContent';
 import { AuthCard } from './components/Auth/AuthCard';
 import { OnboardingFlow } from './components/Onboarding/OnboardingFlow';
 import { CourseDetailPage } from './components/CourseDetail/CourseDetailPage';
@@ -66,6 +68,18 @@ function MainRouter() {
   // Normalize path by stripping query string and removing trailing slash (e.g., '/search?q=abc' -> '/search')
   const pathWithoutQuery = currentPath.split('?')[0];
   const normalizedPath = pathWithoutQuery.replace(/\/+$/, '') || '/';
+
+  if (isInfoPath(normalizedPath)) {
+    return (
+      <div className="app-layout">
+        <Header />
+        <main className="main-content">
+          <InfoPage path={normalizedPath} />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   // 1. Khảo sát định hướng Onboarding
   if (normalizedPath === '/onboarding') {
@@ -407,7 +421,9 @@ function MainRouter() {
   ) {
     return (
       <InstructorLayout activeTab="courses" pageTitle="Quản lý khóa học">
-        <InstructorCoursesPage />
+        <InstructorCoursesPage
+          isCreatingNew={normalizedPath === '/instructor/courses/new'}
+        />
       </InstructorLayout>
     );
   }

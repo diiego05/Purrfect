@@ -33,6 +33,7 @@ export const CourseStudentsModal: React.FC<CourseStudentsModalProps> = ({
 }) => {
   const [loading, setLoading] = useState<boolean>(true);
   const [students, setStudents] = useState<EnrolledStudentItem[]>([]);
+  const [enrollmentCount, setEnrollmentCount] = useState(0);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<
     'ALL' | 'ACTIVE' | 'BLOCKED' | 'COMPLETED'
@@ -73,6 +74,7 @@ export const CourseStudentsModal: React.FC<CourseStudentsModalProps> = ({
         if (!isMounted) return;
         if (res.success && res.data) {
           setStudents(res.data.students || []);
+          setEnrollmentCount(res.data.stats.totalEnrollments);
         }
       })
       .catch((err) => {
@@ -167,6 +169,7 @@ export const CourseStudentsModal: React.FC<CourseStudentsModalProps> = ({
       if (res.success) {
         toast.success(res.message);
         setStudents((prev) => prev.filter((s) => s.id !== item.id));
+        setEnrollmentCount((count) => Math.max(0, count - 1));
         if (onStudentsChanged) onStudentsChanged();
       }
     } catch (err) {
@@ -353,10 +356,7 @@ export const CourseStudentsModal: React.FC<CourseStudentsModalProps> = ({
           <div className="csm-stat-box">
             <span className="csm-stat-label">Sĩ số ghi danh:</span>
             <strong className="csm-stat-val blue">
-              {(course.totalStudents || students.length).toLocaleString(
-                'vi-VN',
-              )}{' '}
-              học viên
+              {enrollmentCount.toLocaleString('vi-VN')} học viên
             </strong>
           </div>
           <div className="csm-stat-box">

@@ -1,5 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
+
 import { authApi } from '../../services/authApi';
 import {
   IconlyUserGroup,
@@ -12,6 +14,8 @@ import {
 } from '../Onboarding/IconlyIcons';
 import './ProfilePage.css';
 
+type Message = { vi: string; en: string };
+
 interface FormState {
   fullName: string;
   phoneNumber: string;
@@ -21,6 +25,8 @@ interface FormState {
 
 export const ProfilePage: React.FC = () => {
   const { user, isAuthenticated, isLoading, updateUser, navigate } = useAuth();
+  const { language } = useLanguage();
+  const en = language === 'en';
 
   const [form, setForm] = useState<FormState>(() => ({
     fullName: user?.fullName || '',
@@ -50,9 +56,9 @@ export const ProfilePage: React.FC = () => {
   const [submitting, setSubmitting] = useState<boolean>(false);
 
   // Thông báo phản hồi giao diện
-  const [successMessage, setSuccessMessage] = useState<string>('');
-  const [errorMessage, setErrorMessage] = useState<string>('');
-  const [avatarError, setAvatarError] = useState<string>('');
+  const [successMessage, setSuccessMessage] = useState<Message | null>(null);
+  const [errorMessage, setErrorMessage] = useState<Message | null>(null);
+  const [avatarError, setAvatarError] = useState<Message | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -62,9 +68,9 @@ export const ProfilePage: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setAvatarError('');
-    setErrorMessage('');
-    setSuccessMessage('');
+    setAvatarError(null);
+    setErrorMessage(null);
+    setSuccessMessage(null);
 
     // Danh sách định dạng ảnh hợp lệ (jpg, png, webp)
     const validExtensions = ['jpg', 'jpeg', 'png', 'webp'];
@@ -77,9 +83,10 @@ export const ProfilePage: React.FC = () => {
       validExtensions.includes(fileExtension);
 
     if (!isValidFormat) {
-      setAvatarError(
-        'Tệp tin ảnh đại diện không hợp lệ (sai định dạng .jpg, .png, .webp). Hệ thống từ chối tải ảnh và giữ nguyên ảnh cũ trên tài khoản.',
-      );
+      setAvatarError({
+        vi: 'Tệp tin ảnh đại diện không hợp lệ (sai định dạng .jpg, .png, .webp). Hệ thống từ chối tải ảnh và giữ nguyên ảnh cũ trên tài khoản.',
+        en: 'Please select a JPG, PNG or WebP image. Your current photo was kept.',
+      });
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
@@ -88,9 +95,10 @@ export const ProfilePage: React.FC = () => {
     const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
     if (file.size > MAX_SIZE_BYTES) {
       const actualSizeMB = (file.size / (1024 * 1024)).toFixed(2);
-      setAvatarError(
-        `Tệp tin ảnh đại diện không hợp lệ (vượt quá dung lượng > 5MB: ${actualSizeMB}MB). Hệ thống từ chối tải ảnh và giữ nguyên ảnh cũ trên tài khoản.`,
-      );
+      setAvatarError({
+        vi: `Tệp tin ảnh đại diện không hợp lệ (vượt quá dung lượng > 5MB: ${actualSizeMB}MB). Hệ thống từ chối tải ảnh và giữ nguyên ảnh cũ trên tài khoản.`,
+        en: `This photo is larger than 5 MB (${actualSizeMB} MB). Your current photo was kept.`,
+      });
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
@@ -106,21 +114,23 @@ export const ProfilePage: React.FC = () => {
         setForm((prev) => ({ ...prev, avatarUrl: res.avatarUrl || '' }));
         setPreviewAvatar(res.avatarUrl);
         updateUser({ avatarUrl: res.avatarUrl });
-        setSuccessMessage('Tải ảnh đại diện mới thành công!');
+        setSuccessMessage({
+          vi: 'Tải ảnh đại diện mới thành công!',
+          en: 'Profile photo updated.',
+        });
       } else {
         // 4a2. Lỗi máy chủ -> Giữ nguyên ảnh cũ
-        setAvatarError(
-          res.message ||
-            'Không thể tải ảnh đại diện lên máy chủ. Đã giữ nguyên ảnh cũ.',
-        );
+        setAvatarError({
+          vi: res.message || 'Không thể tải ảnh đại diện.',
+          en: 'Unable to upload your photo. Your current photo was kept.',
+        });
         setPreviewAvatar(user?.avatarUrl || '');
       }
     } catch (err: unknown) {
-      setAvatarError(
-        err instanceof Error
-          ? err.message
-          : 'Lỗi khi tải ảnh đại diện lên. Đã giữ nguyên ảnh cũ.',
-      );
+      setAvatarError({
+        vi: err instanceof Error ? err.message : 'Không thể tải ảnh đại diện.',
+        en: 'Unable to upload your photo. Your current photo was kept.',
+      });
       setPreviewAvatar(user?.avatarUrl || '');
     } finally {
       setAvatarUploading(false);
@@ -131,18 +141,24 @@ export const ProfilePage: React.FC = () => {
   // 4 & 5. Lưu thay đổi hồ sơ cá nhân
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMessage('');
-    setSuccessMessage('');
-    setAvatarError('');
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setAvatarError(null);
 
     // Kiểm tra tính hợp lệ
     const trimmedName = form.fullName.trim();
     if (!trimmedName) {
-      setErrorMessage('Họ và tên không được để trống.');
+      setErrorMessage({
+        vi: 'Họ và tên không được để trống.',
+        en: 'Full name is required.',
+      });
       return;
     }
     if (trimmedName.length > 100) {
-      setErrorMessage('Họ và tên không được vượt quá 100 ký tự.');
+      setErrorMessage({
+        vi: 'Họ và tên không được vượt quá 100 ký tự.',
+        en: 'Full name cannot exceed 100 characters.',
+      });
       return;
     }
 
@@ -150,9 +166,10 @@ export const ProfilePage: React.FC = () => {
     if (trimmedPhone) {
       const phoneRegex = /^(0|\+84)(3|5|7|8|9)[0-9]{8}$/;
       if (!phoneRegex.test(trimmedPhone)) {
-        setErrorMessage(
-          'Số điện thoại không hợp lệ. Vui lòng nhập định dạng 10 chữ số (Ví dụ: 0912345678 hoặc +84912345678).',
-        );
+        setErrorMessage({
+          vi: 'Số điện thoại không hợp lệ. Vui lòng nhập định dạng 10 chữ số (Ví dụ: 0912345678 hoặc +84912345678).',
+          en: 'Enter a valid Vietnamese phone number, such as 0912345678 or +84912345678.',
+        });
         return;
       }
     }
@@ -170,17 +187,25 @@ export const ProfilePage: React.FC = () => {
       const res = await authApi.updateProfile(payload);
       if (res.success && res.user) {
         updateUser(res.user);
-        setSuccessMessage('Cập nhật thông tin hồ sơ cá nhân thành công!');
+        setSuccessMessage({
+          vi: 'Cập nhật thông tin hồ sơ cá nhân thành công!',
+          en: 'Profile updated successfully.',
+        });
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
-        setErrorMessage(res.message || 'Không thể cập nhật hồ sơ cá nhân.');
+        setErrorMessage({
+          vi: res.message || 'Không thể cập nhật hồ sơ cá nhân.',
+          en: 'Unable to update your profile. Check your details and try again.',
+        });
       }
     } catch (err: unknown) {
-      setErrorMessage(
-        err instanceof Error
-          ? err.message
-          : 'Lỗi kết nối máy chủ khi cập nhật.',
-      );
+      setErrorMessage({
+        vi:
+          err instanceof Error
+            ? err.message
+            : 'Lỗi kết nối máy chủ khi cập nhật.',
+        en: 'Unable to save your changes. Please try again.',
+      });
     } finally {
       setSubmitting(false);
     }
@@ -190,7 +215,7 @@ export const ProfilePage: React.FC = () => {
     return (
       <div className="profile-page-loading">
         <div className="profile-spinner" />
-        <p>Đang tải thông tin hồ sơ...</p>
+        <p>{en ? 'Loading profile...' : 'Đang tải thông tin hồ sơ...'}</p>
       </div>
     );
   }
@@ -203,17 +228,18 @@ export const ProfilePage: React.FC = () => {
           <div className="profile-unauth-icon">
             <IconlyShield size={40} color="#111111" />
           </div>
-          <h2>Yêu cầu đăng nhập</h2>
+          <h2>{en ? 'Sign in required' : 'Yêu cầu đăng nhập'}</h2>
           <p>
-            Vui lòng đăng nhập vào tài khoản Purrfect của bạn để truy cập và
-            chỉnh sửa thông tin hồ sơ cá nhân.
+            {en
+              ? 'Sign in to your Purrfect account to view and edit your profile.'
+              : 'Vui lòng đăng nhập vào tài khoản Purrfect của bạn để truy cập và chỉnh sửa thông tin hồ sơ cá nhân.'}
           </p>
           <button
             type="button"
             className="profile-login-btn"
             onClick={() => navigate('/login')}
           >
-            Đăng nhập ngay
+            {en ? 'Sign in' : 'Đăng nhập ngay'}
           </button>
         </div>
       </div>
@@ -234,13 +260,14 @@ export const ProfilePage: React.FC = () => {
                 <IconlyTick size={20} color="#059669" />
               </span>
               <div className="alert-content">
-                <strong>Thành công!</strong> {successMessage}
+                <strong>{en ? 'Success!' : 'Thành công!'}</strong>{' '}
+                {successMessage[language]}
               </div>
               <button
                 type="button"
                 className="alert-close"
-                onClick={() => setSuccessMessage('')}
-                aria-label="Đóng"
+                onClick={() => setSuccessMessage(null)}
+                aria-label={en ? 'Close' : 'Đóng'}
               >
                 <IconlyClose size={14} color="#059669" />
               </button>
@@ -254,13 +281,14 @@ export const ProfilePage: React.FC = () => {
                 <IconlyClose size={20} color="#dc2626" />
               </span>
               <div className="alert-content">
-                <strong>Đã có lỗi xảy ra:</strong> {errorMessage}
+                <strong>{en ? 'Error' : 'Đã có lỗi xảy ra:'}</strong>{' '}
+                {errorMessage[language]}
               </div>
               <button
                 type="button"
                 className="alert-close"
-                onClick={() => setErrorMessage('')}
-                aria-label="Đóng"
+                onClick={() => setErrorMessage(null)}
+                aria-label={en ? 'Close' : 'Đóng'}
               >
                 <IconlyClose size={14} color="#dc2626" />
               </button>
@@ -274,13 +302,16 @@ export const ProfilePage: React.FC = () => {
                 <IconlyShield size={20} color="#d97706" />
               </span>
               <div className="alert-content">
-                <strong>Cảnh báo định dạng ảnh:</strong> {avatarError}
+                <strong>
+                  {en ? 'Profile photo' : 'Cảnh báo định dạng ảnh:'}
+                </strong>{' '}
+                {avatarError[language]}
               </div>
               <button
                 type="button"
                 className="alert-close"
-                onClick={() => setAvatarError('')}
-                aria-label="Đóng"
+                onClick={() => setAvatarError(null)}
+                aria-label={en ? 'Close' : 'Đóng'}
               >
                 <IconlyClose size={14} color="#d97706" />
               </button>
@@ -294,7 +325,9 @@ export const ProfilePage: React.FC = () => {
                 {previewAvatar ? (
                   <img
                     src={previewAvatar}
-                    alt={form.fullName || 'Ảnh đại diện'}
+                    alt={
+                      form.fullName || (en ? 'Profile photo' : 'Ảnh đại diện')
+                    }
                     className="avatar-preview-img"
                   />
                 ) : (
@@ -308,7 +341,7 @@ export const ProfilePage: React.FC = () => {
                 {avatarUploading && (
                   <div className="avatar-upload-overlay">
                     <div className="avatar-upload-spinner" />
-                    <span>Đang tải...</span>
+                    <span>{en ? 'Uploading...' : 'Đang tải...'}</span>
                   </div>
                 )}
 
@@ -316,7 +349,11 @@ export const ProfilePage: React.FC = () => {
                   type="button"
                   className="avatar-change-btn"
                   onClick={() => fileInputRef.current?.click()}
-                  title="Thay đổi ảnh đại diện (Tối đa 5MB: .jpg, .png, .webp)"
+                  title={
+                    en
+                      ? 'Change profile photo (up to 5 MB, JPG, PNG or WebP)'
+                      : 'Thay đổi ảnh đại diện (Tối đa 5MB: .jpg, .png, .webp)'
+                  }
                   disabled={avatarUploading}
                 >
                   <IconlyImage size={16} color="#ffffff" />
@@ -329,10 +366,16 @@ export const ProfilePage: React.FC = () => {
                 </h3>
                 <span className={`role-badge role-${user.role.toLowerCase()}`}>
                   {user.role === 'INSTRUCTOR'
-                    ? 'Giảng viên'
+                    ? en
+                      ? 'Instructor'
+                      : 'Giảng viên'
                     : user.role === 'ADMIN'
-                      ? 'Quản trị viên'
-                      : 'Học viên'}
+                      ? en
+                        ? 'Administrator'
+                        : 'Quản trị viên'
+                      : en
+                        ? 'Student'
+                        : 'Học viên'}
                 </span>
                 <input
                   ref={fileInputRef}
@@ -348,15 +391,19 @@ export const ProfilePage: React.FC = () => {
 
             {/* Thông tin cố định / Bảo mật tài khoản */}
             <div className="profile-section-title-group">
-              <h2 className="profile-section-heading">Thông tin tài khoản</h2>
+              <h2 className="profile-section-heading">
+                {en ? 'Account information' : 'Thông tin tài khoản'}
+              </h2>
             </div>
 
             <div className="profile-fields-grid">
               {/* Email đăng nhập (Readonly / Disabled) */}
               <div className="form-group">
                 <label htmlFor="user-email" className="form-label">
-                  Địa chỉ Email đăng nhập
-                  <span className="label-badge-locked">Cố định</span>
+                  {en ? 'Sign-in email' : 'Địa chỉ Email đăng nhập'}
+                  <span className="label-badge-locked">
+                    {en ? 'Read-only' : 'Cố định'}
+                  </span>
                 </label>
                 <div className="input-locked-wrap">
                   <input
@@ -369,7 +416,11 @@ export const ProfilePage: React.FC = () => {
                   />
                   <span
                     className="input-lock-icon"
-                    title="Email không thể chỉnh sửa"
+                    title={
+                      en
+                        ? 'Email cannot be edited'
+                        : 'Email không thể chỉnh sửa'
+                    }
                   >
                     <IconlyShield size={16} color="#94a3b8" />
                   </span>
@@ -379,8 +430,10 @@ export const ProfilePage: React.FC = () => {
               {/* Vai trò tài khoản (Readonly) */}
               <div className="form-group">
                 <label htmlFor="user-role" className="form-label">
-                  Vai trò tài khoản
-                  <span className="label-badge-locked">Cố định</span>
+                  {en ? 'Account role' : 'Vai trò tài khoản'}
+                  <span className="label-badge-locked">
+                    {en ? 'Read-only' : 'Cố định'}
+                  </span>
                 </label>
                 <div className="input-locked-wrap">
                   <input
@@ -389,17 +442,27 @@ export const ProfilePage: React.FC = () => {
                     className="form-input form-input--disabled"
                     value={
                       user.role === 'INSTRUCTOR'
-                        ? 'Giảng viên (Instructor)'
+                        ? en
+                          ? 'Instructor'
+                          : 'Giảng viên (Instructor)'
                         : user.role === 'ADMIN'
-                          ? 'Quản trị viên (Admin)'
-                          : 'Học viên (Student)'
+                          ? en
+                            ? 'Administrator'
+                            : 'Quản trị viên (Admin)'
+                          : en
+                            ? 'Student'
+                            : 'Học viên (Student)'
                     }
                     disabled
                     readOnly
                   />
                   <span
                     className="input-lock-icon"
-                    title="Vai trò do Admin phân quyền"
+                    title={
+                      en
+                        ? 'Role assigned by an administrator'
+                        : 'Vai trò do Admin phân quyền'
+                    }
                   >
                     <IconlyUserGroup size={16} color="#94a3b8" />
                   </span>
@@ -412,7 +475,7 @@ export const ProfilePage: React.FC = () => {
             {/* Thông tin cá nhân cơ bản (Cho phép chỉnh sửa) */}
             <div className="profile-section-title-group">
               <h2 className="profile-section-heading">
-                Thông tin cá nhân cơ bản
+                {en ? 'Personal information' : 'Thông tin cá nhân cơ bản'}
               </h2>
             </div>
 
@@ -420,14 +483,16 @@ export const ProfilePage: React.FC = () => {
               {/* Họ và tên */}
               <div className="form-group">
                 <label htmlFor="user-fullname" className="form-label required">
-                  Họ và tên
+                  {en ? 'Full name' : 'Họ và tên'}
                 </label>
                 <div className="input-icon-wrap">
                   <input
                     id="user-fullname"
                     type="text"
                     className="form-input"
-                    placeholder="Nhập họ và tên của bạn"
+                    placeholder={
+                      en ? 'Enter your full name' : 'Nhập họ và tên của bạn'
+                    }
                     value={form.fullName}
                     maxLength={100}
                     onChange={(e) =>
@@ -444,14 +509,16 @@ export const ProfilePage: React.FC = () => {
               {/* Số điện thoại */}
               <div className="form-group">
                 <label htmlFor="user-phone" className="form-label">
-                  Số điện thoại
+                  {en ? 'Phone number' : 'Số điện thoại'}
                 </label>
                 <div className="input-icon-wrap">
                   <input
                     id="user-phone"
                     type="tel"
                     className="form-input"
-                    placeholder="Ví dụ: 0912345678"
+                    placeholder={
+                      en ? 'Example: 0912345678' : 'Ví dụ: 0912345678'
+                    }
                     value={form.phoneNumber}
                     maxLength={15}
                     onChange={(e) =>
@@ -473,22 +540,26 @@ export const ProfilePage: React.FC = () => {
               <div className="form-group bio-form-group">
                 <div className="bio-label-row">
                   <label htmlFor="user-bio" className="form-label">
-                    Giới thiệu bản thân (Bio)
+                    {en ? 'Biography' : 'Giới thiệu bản thân (Bio)'}
                     <span className="label-badge-instructor">
-                      Dành riêng cho Giảng viên
+                      {en ? 'Instructors only' : 'Dành riêng cho Giảng viên'}
                     </span>
                   </label>
                   <span
                     className={`bio-counter ${form.bio.length >= 500 ? 'bio-counter--limit' : ''}`}
                   >
-                    {form.bio.length}/500 ký tự
+                    {form.bio.length}/500 {en ? 'characters' : 'ký tự'}
                   </span>
                 </div>
                 <textarea
                   id="user-bio"
                   rows={4}
                   className="form-textarea"
-                  placeholder="Chia sẻ về quá trình công tác, chuyên môn chuyên sâu, các chứng chỉ quốc tế và định hướng giảng dạy của bạn..."
+                  placeholder={
+                    en
+                      ? 'Describe your experience, expertise, certifications and teaching approach...'
+                      : 'Chia sẻ về quá trình công tác, chuyên môn chuyên sâu, các chứng chỉ quốc tế và định hướng giảng dạy của bạn...'
+                  }
                   value={form.bio}
                   maxLength={500}
                   onChange={(e) =>
@@ -508,12 +579,14 @@ export const ProfilePage: React.FC = () => {
                 {submitting ? (
                   <>
                     <span className="btn-spinner" />
-                    <span>Đang lưu thay đổi...</span>
+                    <span>
+                      {en ? 'Saving changes...' : 'Đang lưu thay đổi...'}
+                    </span>
                   </>
                 ) : (
                   <>
                     <IconlyTick size={16} color="#ffffff" />
-                    <span>Lưu thay đổi</span>
+                    <span>{en ? 'Save changes' : 'Lưu thay đổi'}</span>
                   </>
                 )}
               </button>

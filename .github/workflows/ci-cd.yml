@@ -48,12 +48,23 @@ jobs:
         working-directory: ./backend
         run: |
           npm ci
-          npm test --if-present
+          npm run test:coverage
       - name: Test Frontend
         working-directory: ./frontend
         run: |
           npm ci
-          npm test --if-present
+          npm run test:coverage
+      - name: Collect coverage with repository-relative paths
+        run: |
+          for app in backend frontend; do
+            test -s "$app/coverage/lcov.info"
+            sed "s|^SF:src/|SF:$app/src/|" "$app/coverage/lcov.info" >> lcov.info
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: typescript-coverage
+          path: lcov.info
+          if-no-files-found: error
 
   # Chặng 3: Security & Dependency Scan
   security-audit:
@@ -106,6 +117,9 @@ jobs:
           test -n "$SONAR_TOKEN" || { echo "::error::Add SONAR_TOKEN to GitHub Actions secrets."; exit 1; }
           test -n "$SONAR_ORGANIZATION" || { echo "::error::Add SONAR_ORGANIZATION to GitHub Actions variables."; exit 1; }
           test -n "$SONAR_PROJECT_KEY" || { echo "::error::Add SONAR_PROJECT_KEY to GitHub Actions variables."; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          name: typescript-coverage
       - name: Analyze code with SonarCloud
         uses: SonarSource/sonarqube-scan-action@v8.5.1
         env:

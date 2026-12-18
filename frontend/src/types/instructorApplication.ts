@@ -55,6 +55,7 @@ export interface ApplicationsResponse {
 }
 
 export interface SubmitApplicationPayload {
+  applicationId?: string;
   fullName: string;
   email: string;
   phoneNumber: string;

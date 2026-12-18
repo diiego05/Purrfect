@@ -40,6 +40,28 @@ export const AdminRefundManagement: React.FC = () => {
     'APPROVE' | 'REJECT' | null
   >(null);
   const [rejectionReason, setRejectionReason] = useState<string>('');
+  const [reasonError, setReasonError] = useState(false);
+  const reasonRef = React.useRef<HTMLTextAreaElement>(null);
+  const flagMissingReason = () => {
+    setReasonError(true);
+    reasonRef.current?.focus();
+  };
+  const reasonProps: React.ComponentPropsWithRef<'textarea'> = {
+    id: 'rejection-reason',
+    ref: reasonRef,
+    required: true,
+    value: rejectionReason,
+    'aria-invalid': reasonError,
+    'aria-describedby': reasonError ? 'reason-error' : undefined,
+    onInvalid(event) {
+      event.preventDefault();
+      flagMissingReason();
+    },
+    onChange(event) {
+      setRejectionReason(event.target.value);
+      if (event.target.value.trim()) setReasonError(false);
+    },
+  };
   const [adminNotes, setAdminNotes] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [copiedAcc, setCopiedAcc] = useState<boolean>(false);
@@ -122,8 +144,10 @@ export const AdminRefundManagement: React.FC = () => {
     action: 'APPROVE' | 'REJECT',
   ) => {
     setSelectedRefund(item);
+    setAlert(null);
     setProcessingAction(action);
     setRejectionReason('');
+    setReasonError(false);
     setAdminNotes('');
   };
 
@@ -133,9 +157,11 @@ export const AdminRefundManagement: React.FC = () => {
     action: 'APPROVE' | 'REJECT',
   ) => {
     setSelectedWithdrawal(item);
+    setAlert(null);
     setIsViewingWithdrawal(false);
     setProcessingAction(action);
     setRejectionReason('');
+    setReasonError(false);
     setAdminNotes('');
   };
 
@@ -158,10 +184,7 @@ export const AdminRefundManagement: React.FC = () => {
     if (!selectedRefund || !processingAction) return;
 
     if (processingAction === 'REJECT' && !rejectionReason.trim()) {
-      setAlert({
-        type: 'error',
-        text: 'Vui lòng nhập lý do từ chối hoàn tiền.',
-      });
+      flagMissingReason();
       return;
     }
 
@@ -197,10 +220,7 @@ export const AdminRefundManagement: React.FC = () => {
     if (!selectedWithdrawal || !processingAction) return;
 
     if (processingAction === 'REJECT' && !rejectionReason.trim()) {
-      setAlert({
-        type: 'error',
-        text: 'Vui lòng nhập lý do từ chối yêu cầu rút tiền.',
-      });
+      flagMissingReason();
       return;
     }
 
@@ -229,6 +249,15 @@ export const AdminRefundManagement: React.FC = () => {
       setIsSubmitting(false);
     }
   };
+
+  const modalError =
+    alert?.type === 'error' &&
+    (selectedRefund || selectedWithdrawal) &&
+    processingAction ? (
+      <div className="adm-alert adm-alert--error" role="alert">
+        {alert.text}
+      </div>
+    ) : null;
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -282,7 +311,7 @@ export const AdminRefundManagement: React.FC = () => {
       </div>
 
       {/* Alert */}
-      {alert && (
+      {alert && !modalError && (
         <div
           className={`adm-alert ${
             alert.type === 'success' ? 'adm-alert--success' : 'adm-alert--error'
@@ -615,6 +644,7 @@ export const AdminRefundManagement: React.FC = () => {
             </div>
 
             <form onSubmit={handleProcessRefund} className="adm-modal-body">
+              {modalError}
               <div className="adm-confirm-box">
                 <p>
                   <strong>Học viên:</strong> {selectedRefund.userId?.fullName} (
@@ -650,17 +680,24 @@ export const AdminRefundManagement: React.FC = () => {
                 </div>
               ) : (
                 <div className="adm-form-group">
-                  <label className="adm-form-label">
+                  <label className="adm-form-label" htmlFor="rejection-reason">
                     Lý do từ chối <span className="text-danger">*</span>
                   </label>
                   <textarea
                     rows={3}
                     className="adm-textarea"
                     placeholder="Nhập lý do từ chối để học viên nắm rõ thông tin..."
-                    value={rejectionReason}
-                    onChange={(e) => setRejectionReason(e.target.value)}
-                    required
+                    {...reasonProps}
                   />
+                  {reasonError && (
+                    <div
+                      role="alert"
+                      id="reason-error"
+                      className="adm-alert adm-alert--error"
+                    >
+                      Vui lòng nhập lý do từ chối hoàn tiền.
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -707,11 +744,19 @@ export const AdminRefundManagement: React.FC = () => {
 
       {/* MODAL DUYỆT / TỪ CHỐI RÚT TIỀN GIẢNG VIÊN */}
       {selectedWithdrawal && (processingAction || isViewingWithdrawal) && (
-        <div className="adm-modal-backdrop" onClick={closeWithdrawalModal}>
-          <div
-            className="adm-modal-content"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <div className="adm-modal-backdrop">
+          <button
+            type="button"
+            aria-label="Đóng giao dịch"
+            onClick={closeWithdrawalModal}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background: 'transparent',
+              border: 0,
+            }}
+          />
+          <div className="adm-modal-content" style={{ position: 'relative' }}>
             <div className="adm-modal-header">
               <h3>
                 {isViewingWithdrawal
@@ -737,6 +782,7 @@ export const AdminRefundManagement: React.FC = () => {
               }
               className="adm-modal-body"
             >
+              {modalError}
               <div className="adm-confirm-withdrawal-card">
                 <div className="adm-withdrawal-info-side">
                   <div className="adm-info-row">
@@ -872,17 +918,24 @@ export const AdminRefundManagement: React.FC = () => {
                 </div>
               ) : (
                 <div className="adm-form-group">
-                  <label className="adm-form-label">
+                  <label className="adm-form-label" htmlFor="rejection-reason">
                     Lý do từ chối <span className="text-danger">*</span>
                   </label>
                   <textarea
                     rows={3}
                     className="adm-textarea"
                     placeholder="Nhập lý do từ chối (ví dụ: sai số tài khoản, thông tin ngân hàng không khớp)..."
-                    value={rejectionReason}
-                    onChange={(e) => setRejectionReason(e.target.value)}
-                    required
+                    {...reasonProps}
                   />
+                  {reasonError && (
+                    <div
+                      role="alert"
+                      id="reason-error"
+                      className="adm-alert adm-alert--error"
+                    >
+                      Vui lòng nhập lý do từ chối yêu cầu rút tiền.
+                    </div>
+                  )}
                 </div>
               )}
 

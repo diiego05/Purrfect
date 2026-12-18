@@ -186,7 +186,7 @@ const translations: Record<Language, Record<string, string>> = {
     footer_support: 'Hỗ trợ khách hàng',
     footer_privacy: 'Chính sách bảo mật',
     footer_terms: 'Điều khoản dịch vụ',
-    footer_copyright: '2026 © Purrfect | Đã đăng ký bản quyền',
+    footer_copyright: '2026 © Purrfect.INC | Đã đăng ký bản quyền',
 
     // Cart & Wishlist
     cart_title: 'Giỏ hàng của bạn',
@@ -570,7 +570,7 @@ const translations: Record<Language, Record<string, string>> = {
     footer_support: 'Support',
     footer_privacy: 'Privacy Policy',
     footer_terms: 'Terms of Service',
-    footer_copyright: '2026 © Purrfect | All rights reserved',
+    footer_copyright: '2026 © Purrfect.INC | All rights reserved',
 
     // Cart & Wishlist
     cart_title: 'Your Shopping Cart',

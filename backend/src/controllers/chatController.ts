@@ -37,8 +37,27 @@ const ALLOWED_FILE_EXTENSIONS = new Set(['pdf', 'txt', 'doc', 'docx', 'zip']);
 
 export const chatUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 },
+  limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 0, parts: 2 },
 });
+
+const isChatFilename = (name: unknown): name is string =>
+  typeof name === 'string' &&
+  /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}-[a-zA-Z0-9._-]{1,218}$/.test(
+    name,
+  );
+
+const sendLocalFile = (res: Response, name: string) => {
+  res.sendFile(name, { root: CHAT_UPLOAD_DIR, dotfiles: 'deny' }, (err) => {
+    if (!err) return;
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
+    res.removeHeader('Content-Disposition');
+    res.removeHeader('Content-Type');
+    res.status(404).json({ success: false, message: 'Không tìm thấy tệp' });
+  });
+};
 
 const handleControllerError = (
   res: Response,
@@ -62,8 +81,8 @@ const handleControllerError = (
 const isCloudinaryConfigured = (): boolean =>
   Boolean(
     (process.env.CLOUDINARY_NAME || process.env.CLOUDINARY_CLOUD_NAME) &&
-      (process.env.CLOUDINARY_KEY || process.env.CLOUDINARY_API_KEY) &&
-      (process.env.CLOUDINARY_SECRET || process.env.CLOUDINARY_API_SECRET),
+    (process.env.CLOUDINARY_KEY || process.env.CLOUDINARY_API_KEY) &&
+    (process.env.CLOUDINARY_SECRET || process.env.CLOUDINARY_API_SECRET),
   );
 
 /**
@@ -78,8 +97,7 @@ export const getSocketToken = async (
     res.status(401).json({ success: false, message: 'Chưa đăng nhập' });
     return;
   }
-  const secret =
-    process.env.JWT_SECRET || 'purrfect_secret_key_learnova_2026';
+  const secret = process.env.JWT_SECRET || 'purrfect_secret_key_learnova_2026';
   const token = jwt.sign(
     {
       id: req.user._id.toString(),
@@ -453,9 +471,8 @@ export const getChatAttachment = async (
 
     if (attachment.url.startsWith('/api/v1/chat/files/')) {
       const encodedName = attachment.url.replace('/api/v1/chat/files/', '');
-      const safeFileName = path.basename(decodeURIComponent(encodedName));
-      const fullPath = path.join(CHAT_UPLOAD_DIR, safeFileName);
-      if (!fs.existsSync(fullPath)) {
+      const safeFileName = encodedName;
+      if (!isChatFilename(safeFileName)) {
         res
           .status(404)
           .json({ success: false, message: 'Tệp cục bộ không còn tồn tại' });
@@ -466,7 +483,7 @@ export const getChatAttachment = async (
         'Content-Disposition',
         `${disposition}; filename*=UTF-8''${encodeURIComponent(attachment.fileName)}`,
       );
-      fs.createReadStream(fullPath).pipe(res);
+      sendLocalFile(res, safeFileName);
       return;
     }
 
@@ -533,9 +550,8 @@ export const serveLocalChatFile = async (
       res.status(401).json({ success: false, message: 'Chưa đăng nhập' });
       return;
     }
-    const safeFileName = path.basename(String(req.params.fileName || ''));
-    const fullPath = path.join(CHAT_UPLOAD_DIR, safeFileName);
-    if (!safeFileName || !fs.existsSync(fullPath)) {
+    const safeFileName = req.params.fileName;
+    if (!isChatFilename(safeFileName)) {
       res.status(404).json({ success: false, message: 'Không tìm thấy tệp' });
       return;
     }
@@ -578,7 +594,7 @@ export const serveLocalChatFile = async (
       'Content-Disposition',
       `${disposition}; filename*=UTF-8''${encodeURIComponent(matchedAtt?.fileName || safeFileName)}`,
     );
-    fs.createReadStream(fullPath).pipe(res);
+    sendLocalFile(res, safeFileName);
   } catch (err) {
     handleControllerError(res, err, 'Không thể đọc tệp đính kèm');
   }

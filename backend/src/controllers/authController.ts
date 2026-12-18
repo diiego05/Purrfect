@@ -1159,9 +1159,7 @@ export const handleGoogleCallback = async (
 
     setAuthCookies(res, accessToken, refreshToken);
 
-    res.redirect(
-      `${clientUrl}/login?token=${accessToken}&refreshToken=${refreshToken}&email=${encodeURIComponent(user.email)}`,
-    );
+    res.redirect(`${clientUrl}/?google_login=success`);
   } catch (error) {
     console.error('Lỗi trong Google Callback:', error);
     res.redirect(`${clientUrl}/login?auth_error=google_internal_error`);

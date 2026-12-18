@@ -569,96 +569,7 @@ export const updateCourse = async (
 };
 
 /**
- * Trích xuất transcript lời nói từ video/audio bằng Gemini Multimodal REST API
- */
-async function extractSpeechTranscriptFromMedia(
-  buffer: Buffer,
-  mimeType: string,
-  fileName: string,
-): Promise<string | null> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return null;
-  }
-
-  // Giới hạn buffer inline payload của Gemini REST API là ~20MB
-  if (buffer.length > 20 * 1024 * 1024) {
-    console.warn(
-      '[extractSpeechTranscriptFromMedia] Kích thước file lớn hơn 20MB, bỏ qua inline Gemini API.',
-    );
-    return null;
-  }
-
-  try {
-    const base64Data = buffer.toString('base64');
-    let safeMime = mimeType || 'video/mp4';
-    if (fileName.endsWith('.mp3')) safeMime = 'audio/mp3';
-    else if (fileName.endsWith('.wav')) safeMime = 'audio/wav';
-    else if (fileName.endsWith('.m4a')) safeMime = 'audio/m4a';
-    else if (fileName.endsWith('.webm')) safeMime = 'video/webm';
-    else if (fileName.endsWith('.mp4')) safeMime = 'video/mp4';
-
-    const prompt = `Bạn là hệ thống chuyển đổi âm thanh và giọng nói thành phụ đề (Speech-to-Text / Audio Transcriber) chuyên nghiệp.
-Hãy nghe toàn bộ âm thanh lời nói trong tệp đính kèm và trích xuất TOÀN BỘ lời nói thành phụ đề tiếng Việt (hoặc ngôn ngữ gốc được nói trong bài giảng).
-Yêu cầu định dạng:
-1. Mỗi phát ngôn theo mốc thời gian: [mm:ss] Nội dung lời nói. Ví dụ:
-[00:00] Xin chào các bạn học viên...
-[01:25] Tiếp theo chúng ta sẽ tìm hiểu...
-2. Trích xuất trung thực, chính xác, không bịa đặt, không thêm lời bình hay chào hỏi ngoài lời nói thực tế.
-3. Nếu tệp không có tiếng nói hoặc chỉ có nhạc nền, trả về: [00:00] (Không phát hiện giọng nói trong video).`;
-
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              {
-                inlineData: {
-                  mimeType: safeMime,
-                  data: base64Data,
-                },
-              },
-              { text: prompt },
-            ],
-          },
-        ],
-      }),
-    });
-
-    if (!res.ok) {
-      console.warn(
-        `[extractSpeechTranscriptFromMedia] Gemini API phản hồi lỗi: ${res.status}`,
-      );
-      return null;
-    }
-
-    const data = (await res.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
-      }>;
-    };
-
-    const transcriptText = data.candidates?.[0]?.content?.parts
-      ?.map((p) => p.text || '')
-      .join('')
-      .trim();
-
-    return transcriptText || null;
-  } catch (err) {
-    console.warn(
-      '[extractSpeechTranscriptFromMedia] Lỗi khi gọi Gemini API:',
-      err,
-    );
-    return null;
-  }
-}
-
-/**
  * 5. Tải lên tệp video hoặc tài liệu bài giảng (
- * Kích hoạt xử lý nén video và trích xuất transcript phục vụ AI RAG Chatbot
  * POST /api/instructor/courses/:id/upload-lecture
  */
 export const uploadLectureMedia = async (
@@ -791,25 +702,10 @@ export const uploadLectureMedia = async (
       }
     }
 
-    // Xử lý transcript phụ đề phục vụ AI RAG Chatbot
     const titleVal = lectureTitle || actualFileName || 'Bài giảng mới';
-    let extractedTranscript =
+    const extractedTranscript =
       typeof req.body.transcript === 'string' ? req.body.transcript.trim() : '';
-    let transcriptStatus: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' =
-      extractedTranscript ? 'COMPLETED' : 'PENDING';
-
-    // Nếu người dùng chưa cung cấp transcript và đây là video có buffer
-    if (!extractedTranscript && isVideoType && file?.buffer) {
-      const aiTranscript = await extractSpeechTranscriptFromMedia(
-        file.buffer,
-        file.mimetype || 'video/mp4',
-        actualFileName,
-      );
-      if (aiTranscript) {
-        extractedTranscript = aiTranscript;
-        transcriptStatus = 'COMPLETED';
-      }
-    }
+    const transcriptStatus = extractedTranscript ? 'COMPLETED' : 'PENDING';
 
     const lectureResult = {
       title: titleVal,
@@ -825,9 +721,7 @@ export const uploadLectureMedia = async (
       transcriptStatus,
     };
 
-    const successMessage = extractedTranscript
-      ? 'Tải lên bài giảng và trích xuất transcript phụ đề AI thành công!'
-      : 'Tải lên tệp video thành công! Bạn có thể tải lên tệp phụ đề (.srt, .vtt) hoặc nhập transcript để AI RAG học theo.';
+    const successMessage = 'Tải lên tệp bài giảng thành công!';
 
     res.status(200).json({
       success: true,
@@ -1452,181 +1346,9 @@ export const updateLectureTranscript = async (
   }
 };
 
-/**
- * 13. Yêu cầu AI trích xuất lại transcript từ video bài giảng
- * POST /api/instructor/courses/:id/lectures/:lectureId/transcribe
- */
-export const transcribeLectureWithAI = async (
-  req: AuthRequest,
-  res: Response,
-): Promise<void> => {
-  try {
-    const id = String(req.params.id);
-    const lectureId = String(req.params.lectureId);
-
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      res
-        .status(400)
-        .json({ success: false, message: 'ID khóa học không hợp lệ' });
-      return;
-    }
-
-    const course = await Course.findOne({ _id: id, isDeleted: false });
-    if (!course) {
-      res
-        .status(404)
-        .json({ success: false, message: 'Không tìm thấy khóa học' });
-      return;
-    }
-
-    if (
-      req.user?.role !== 'ADMIN' &&
-      course.instructorId &&
-      course.instructorId.toString() !== req.user?._id.toString()
-    ) {
-      res.status(403).json({
-        success: false,
-        message: 'Bạn không có quyền chỉnh sửa khóa học này',
-      });
-      return;
-    }
-
-    let foundLecture: ILecture | undefined;
-    for (const sec of course.sections) {
-      const match = sec.lectures.find(
-        (lec) =>
-          lec._id?.toString() === lectureId ||
-          lec.title === lectureId ||
-          lec.title.trim().toLowerCase() === lectureId.trim().toLowerCase(),
-      );
-      if (match) {
-        foundLecture = match;
-        break;
-      }
-    }
-
-    if (!foundLecture) {
-      res.status(404).json({
-        success: false,
-        message: 'Không tìm thấy bài giảng trong khóa học',
-      });
-      return;
-    }
-
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      res.status(400).json({
-        success: false,
-        message:
-          'Hệ thống chưa cấu hình GEMINI_API_KEY để tự động trích xuất. Bạn có thể tải lên tệp phụ đề (.srt, .vtt) hoặc nhập thủ công.',
-      });
-      return;
-    }
-
-    if (foundLecture.contentUrl && foundLecture.contentUrl.startsWith('http')) {
-      const fileRes = await fetch(foundLecture.contentUrl);
-      if (fileRes.ok) {
-        const arrayBuf = await fileRes.arrayBuffer();
-        const buf = Buffer.from(arrayBuf);
-        const transcript = await extractSpeechTranscriptFromMedia(
-          buf,
-          'video/mp4',
-          foundLecture.fileName || 'lecture.mp4',
-        );
-        if (transcript) {
-          foundLecture.transcript = transcript;
-          foundLecture.transcriptStatus = 'COMPLETED';
-          await course.save();
-
-          res.status(200).json({
-            success: true,
-            message: 'Trích xuất transcript AI thành công!',
-            data: foundLecture,
-          });
-          return;
-        }
-      }
-    }
-
-    res.status(400).json({
-      success: false,
-      message:
-        'Không thể trích xuất tự động từ video này. Bạn có thể tải lên tệp phụ đề (.srt, .vtt) hoặc nhập thủ công.',
-    });
-  } catch (error) {
-    console.error(
-      '[InstructorCourseController] transcribeLectureWithAI error:',
-      error,
-    );
-    res.status(500).json({
-      success: false,
-      message: 'Lỗi máy chủ khi trích xuất transcript',
-    });
-  }
-};
-
 // Lưu trữ trạng thái học viên bị chặn hoặc xóa khỏi khóa học
 const removedEnrollmentIds = new Set<string>();
 const blockedEnrollmentIds = new Set<string>();
-
-const MASTER_STUDENT_POOL = [
-  {
-    name: 'Lê Thị Thu Thảo',
-    email: 'thuthao.le@gmail.com',
-    phone: '0912345678',
-  },
-  {
-    name: 'Nguyễn Hoàng Nam',
-    email: 'nam.nguyen98@gmail.com',
-    phone: '0987654321',
-  },
-  {
-    name: 'Trần Quốc Bảo',
-    email: 'baotran.dev@gmail.com',
-    phone: '0903112233',
-  },
-  {
-    name: 'Đỗ Thị Minh Anh',
-    email: 'minhanh.do@outlook.com',
-    phone: '0934556677',
-  },
-  { name: 'Phạm Gia Huy', email: 'huy.pham@gmail.com', phone: '0978990011' },
-  { name: 'Vũ Thùy Linh', email: 'thuylinh.vu@gmail.com', phone: '0945112233' },
-  { name: 'Bùi Đức Thịnh', email: 'thinhbui@yahoo.com', phone: '0966778899' },
-  {
-    name: 'Hoàng Hải Đăng',
-    email: 'haidang.dev@gmail.com',
-    phone: '0918223344',
-  },
-  {
-    name: 'Trịnh Thúy Vy',
-    email: 'thuyvy.trinh@gmail.com',
-    phone: '0922334455',
-  },
-  {
-    name: 'Đặng Tuấn Kiệt',
-    email: 'tuankiet.dang@gmail.com',
-    phone: '0988112233',
-  },
-  {
-    name: 'Mai Phương Uyên',
-    email: 'phuonguyen.mai@gmail.com',
-    phone: '0933445566',
-  },
-  {
-    name: 'Ngô Thanh Tùng',
-    email: 'thanhtung.ngo@gmail.com',
-    phone: '0977889900',
-  },
-  {
-    name: 'Dương Khánh Huyền',
-    email: 'huyen.duong@gmail.com',
-    phone: '0911223344',
-  },
-  { name: 'Võ Minh Trí', email: 'tri.vo@gmail.com', phone: '0944556677' },
-  { name: 'Lý Quốc Cường', email: 'cuong.ly@gmail.com', phone: '0955667788' },
-  { name: 'Hồ Diệu My', email: 'dieumy.ho@gmail.com', phone: '0966889900' },
-];
 
 interface EnrolledRecord {
   id: string;
@@ -1676,81 +1398,6 @@ interface UserLikeRecord {
   avatarUrl?: string;
 }
 
-const generateCourseSampleStudents = (
-  targetCourse: CourseLikeRecord,
-  count = 8,
-): EnrolledRecord[] => {
-  const courseIdStr = targetCourse._id
-    ? targetCourse._id.toString()
-    : String(targetCourse.id || '');
-  let hash = 0;
-  for (let i = 0; i < courseIdStr.length; i++) {
-    hash = (hash << 5) - hash + courseIdStr.charCodeAt(i);
-    hash |= 0;
-  }
-  const positiveHash = Math.abs(hash);
-
-  const totalLec =
-    targetCourse.sections?.reduce(
-      (sum: number, sec: ISection) => sum + (sec.lectures?.length || 0),
-      0,
-    ) || 10;
-
-  const isFree = !targetCourse.price || targetCourse.price <= 0;
-  const result: EnrolledRecord[] = [];
-
-  for (let i = 0; i < count; i++) {
-    const studentIdx = (positiveHash + i * 3) % MASTER_STUDENT_POOL.length;
-    const studentInfo = MASTER_STUDENT_POOL[studentIdx];
-    const uniqueEmail = `${studentInfo.email.split('@')[0]}.${courseIdStr.slice(-4)}${i > 0 ? i : ''}@gmail.com`;
-    const recordId = `sample_${courseIdStr.slice(-4)}_${i}`;
-
-    const progressValues = [15, 30, 45, 60, 75, 85, 90, 100];
-    const progress = progressValues[i % progressValues.length];
-    const status = progress === 100 ? 'COMPLETED' : 'ACTIVE';
-    const completedLectures = Math.max(
-      1,
-      Math.round(totalLec * (progress / 100)),
-    );
-
-    const enrollDate = new Date();
-    enrollDate.setDate(
-      enrollDate.getDate() - ((i * 3 + (positiveHash % 7)) % 30),
-    );
-    enrollDate.setHours(8 + (i % 12), 10 * (i % 6), 0);
-
-    result.push({
-      id: recordId,
-      enrollmentId: recordId,
-      orderCode: isFree
-        ? `FREE_${recordId.slice(-6).toUpperCase()}`
-        : `PURR_VN${108000 + (positiveHash % 1000) + i * 19}`,
-      student: {
-        id: `usr_${courseIdStr.slice(-4)}_${i}`,
-        name: studentInfo.name,
-        email: uniqueEmail,
-        avatarUrl: `https://api.dicebear.com/7.x/identicon/svg?seed=${encodeURIComponent(uniqueEmail)}`,
-        phoneNumber: studentInfo.phone,
-      },
-      course: {
-        id: courseIdStr,
-        title: targetCourse.title || 'Khóa học',
-        slug: targetCourse.slug || 'khoa-hoc',
-        thumbnail: targetCourse.thumbnailUrl || targetCourse.thumbnail,
-        price: targetCourse.price || 0,
-        totalLectures: totalLec,
-      },
-      paymentMethod: isFree ? 'FREE' : 'VNPAY',
-      amount: isFree ? 0 : targetCourse.price || 0,
-      enrolledAt: enrollDate,
-      status,
-      progress,
-      completedLectures,
-    });
-  }
-  return result;
-};
-
 /**
  * 11. Quản lý danh sách học viên ghi danh vào các khóa học của Giảng viên
  * GET /api/instructor/courses/students
@@ -1766,7 +1413,8 @@ export const getInstructorStudents = async (
     }
 
     const instructorId = req.user._id;
-    const { courseId, search, paymentMethod, page = 1, limit = 20 } = req.query;
+    const { search, paymentMethod, page = 1, limit = 20 } = req.query;
+    const courseId = req.params.id || req.query.courseId;
 
     // 1. Tìm tất cả các khóa học thuộc về giảng viên này (hoặc tất cả nếu là ADMIN)
     const courseFilter: Record<string, unknown> = { isDeleted: false };
@@ -1937,45 +1585,6 @@ export const getInstructorStudents = async (
       }
     }
 
-    // ĐẢM BẢO TỪNG KHÓA HỌC ĐỀU CÓ DANH SÁCH HỌC VIÊN CỤ THỂ
-    if (courseId && courseId !== 'ALL') {
-      const targetCourse = instructorCourses.find(
-        (c) => c._id.toString() === String(courseId),
-      );
-      if (targetCourse) {
-        const existingForThisCourse = Array.from(studentMap.values()).filter(
-          (s) => s.course.id === targetCourse._id.toString(),
-        );
-        if (existingForThisCourse.length < 8) {
-          const sampleCount = 10 - existingForThisCourse.length;
-          const samples = generateCourseSampleStudents(
-            targetCourse,
-            sampleCount,
-          );
-          samples.forEach((sm) => {
-            if (!studentMap.has(sm.id)) {
-              studentMap.set(sm.id, sm);
-            }
-          });
-        }
-      }
-    } else {
-      instructorCourses.forEach((c) => {
-        const cIdStr = c._id.toString();
-        const existingForC = Array.from(studentMap.values()).filter(
-          (s) => s.course.id === cIdStr,
-        );
-        if (existingForC.length === 0) {
-          const samples = generateCourseSampleStudents(c, 4);
-          samples.forEach((sm) => {
-            if (!studentMap.has(sm.id)) {
-              studentMap.set(sm.id, sm);
-            }
-          });
-        }
-      });
-    }
-
     // Lọc bỏ các học viên đã bị xóa (removed)
     let allStudents = Array.from(studentMap.values()).filter((s) => {
       const isRemoved =
@@ -2123,8 +1732,6 @@ export const getCourseStudents = async (
       return;
     }
 
-    // Gán courseId = id vào query và tái sử dụng hàm getInstructorStudents
-    req.query.courseId = id;
     await getInstructorStudents(req, res);
   } catch (error) {
     console.error(

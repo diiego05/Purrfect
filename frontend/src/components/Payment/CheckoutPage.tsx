@@ -111,6 +111,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
     if (!couponCode.trim()) return;
 
     setIsCheckingCoupon(true);
+    setAppliedCoupon(null);
     setCouponFeedback(null);
 
     const targetCourseId =
@@ -424,14 +425,19 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
                       'Nhập mã voucher / giảm giá',
                     )}
                     value={couponCode}
-                    onChange={(e) =>
-                      setCouponCode(e.target.value.toUpperCase())
-                    }
+                    disabled={isCheckingCoupon || isSubmitting}
+                    onChange={(e) => {
+                      setAppliedCoupon(null);
+                      setCouponFeedback(null);
+                      setCouponCode(e.target.value.toUpperCase());
+                    }}
                   />
                   <button
                     type="submit"
                     className="coupon-apply-btn"
-                    disabled={!couponCode.trim() || isCheckingCoupon}
+                    disabled={
+                      !couponCode.trim() || isCheckingCoupon || isSubmitting
+                    }
                   >
                     {isCheckingCoupon
                       ? '...'
@@ -485,7 +491,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
               <button
                 type="button"
                 className="checkout-confirm-btn"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isCheckingCoupon}
                 onClick={handleSubmitPayment}
               >
                 {isSubmitting

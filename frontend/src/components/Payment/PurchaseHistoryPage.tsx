@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { toast } from '../../context/ToastContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { paymentApi } from '../../services/paymentApi';
 import { refundApi } from '../../services/refundApi';
@@ -148,6 +149,7 @@ export const PurchaseHistoryPage: React.FC = () => {
     }
 
     setSelectedOrder(order);
+    setAlertMessage(null);
     setCheckingEligibility(true);
     setEligibilityData(null);
     setAlertMessage(null);
@@ -244,7 +246,7 @@ export const PurchaseHistoryPage: React.FC = () => {
 
   // 4a. Hủy yêu cầu hoàn tiền khi đang PENDING (Alternative Flow 4a &
   const handleCancelRefund = async (requestId: string) => {
-    const isConfirmed = window.confirm(
+    const isConfirmed = await toast.confirm(
       language === 'vi'
         ? 'Bạn có chắc chắn muốn hủy yêu cầu hoàn tiền này? Quyền truy cập bài học khóa học sẽ được khôi phục ngay lập tức.'
         : 'Are you sure you want to cancel this refund request? Your course learning access will be restored immediately.',
@@ -427,7 +429,7 @@ export const PurchaseHistoryPage: React.FC = () => {
       </div>
 
       {/* Thông báo Alert */}
-      {alertMessage && (
+      {alertMessage && !showRefundModal && (
         <div
           className={`purchase-alert ${
             alertMessage.type === 'success'
@@ -815,6 +817,16 @@ export const PurchaseHistoryPage: React.FC = () => {
             </div>
 
             <form onSubmit={handleSubmitRefund} className="purr-modal-body">
+              {alertMessage?.type === 'error' && (
+                <div
+                  className="purchase-alert purchase-alert--error"
+                  role="alert"
+                >
+                  <div className="purchase-alert-content">
+                    <p>{alertMessage.text}</p>
+                  </div>
+                </div>
+              )}
               {/* Thông tin đơn hàng tóm tắt */}
               <div className="refund-summary-box">
                 <div className="refund-summary-row">

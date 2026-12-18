@@ -93,30 +93,37 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
   useEffect(() => {
     let isMounted = true;
 
-    fetchCourseBySlug(slug, { previewDraft: isDraftPreview }).then((data) => {
-      if (isMounted) {
-        setCourse(data);
-        setReviewStats(null);
-        setReviews([]);
-        setLoading(false);
+    fetchCourseBySlug(slug, { previewDraft: isDraftPreview })
+      .then((data) => {
+        if (isMounted) {
+          setCourse(data);
+          setReviewStats(null);
+          setReviews([]);
+          setLoading(false);
 
-        if (data?._id) {
-          recordCourseInteraction({
-            actionType: 'VIEW',
-            courseId: data._id,
-          });
-
-          // Kiểm tra xem học viên hiện tại đã mua / đăng ký khóa học này chưa
-          if (isAuthenticated) {
-            paymentApi.checkEnrollment(data._id).then((res) => {
-              if (isMounted && res.isEnrolled) {
-                setIsEnrolled(true);
-              }
+          if (data?._id) {
+            recordCourseInteraction({
+              actionType: 'VIEW',
+              courseId: data._id,
             });
+
+            // Kiểm tra xem học viên hiện tại đã mua / đăng ký khóa học này chưa
+            if (isAuthenticated) {
+              paymentApi.checkEnrollment(data._id).then((res) => {
+                if (isMounted && res.isEnrolled) {
+                  setIsEnrolled(true);
+                }
+              });
+            }
           }
         }
-      }
-    });
+      })
+      .catch(() => {
+        if (isMounted) {
+          setCourse(null);
+          setLoading(false);
+        }
+      });
 
     return () => {
       isMounted = false;

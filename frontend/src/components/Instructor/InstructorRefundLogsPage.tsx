@@ -1,13 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { refundApi } from '../../services/refundApi';
 import type { RefundRequestItem } from '../../services/refundApi';
-import {
-  IconlyDiscount,
-  IconlyTimeCircle,
-  IconlyClose,
-  IconlyRefresh,
-  IconlyDocument,
-} from '../Onboarding/IconlyIcons';
+import { IconlyDiscount, IconlyRefresh } from '../Onboarding/IconlyIcons';
 import { toast } from '../../context/ToastContext';
 import './InstructorRefundLogsPage.css';
 
@@ -108,9 +102,7 @@ export const InstructorRefundLogsPage: React.FC = () => {
       {/* Top Header */}
       <div className="rl-top-bar">
         <div>
-          <h1 className="rl-page-title">
-            Nhật ký Hoàn trả khóa học & Biến động Doanh thu
-          </h1>
+          <h1 className="rl-page-title">Nhật ký hoàn trả</h1>
         </div>
         <button
           type="button"
@@ -121,63 +113,6 @@ export const InstructorRefundLogsPage: React.FC = () => {
           <IconlyRefresh size={16} color="currentColor" />
           <span>Làm mới</span>
         </button>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="rl-kpi-grid">
-        <div className="rl-kpi-card total">
-          <div className="rl-kpi-icon">
-            <IconlyDocument size={22} color="#111111" />
-          </div>
-          <div className="rl-kpi-meta">
-            <span className="rl-kpi-label">Tổng yêu cầu hoàn trả</span>
-            <strong className="rl-kpi-value">{summary.totalRequests}</strong>
-            <span className="rl-kpi-sub">Toàn bộ các khóa học</span>
-          </div>
-        </div>
-
-        <div className="rl-kpi-card refunded">
-          <div className="rl-kpi-icon">
-            <IconlyDiscount size={22} color="#ef4444" />
-          </div>
-          <div className="rl-kpi-meta">
-            <span className="rl-kpi-label">Doanh thu bị giảm trừ</span>
-            <strong className="rl-kpi-value red">
-              -{formatVND(summary.refundedRevenue)}
-            </strong>
-            <span className="rl-kpi-sub">
-              {summary.approvedCount} đơn đã phê duyệt hoàn trả
-            </span>
-          </div>
-        </div>
-
-        <div className="rl-kpi-card pending">
-          <div className="rl-kpi-icon">
-            <IconlyTimeCircle size={22} color="#f59e0b" />
-          </div>
-          <div className="rl-kpi-meta">
-            <span className="rl-kpi-label">Đang chờ xét duyệt</span>
-            <strong className="rl-kpi-value amber">
-              {summary.pendingCount}
-            </strong>
-            <span className="rl-kpi-sub">
-              Ước tính: {formatVND(summary.pendingRefundRevenue)}
-            </span>
-          </div>
-        </div>
-
-        <div className="rl-kpi-card rejected">
-          <div className="rl-kpi-icon">
-            <IconlyClose size={22} color="#10b981" />
-          </div>
-          <div className="rl-kpi-meta">
-            <span className="rl-kpi-label">Yêu cầu bị từ chối / Hủy</span>
-            <strong className="rl-kpi-value green">
-              {summary.rejectedCount}
-            </strong>
-            <span className="rl-kpi-sub">Doanh thu được giữ nguyên</span>
-          </div>
-        </div>
       </div>
 
       {/* Table Card */}

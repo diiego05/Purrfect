@@ -4,7 +4,7 @@
 
 .my-courses-page {
   min-height: 80vh;
-  background-color: #f8fafc;
+  background-color: #f3f0e8;
   padding: 36px 20px 80px 20px;
 }
 
@@ -42,7 +42,7 @@
 }
 
 .stats-card {
-  background: #ffffff;
+  background: var(--color-bg-white);
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 20px 24px;
@@ -140,7 +140,7 @@
 }
 
 .mc-tab-btn.active {
-  background: #ffffff;
+  background: var(--color-bg-white);
   color: #111111;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06);
 }
@@ -165,7 +165,7 @@
   font-size: 0.9rem;
   border: 1px solid #cbd5e1;
   border-radius: 9px;
-  background: #ffffff;
+  background: var(--color-bg-white);
   outline: none;
   transition:
     border-color 0.2s ease,
@@ -186,7 +186,7 @@
 
 /* Course Card */
 .my-course-card {
-  background: #ffffff;
+  background: var(--color-bg-white);
   border: 1px solid #e2e8f0;
   border-radius: 14px;
   overflow: hidden;
@@ -433,7 +433,7 @@
 .my-courses-empty {
   text-align: center;
   padding: 60px 20px;
-  background: #ffffff;
+  background: var(--color-bg-white);
   border: 1px solid #e2e8f0;
   border-radius: 14px;
   margin-top: 12px;

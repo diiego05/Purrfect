@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { calculateDiscount, discountError } from '../utils/discount';
 import mongoose from 'mongoose';
 import crypto from 'crypto';
 import Order from '../models/Order';
@@ -107,18 +108,22 @@ export const createPaymentUrl = async (
         originalPrice >= coupon.minOrderAmount &&
         (!coupon.courseId || coupon.courseId.toString() === courseId.toString())
       ) {
-        if (coupon.discountType === 'PERCENT') {
-          discountAmount = (originalPrice * coupon.discountValue) / 100;
-          if (coupon.maxDiscountAmount && coupon.maxDiscountAmount > 0) {
-            discountAmount = Math.min(discountAmount, coupon.maxDiscountAmount);
-          }
-        } else {
-          discountAmount = Math.min(coupon.discountValue, originalPrice);
+        const amount = calculateDiscount(originalPrice, coupon);
+        if (amount === null) {
+          res.status(400).json({ success: false, message: discountError });
+          return;
         }
-
-        discountAmount = Math.round(discountAmount);
-        finalAmount = Math.max(0, originalPrice - discountAmount);
+        discountAmount = amount;
+        finalAmount = originalPrice - amount;
         appliedCouponCode = coupon.code;
+      } else {
+        res
+          .status(400)
+          .json({
+            success: false,
+            message: 'Mã giảm giá không còn áp dụng được cho khóa học này.',
+          });
+        return;
       }
     }
 
@@ -379,18 +384,22 @@ export const directCheckout = async (
         originalPrice >= coupon.minOrderAmount &&
         (!coupon.courseId || coupon.courseId.toString() === courseId.toString())
       ) {
-        if (coupon.discountType === 'PERCENT') {
-          discountAmount = (originalPrice * coupon.discountValue) / 100;
-          if (coupon.maxDiscountAmount && coupon.maxDiscountAmount > 0) {
-            discountAmount = Math.min(discountAmount, coupon.maxDiscountAmount);
-          }
-        } else {
-          discountAmount = Math.min(coupon.discountValue, originalPrice);
+        const amount = calculateDiscount(originalPrice, coupon);
+        if (amount === null) {
+          res.status(400).json({ success: false, message: discountError });
+          return;
         }
-
-        discountAmount = Math.round(discountAmount);
-        finalAmount = Math.max(0, originalPrice - discountAmount);
+        discountAmount = amount;
+        finalAmount = originalPrice - amount;
         appliedCouponCode = coupon.code;
+      } else {
+        res
+          .status(400)
+          .json({
+            success: false,
+            message: 'Mã giảm giá không còn áp dụng được cho khóa học này.',
+          });
+        return;
       }
     }
 
@@ -415,11 +424,9 @@ export const directCheckout = async (
       const requiredPoints = Math.ceil(finalAmount / rate);
       const user = await User.findById(userId);
       if (!user || user.purrPoints < requiredPoints) {
-        res
-          .status(400)
-          .json({
-            message: `Không đủ PurrPoint. Cần ${requiredPoints.toLocaleString('vi-VN')} điểm.`,
-          });
+        res.status(400).json({
+          message: `Không đủ PurrPoint. Cần ${requiredPoints.toLocaleString('vi-VN')} điểm.`,
+        });
         return;
       }
       user.purrPoints -= requiredPoints;

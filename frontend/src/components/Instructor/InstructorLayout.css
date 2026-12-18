@@ -224,16 +224,8 @@
   :is(
     button[class],
     a[class*='btn'],
-    [class*='-card'],
-    [class*='-box'],
-    [class*='-panel'],
-    [class*='-toolbar'],
     [class*='search-box'],
     [class*='search-wrap'],
-    [class*='search-wrapper'],
-    [class*='-table-wrapper'],
-    [class*='-table-card'],
-    [class*='-tabs'],
     [class*='-tab-btn'],
     [class*='-dialog'],
     [class*='-modal']
@@ -514,6 +506,69 @@
   flex: 1;
   background: #f8fafc;
   overflow-y: auto;
+  --instructor-divider: 1px solid #cbd5e1;
+}
+
+/* Keep shared components flat only inside the instructor dashboard. */
+.instructor-layout-root
+  .instructor-content-body
+  :is(
+    .instructor-stat-card,
+    .instructor-toolbar,
+    .instructor-course-row,
+    .stats-section-card,
+    .stats-table-wrapper,
+    .monthly-chart-box,
+    .students-table-card,
+    .reviews-filter-toolbar,
+    .review-item-card,
+    .reviews-empty-state,
+    .announcement-card,
+    .rl-table-card,
+    .coupons-page-card,
+    .create-coupon-card,
+    .coupon-item-card,
+    .chat-workspace-card
+  ) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  transform: none;
+}
+
+.instructor-layout-root
+  .instructor-content-body
+  :is(.instructor-stats-grid, .stats-cards-grid, .monthly-chart-box) {
+  padding-bottom: 24px;
+  border-bottom: var(--instructor-divider);
+}
+
+.instructor-layout-root
+  .instructor-content-body
+  :is(
+    .instructor-course-row,
+    .review-item-card,
+    .students-table-card,
+    .rl-table-card,
+    .announcement-card,
+    .create-coupon-card,
+    .coupon-item-card
+  ) {
+  border-top: var(--instructor-divider);
+  padding-block: 18px;
+}
+
+.instructor-content-body .instructor-courses-grid,
+.instructor-content-body .reviews-list-container {
+  gap: 0;
+}
+
+.instructor-content-body
+  .chat-workspace-card
+  :is(.chat-sidebar, .chat-sidebar-top, .chat-thread-header, .chat-composer) {
+  background: transparent;
 }
 
 @media (max-width: 1024px) {

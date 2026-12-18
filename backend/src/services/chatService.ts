@@ -14,19 +14,32 @@ const hasValidCourseEnrollment = async (
   userId: string,
   courseId: string,
 ): Promise<boolean> => {
+  if (
+    !mongoose.Types.ObjectId.isValid(userId) ||
+    !mongoose.Types.ObjectId.isValid(courseId)
+  ) {
+    return false;
+  }
+
+  const userObjectId = new mongoose.Types.ObjectId(userId);
+  const courseObjectId = new mongoose.Types.ObjectId(courseId);
   const [paidOrder, blockedOrder] = await Promise.all([
-    Order.findOne({ userId, courseId, status: 'PAID' }).lean(),
     Order.findOne({
-      userId,
-      courseId,
+      userId: userObjectId,
+      courseId: courseObjectId,
+      status: 'PAID',
+    }).lean(),
+    Order.findOne({
+      userId: userObjectId,
+      courseId: courseObjectId,
       status: { $in: ['REFUND_PENDING', 'REFUNDED'] },
     }).lean(),
   ]);
   if (paidOrder) return true;
   if (blockedOrder) return false;
   const enrollInteraction = await UserInteraction.findOne({
-    userId,
-    courseId,
+    userId: userObjectId,
+    courseId: courseObjectId,
     actionType: 'ENROLL',
   }).lean();
   return Boolean(enrollInteraction);
@@ -126,7 +139,10 @@ export const ALLOWED_CHAT_MIMES = new Set([
 export const isTrustedCloudinaryUrl = (rawUrl: string): boolean => {
   try {
     const parsed = new URL(rawUrl);
-    if (parsed.protocol !== 'https:' || parsed.hostname !== 'res.cloudinary.com') {
+    if (
+      parsed.protocol !== 'https:' ||
+      parsed.hostname !== 'res.cloudinary.com'
+    ) {
       return false;
     }
     const configuredCloud = (
@@ -134,7 +150,10 @@ export const isTrustedCloudinaryUrl = (rawUrl: string): boolean => {
       process.env.CLOUDINARY_CLOUD_NAME ||
       ''
     ).trim();
-    if (configuredCloud && !parsed.pathname.startsWith(`/${configuredCloud}/`)) {
+    if (
+      configuredCloud &&
+      !parsed.pathname.startsWith(`/${configuredCloud}/`)
+    ) {
       return false;
     }
     return true;
@@ -155,14 +174,17 @@ const sanitizeAndValidateAttachments = (
     const att = item as Partial<IAttachment>;
     const url = typeof att?.url === 'string' ? att.url.trim() : '';
     const mimeType =
-      typeof att?.mimeType === 'string' ? att.mimeType.trim().toLowerCase() : '';
+      typeof att?.mimeType === 'string'
+        ? att.mimeType.trim().toLowerCase()
+        : '';
     const fileName =
       typeof att?.fileName === 'string' && att.fileName.trim()
         ? att.fileName.trim().slice(0, 200)
         : 'attachment';
     const size = Number(att?.size);
 
-    const isLocalUrl = SAFE_LOCAL_FILE_URL_REGEX.test(url) && !url.includes('..');
+    const isLocalUrl =
+      SAFE_LOCAL_FILE_URL_REGEX.test(url) && !url.includes('..');
     const isCloudUrl = isTrustedCloudinaryUrl(url);
     if (!isLocalUrl && !isCloudUrl) {
       throw new ChatHttpError(400, 'Đường dẫn tệp đính kèm không hợp lệ');
@@ -211,7 +233,9 @@ const sanitizeAndValidateAttachments = (
 export const isValidObjectIdString = (val: unknown): val is string =>
   typeof val === 'string' && OBJECT_ID_REGEX.test(val.trim());
 
-const toUserSummary = (u: Partial<IUser> & { _id: unknown }): ChatUserSummary => ({
+const toUserSummary = (
+  u: Partial<IUser> & { _id: unknown },
+): ChatUserSummary => ({
   _id: String(u._id),
   fullName: u.fullName || u.email?.split('@')[0] || 'Người dùng Purrfect',
   email: u.email || '',
@@ -426,7 +450,9 @@ export const resolveOrCreateConversation = async (params: {
   }
 
   // Luồng 3: ADMIN <-> ADMIN hoặc STUDENT <-> INSTRUCTOR ('DIRECT')
-  const sortedIds = [currentIdStr, targetUser._id.toString()].sort();
+  const sortedIds = [currentIdStr, targetUser._id.toString()].sort((a, b) =>
+    a.localeCompare(b),
+  );
   const directKey = `direct:${sortedIds[0]}:${sortedIds[1]}`;
 
   if (currentUser.role === 'ADMIN' && targetUser.role === 'ADMIN') {
@@ -496,11 +522,19 @@ export const resolveOrCreateConversation = async (params: {
         }
       }
     } else {
-      const hasAnyEnrollment = await isActiveEnrolledBetween(
-        currentIdStr,
-        targetUser._id.toString(),
-      );
-      if (!hasAnyEnrollment) {
+      // Profile conversations have no specific course context.
+      const published = await Course.exists({
+        instructorId: targetUser._id,
+        status: 'PUBLISHED',
+        isDeleted: false,
+      });
+      if (
+        !published &&
+        !(await isActiveEnrolledBetween(
+          currentIdStr,
+          targetUser._id.toString(),
+        ))
+      ) {
         throw new ChatHttpError(
           403,
           'Vui lòng mở chat từ trang khóa học của giảng viên hoặc ghi danh trước khi nhắn tin',
@@ -565,9 +599,7 @@ export const getUnreadForUserInConv = (
   if (map instanceof Map) {
     return map.get(user._id.toString()) || 0;
   }
-  return (
-    (map as unknown as Record<string, number>)[user._id.toString()] || 0
-  );
+  return (map as unknown as Record<string, number>)[user._id.toString()] || 0;
 };
 
 export const getUserTotalUnreadCount = async (user: IUser): Promise<number> => {
@@ -603,8 +635,7 @@ export const formatConversationDTO = async (
   if (conv.conversationType === 'SUPPORT') {
     if (viewer.role === 'ADMIN') {
       const reqUser = conv.supportRequesterId as unknown as
-        | (Partial<IUser> & { _id: unknown })
-        | null;
+        (Partial<IUser> & { _id: unknown }) | null;
       peer = reqUser
         ? toUserSummary(reqUser)
         : {
@@ -616,8 +647,7 @@ export const formatConversationDTO = async (
           };
     } else {
       const assigned = conv.assignedAdminId as unknown as
-        | (Partial<IUser> & { _id: unknown })
-        | null;
+        (Partial<IUser> & { _id: unknown }) | null;
       peer = {
         _id: assigned ? String(assigned._id) : 'ADMIN_SUPPORT',
         fullName: 'Hỗ trợ Admin Purrfect',
@@ -645,8 +675,7 @@ export const formatConversationDTO = async (
   }
 
   const assignedObj = conv.assignedAdminId as unknown as
-    | (Partial<IUser> & { _id: unknown })
-    | null;
+    (Partial<IUser> & { _id: unknown }) | null;
   const courseObj = conv.courseId as unknown as {
     _id?: unknown;
     title?: string;
@@ -732,8 +761,7 @@ export const listUserConversations = async (params: {
 
 const formatMessageDTO = (msg: IDirectMessage): ChatMessageDTO => {
   const senderObj = msg.senderId as unknown as
-    | (Partial<IUser> & { _id: unknown })
-    | mongoose.Types.ObjectId;
+    (Partial<IUser> & { _id: unknown }) | mongoose.Types.ObjectId;
   const isPopulatedSender =
     typeof senderObj === 'object' && senderObj !== null && 'role' in senderObj;
   const senderIdStr = isPopulatedSender
@@ -828,8 +856,13 @@ export const sendDirectMessage = async (params: {
   recipientIds: string[];
   isSupportFromRequester: boolean;
 }> => {
-  const { conversationId, senderId, content = '', attachments = [], courseId } =
-    params;
+  const {
+    conversationId,
+    senderId,
+    content = '',
+    attachments = [],
+    courseId,
+  } = params;
 
   if (!isValidObjectIdString(conversationId)) {
     throw new ChatHttpError(400, 'ID cuộc trò chuyện không hợp lệ');
@@ -1063,8 +1096,7 @@ export const listChatContacts = async (params: {
       const seenInst = new Set<string>();
       for (const c of courses) {
         const inst = c.instructorId as unknown as
-          | (Partial<IUser> & { _id: unknown })
-          | null;
+          (Partial<IUser> & { _id: unknown }) | null;
         if (!inst || inst.role !== 'INSTRUCTOR') continue;
         const instId = String(inst._id);
         if (seenInst.has(instId)) continue;
@@ -1112,8 +1144,7 @@ export const listChatContacts = async (params: {
       const seenStudents = new Set<string>();
       for (const rec of [...orders, ...enrolls]) {
         const stu = rec.userId as unknown as
-          | (Partial<IUser> & { _id: unknown })
-          | null;
+          (Partial<IUser> & { _id: unknown }) | null;
         if (!stu || stu.role !== 'STUDENT' || !rec.courseId) continue;
         const stuId = String(stu._id);
         if (seenStudents.has(stuId)) continue;

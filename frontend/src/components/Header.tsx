@@ -457,8 +457,8 @@ export const Header: FC = () => {
             <button
               type="button"
               className="header-icon-btn"
-              aria-label="Tin nhắn & Hỗ trợ"
-              title="Tin nhắn & Hỗ trợ"
+              aria-label={language === 'vi' ? 'Tin nhắn' : 'Messages'}
+              title={language === 'vi' ? 'Tin nhắn' : 'Messages'}
               onClick={() => navigate(getMessagesRouteForRole())}
               style={{ position: 'relative' }}
             >
@@ -725,7 +725,6 @@ export const Header: FC = () => {
                   : `PurrPoints: ${(user.purrPoints || 0).toLocaleString('vi-VN')} pts`
               }
             >
-              <span className="purrpoint-coin-icon">🪙</span>
               <span className="purrpoint-num">
                 {(user.purrPoints || 0).toLocaleString('vi-VN')}
               </span>
@@ -813,8 +812,7 @@ export const Header: FC = () => {
                             gap: '4px',
                           }}
                         >
-                          🪙 {(user.purrPoints || 0).toLocaleString('vi-VN')}{' '}
-                          pts
+                          {(user.purrPoints || 0).toLocaleString('vi-VN')} pts
                         </span>
                       </div>
                     </div>

@@ -71,8 +71,8 @@ export const Hero: FC = () => {
             <div className="book-action-copy">
               <h2>
                 {language === 'vi'
-                  ? 'Một cuốn sách mới đang chờ bạn.'
-                  : 'A new book is waiting for you.'}
+                  ? 'Một kiến thức mới đang chờ bạn'
+                  : 'New knowledge awaits you'}
               </h2>
               <p>
                 {language === 'vi'

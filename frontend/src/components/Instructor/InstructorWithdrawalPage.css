@@ -1,13 +1,29 @@
 .instructor-withdrawal-container {
   padding: 24px;
+  container-type: inline-size;
 }
 
 .wp-top-bar {
   display: flex;
-  justifycontent: space-between;
+  flex-wrap: wrap;
   align-items: flex-start;
   margin-bottom: 24px;
   gap: 16px;
+}
+
+#withdrawal-notices {
+  margin-left: auto;
+  max-width: 100%;
+}
+
+#withdrawal-notices .purr-toast-container {
+  position: static;
+  width: min(420px, 100cqw);
+}
+
+#withdrawal-notices .purr-toast-card {
+  animation: none;
+  overflow-wrap: anywhere;
 }
 
 .wp-page-title {
@@ -47,20 +63,53 @@
 /* KPI Grid */
 .wp-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px 32px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #cbd5e1;
   margin-bottom: 28px;
 }
 
 .wp-kpi-card {
-  background: #ffffff;
-  border-radius: 12px;
-  border: 1px solid #e2e8f0;
-  padding: 18px 20px;
+  position: relative;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: flex-start;
   gap: 14px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.wp-kpi-card + .wp-kpi-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -16px;
+  width: 1px;
+  background: #cbd5e1;
+}
+
+@container (max-width: 1000px) {
+  .wp-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wp-kpi-card:nth-child(odd)::before {
+    display: none;
+  }
+}
+
+@container (max-width: 500px) {
+  .wp-kpi-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .wp-kpi-card + .wp-kpi-card::before {
+    display: none;
+  }
+
+  .wp-kpi-card + .wp-kpi-card {
+    border-top: 1px solid #e2e8f0;
+    padding-top: 16px;
+  }
 }
 
 .wp-kpi-icon {
@@ -127,13 +176,26 @@
 /* Main Content Layout */
 .wp-content-layout {
   display: grid;
-  grid-template-columns: 360px 1fr;
+  grid-template-columns: 360px minmax(0, 1fr);
   gap: 24px;
 }
 
-@media (max-width: 992px) {
+.wp-history-card {
+  min-width: 0;
+  border-left: 1px solid #cbd5e1;
+  padding-left: 24px;
+}
+
+@container (max-width: 840px) {
   .wp-content-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wp-history-card {
+    border-left: none;
+    padding-left: 0;
+    border-top: 1px solid #cbd5e1;
+    padding-top: 24px;
   }
 }
 
@@ -147,15 +209,6 @@
   .wp-stats-grid {
     grid-template-columns: 1fr;
   }
-}
-
-.wp-form-card,
-.wp-history-card {
-  background: #ffffff;
-  border-radius: 14px;
-  border: 1px solid #e2e8f0;
-  padding: 22px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
 }
 
 .wp-card-header {

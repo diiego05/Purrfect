@@ -1,3 +1,31 @@
+.public-ins-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-bottom: 12px;
+}
+.public-ins-name-row .public-ins-hero-name {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.public-ins-message {
+  background: var(--color-bg-white);
+  color: #111;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-weight: 600;
+  border: 0;
+  cursor: pointer;
+}
+.public-ins-message:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
 .public-instructor-page {
   min-height: 80vh;
   background: #f8fafc;

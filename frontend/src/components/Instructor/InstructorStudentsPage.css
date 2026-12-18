@@ -147,11 +147,7 @@
 }
 
 /* 3. Toolbar & Filters */
-.students-toolbar-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 16px 20px;
+.students-toolbar {
   margin-bottom: 20px;
   display: flex;
   align-items: center;
@@ -191,8 +187,7 @@
     padding-inline: 16px;
   }
 
-  .students-toolbar-card {
-    padding: 12px;
+  .students-toolbar {
     align-items: stretch;
   }
 
@@ -250,7 +245,6 @@
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
-  overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
@@ -359,11 +353,8 @@
   font-weight: 600;
   color: #0f172a;
   line-height: 1.35;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .course-sub-meta {
@@ -656,9 +647,8 @@
 
 .pill-title {
   max-width: 240px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .pill-badge {

@@ -109,6 +109,13 @@ app.use((req: Request, _res: Response, next: NextFunction) => {
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Routes
+app.use(['/api/refunds', '/api/withdrawals'], (_req, res, next) => {
+  if (mongoose.connection.readyState === 1) return next();
+  res.set('Retry-After', '5').status(503).json({
+    success: false,
+    message: 'Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau.',
+  });
+});
 app.use('/api/auth', authRoutes);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/courses', courseRoutes);
@@ -257,32 +264,38 @@ const startServer = async () => {
   const httpServer = http.createServer(app);
   initChatSocket(httpServer);
 
-  httpServer.listen(Number(PORT), '0.0.0.0', async () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-    console.log(`Auth routes available at http://localhost:${PORT}/api/auth`);
-    console.log(
-      `Category routes available at http://localhost:${PORT}/api/categories`,
-    );
-    console.log(
-      `System config routes available at http://localhost:${PORT}/api/system-configs`,
-    );
-    console.log(
-      `Banner routes available at http://localhost:${PORT}/api/banners`,
-    );
-    console.log(
-      `Coupon routes available at http://localhost:${PORT}/api/coupons`,
-    );
-    console.log(`AI Chat routes available at http://localhost:${PORT}/api/ai`);
+  httpServer.listen(
+    Number(PORT),
+    process.env.PURR_BIND_HOST || '0.0.0.0',
+    async () => {
+      console.log(`Server running on http://localhost:${PORT}`);
+      console.log(`Auth routes available at http://localhost:${PORT}/api/auth`);
+      console.log(
+        `Category routes available at http://localhost:${PORT}/api/categories`,
+      );
+      console.log(
+        `System config routes available at http://localhost:${PORT}/api/system-configs`,
+      );
+      console.log(
+        `Banner routes available at http://localhost:${PORT}/api/banners`,
+      );
+      console.log(
+        `Coupon routes available at http://localhost:${PORT}/api/coupons`,
+      );
+      console.log(
+        `AI Chat routes available at http://localhost:${PORT}/api/ai`,
+      );
 
-    // Chỉ thực hiện seed dữ liệu mẫu khi cơ sở dữ liệu đã kết nối thành công
-    if (mongoose.connection.readyState === 1) {
-      await seedDefaultConfigs().catch(console.error);
-      await seedDefaultUsersIfEmpty().catch(console.error);
-      await seedCoursesIfEmpty().catch(console.error);
-    }
-    // Kiểm tra kết nối SMTP ngay khi server khởi động
-    verifyMailerConnection();
-  });
+      // Chỉ thực hiện seed dữ liệu mẫu khi cơ sở dữ liệu đã kết nối thành công
+      if (mongoose.connection.readyState === 1) {
+        await seedDefaultConfigs().catch(console.error);
+        await seedDefaultUsersIfEmpty().catch(console.error);
+        await seedCoursesIfEmpty().catch(console.error);
+      }
+      // Kiểm tra kết nối SMTP ngay khi server khởi động
+      verifyMailerConnection();
+    },
+  );
 };
 
 startServer();

@@ -90,8 +90,14 @@ export const issueCertificate = async (
       return null;
     }
 
+    const userObjectId = new mongoose.Types.ObjectId(userId);
+    const courseObjectId = new mongoose.Types.ObjectId(courseId);
+
     // BR16.1: Nếu chứng chỉ đã tồn tại -> trả về bản ghi hiện có (không cấp trùng)
-    const existing = await Certificate.findOne({ userId, courseId });
+    const existing = await Certificate.findOne({
+      userId: userObjectId,
+      courseId: courseObjectId,
+    });
     if (existing) return existing;
 
     const [course, student, enrolled] = await Promise.all([

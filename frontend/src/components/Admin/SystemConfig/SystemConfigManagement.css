@@ -443,10 +443,9 @@
   color: #111111;
   text-decoration: none;
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   max-width: 300px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .scm-banner-link:hover {

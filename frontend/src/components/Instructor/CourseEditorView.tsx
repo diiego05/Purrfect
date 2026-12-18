@@ -16,7 +16,6 @@ import {
   uploadCourseThumbnail,
   submitCourseForApproval,
   updateLectureTranscript,
-  transcribeLectureWithAI,
 } from '../../services/instructorCourseApi';
 import { parseSubtitleToTranscript } from '../../utils/subtitleParser';
 import {
@@ -28,7 +27,6 @@ import {
   IconlyDanger,
   IconlyImage,
   IconlyTimeCircle,
-  IconlyAiChip,
   IconlyClose,
 } from '../Onboarding/IconlyIcons';
 import { toast } from '../../context/ToastContext';
@@ -112,7 +110,43 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
 
   // Trạng thái xử lý & lỗi
   const [submitting, setSubmitting] = useState<boolean>(false);
-  const [errorMsg, setErrorMsg] = useState<string>('');
+  type ErrorField =
+    | 'title'
+    | 'description'
+    | 'thumbnail'
+    | 'curriculum'
+    | 'newTitle'
+    | 'editTitle'
+    | 'editFile'
+    | 'upload';
+  const [error, setError] = useState<{
+    field: ErrorField;
+    message: string;
+  } | null>(null);
+  const showError = (field: ErrorField, message: string) =>
+    setError({ field, message });
+  const clearError = (field: ErrorField) => {
+    if (error?.field === field) setError(null);
+  };
+  const errorRef = useRef<HTMLSpanElement>(null);
+  React.useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [error]);
+  const fieldError = (field: ErrorField) =>
+    error?.field === field && (
+      <span
+        ref={errorRef}
+        role="alert"
+        style={{
+          display: 'block',
+          marginTop: 6,
+          color: '#b91c1c',
+          fontSize: 14,
+        }}
+      >
+        {error.message}
+      </span>
+    );
 
   // Quản lý xem & chỉnh sửa Transcript bài giảng
   const [activeTranscriptLoc, setActiveTranscriptLoc] = useState<{
@@ -123,17 +157,12 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     useState<boolean>(false);
   const [transcriptDraft, setTranscriptDraft] = useState<string>('');
   const [transcriptNotice, setTranscriptNotice] = useState<string>('');
-  const [transcribingLecKey, setTranscribingLecKey] = useState<string | null>(
-    null,
-  );
-
   // Thêm bài giảng vào chương (drawer nội bộ, không popup modal)
   const [addingLectureSectionIdx, setAddingLectureSectionIdx] = useState<
     number | null
   >(null);
   const [newLectureTitle, setNewLectureTitle] = useState<string>('');
   const [newLectureType, setNewLectureType] = useState<LectureType>('VIDEO');
-  const [newLectureDuration, setNewLectureDuration] = useState<number>(15);
   const [newLectureIsPreview, setNewLectureIsPreview] =
     useState<boolean>(false);
   const [uploadingMedia, setUploadingMedia] = useState<boolean>(false);
@@ -142,7 +171,6 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     lecIdx: number;
   } | null>(null);
   const [lectureEditTitle, setLectureEditTitle] = useState('');
-  const [lectureEditDuration, setLectureEditDuration] = useState(15);
   const [lectureEditFile, setLectureEditFile] = useState<File | null>(null);
   const [savingLectureEdit, setSavingLectureEdit] = useState(false);
 
@@ -177,26 +205,30 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
 
     const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     if (!validTypes.includes(file.type)) {
-      setErrorMsg(
+      showError(
+        'thumbnail',
         'Vui lòng chọn tệp ảnh hợp lệ (.jpg, .jpeg, .png, .webp, .gif)',
       );
       return;
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      setErrorMsg('Dung lượng ảnh tải lên không được vượt quá 10MB');
+      showError('thumbnail', 'Dung lượng ảnh tải lên không được vượt quá 10MB');
       return;
     }
 
     setUploadingThumbnail(true);
-    setErrorMsg('');
+    setError(null);
     try {
       const res = await uploadCourseThumbnail(file, currentCourse?._id);
       setThumbnailUrl(res.url || res.thumbnailUrl);
       setThumbnailUploadSuccess(true);
       setTimeout(() => setThumbnailUploadSuccess(false), 4500);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Lỗi khi tải ảnh lên');
+      showError(
+        'thumbnail',
+        err instanceof Error ? err.message : 'Lỗi khi tải ảnh lên',
+      );
     } finally {
       setUploadingThumbnail(false);
       if (thumbnailFileInputRef.current) {
@@ -214,6 +246,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
   // Xử lý thêm Chương học mới
   const handleAddSection = () => {
     const nextOrder = sections.length + 1;
+    clearError('curriculum');
     setSections([
       ...sections,
       {
@@ -234,7 +267,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
   // Xóa chương
   const handleRemoveSection = (index: number) => {
     if (sections.length <= 1) {
-      setErrorMsg('Khóa học phải duy trì tối thiểu 1 chương học');
+      showError('curriculum', 'Khóa học phải duy trì tối thiểu 1 chương học');
       return;
     }
     const updated = sections.filter((_, i) => i !== index);
@@ -247,10 +280,9 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     setAddingQuizSectionIdx(null);
     setNewLectureTitle('');
     setNewLectureType('VIDEO');
-    setNewLectureDuration(15);
     setNewLectureIsPreview(false);
     setEditingQuizData(null);
-    setErrorMsg('');
+    setError(null);
   };
 
   // Mở trình tạo Quiz cho Chương học hoặc Bài giảng
@@ -277,13 +309,13 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
         content: validTranscripts,
       });
     }
-    setErrorMsg('');
+    setError(null);
   };
 
   // Thêm bài giảng vào section
   const handleSaveNewLecture = async (sectionIndex: number) => {
     if (!newLectureTitle.trim()) {
-      setErrorMsg('Vui lòng nhập tên bài giảng');
+      showError('newTitle', 'Vui lòng nhập tên bài giảng');
       return;
     }
 
@@ -291,7 +323,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     const newLec: LectureItem = {
       title: newLectureTitle.trim(),
       type: newLectureType,
-      durationMinutes: Number(newLectureDuration) || 10,
+      durationMinutes: 15,
       isPreview: newLectureIsPreview,
       order: currentSecLectures.length + 1,
       quizData:
@@ -370,9 +402,9 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     lectureIndex: number,
     lecture: LectureItem,
   ) => {
+    setError(null);
     setEditingLectureLoc({ secIdx: sectionIndex, lecIdx: lectureIndex });
     setLectureEditTitle(lecture.title);
-    setLectureEditDuration(lecture.durationMinutes || 15);
     setLectureEditFile(null);
   };
 
@@ -384,20 +416,16 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
 
     const trimmedTitle = lectureEditTitle.trim();
     if (!trimmedTitle) {
-      setErrorMsg('Vui lòng nhập tên bài giảng');
-      return;
-    }
-    if (!Number.isFinite(lectureEditDuration) || lectureEditDuration < 1) {
-      setErrorMsg('Thời lượng bài giảng phải từ 1 phút trở lên');
+      showError('editTitle', 'Vui lòng nhập tên bài giảng');
       return;
     }
     if (lectureEditFile && lectureEditFile.size > 2 * 1024 * 1024 * 1024) {
-      setErrorMsg('Dung lượng tệp bài giảng không được vượt quá 2GB');
+      showError('editFile', 'Dung lượng tệp bài giảng không được vượt quá 2GB');
       return;
     }
 
     setSavingLectureEdit(true);
-    setErrorMsg('');
+    setError(null);
     try {
       let replacement: Partial<LectureItem> = {};
       if (lectureEditFile) {
@@ -414,7 +442,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
           type: fileType,
           fileName: lectureEditFile.name,
           fileSize: lectureEditFile.size,
-          durationMinutes: lectureEditDuration,
+          durationMinutes: existingLecture.durationMinutes || 15,
           isPreview: Boolean(existingLecture.isPreview),
           file: lectureEditFile,
         });
@@ -431,7 +459,6 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                       ...lecture,
                       ...replacement,
                       title: trimmedTitle,
-                      durationMinutes: lectureEditDuration,
                       _id: lecture._id,
                       order: lecture.order,
                       isHidden: lecture.isHidden,
@@ -459,7 +486,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
       setLectureEditFile(null);
       toast.success('Đã cập nhật bài giảng.');
     } catch (err) {
-      setErrorMsg(
+      toast.error(
         err instanceof Error ? err.message : 'Không thể cập nhật bài giảng',
       );
     } finally {
@@ -478,7 +505,10 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     // Kiểm tra dung lượng 2GB (2 * 1024 * 1024 * 1024 bytes) -   & Exception 5b
     const maxSizeBytes = 2 * 1024 * 1024 * 1024;
     if (file.size > maxSizeBytes) {
-      setErrorMsg('Định dạng file không hỗ trợ hoặc dung lượng vượt quá 2GB');
+      showError(
+        'upload',
+        'Định dạng file không hỗ trợ hoặc dung lượng vượt quá 2GB',
+      );
       return;
     }
 
@@ -487,14 +517,14 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     }
 
     setUploadingMedia(true);
-    setErrorMsg('');
+    setError(null);
     try {
       const res = await uploadLectureMedia(currentCourse?._id, {
         lectureTitle: newLectureTitle.trim() || file.name,
         type: file.type.includes('pdf') ? 'DOCUMENT' : 'VIDEO',
         fileName: file.name,
         fileSize: file.size,
-        durationMinutes: Number(newLectureDuration) || 15,
+        durationMinutes: 15,
         isPreview: newLectureIsPreview,
         file,
       });
@@ -527,7 +557,8 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
       }
       toast.success('Đã tải lên và lưu bài giảng video.');
     } catch (err) {
-      setErrorMsg(
+      showError(
+        'upload',
         err instanceof Error
           ? err.message
           : 'Lỗi khi tải file bài giảng. Vui lòng kiểm tra định dạng hoặc dung lượng < 2GB',
@@ -613,47 +644,6 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     e.target.value = '';
   };
 
-  // Trích xuất lại bằng AI (Gemini) cho bài giảng
-  const handleAiTranscribe = async (
-    secIdx: number,
-    lecIdx: number,
-    lecture: LectureItem,
-  ) => {
-    if (!currentCourse?._id || !lecture._id) {
-      setTranscriptNotice(
-        'Vui lòng "Lưu nháp" khóa học trước khi trích xuất bằng AI.',
-      );
-      return;
-    }
-
-    const key = `${secIdx}-${lecIdx}`;
-    setTranscribingLecKey(key);
-    setTranscriptNotice('Đang gửi video đến AI để trích xuất transcript...');
-
-    try {
-      const res = await transcribeLectureWithAI(currentCourse._id, lecture._id);
-      if (res.data?.transcript) {
-        const updated = [...sections];
-        updated[secIdx].lectures[lecIdx].transcript = res.data.transcript;
-        updated[secIdx].lectures[lecIdx].transcriptStatus = 'COMPLETED';
-        setSections(updated);
-        setTranscriptDraft(res.data.transcript);
-        setIsEditingTranscript(false);
-        setTranscriptNotice('Trích xuất transcript AI thành công!');
-      } else {
-        setTranscriptNotice(res.message || 'Không thể trích xuất transcript.');
-      }
-    } catch (err) {
-      setTranscriptNotice(
-        err instanceof Error
-          ? err.message
-          : 'Lỗi khi trích xuất transcript bằng AI.',
-      );
-    } finally {
-      setTranscribingLecKey(null);
-    }
-  };
-
   // Chuẩn bị payload
   const buildPayload = () => {
     const payload: Partial<InstructorCourse> = {
@@ -682,7 +672,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
   // Alternative Flow 7a: Lưu nháp (DRAFT)
   const handleSaveDraft = async () => {
     if (!title.trim()) {
-      setErrorMsg('Vui lòng nhập tiêu đề khóa học');
+      showError('title', 'Vui lòng nhập tiêu đề khóa học');
       setActiveTab('general');
       return;
     }
@@ -690,13 +680,16 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     const p = Number(price) || 0;
     const dp = Number(discountPrice) || 0;
     if (dp > 0 && dp >= p) {
-      setErrorMsg('Giá khuyến mãi phải nhỏ hơn giá gốc của khóa học');
+      setError(null);
       setActiveTab('pricing');
+      requestAnimationFrame(() =>
+        document.getElementById('editor-discount-price')?.focus(),
+      );
       return;
     }
 
     setSubmitting(true);
-    setErrorMsg('');
+    setError(null);
     try {
       let savedCourse: InstructorCourse;
       if (currentCourse?._id) {
@@ -720,7 +713,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
           : 'Lưu bản nháp thành công! (DRAFT)',
       );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Lỗi khi lưu khóa học');
+      toast.error(err instanceof Error ? err.message : 'Lỗi khi lưu khóa học');
     } finally {
       setSubmitting(false);
     }
@@ -730,7 +723,8 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
   const handleSubmitApproval = async () => {
     // 1. Kiểm tra thông tin chung
     if (!title.trim() || !shortDescription.trim()) {
-      setErrorMsg('Vui lòng điền đầy đủ Tiêu đề và Mô tả ngắn cho khóa học');
+      if (!title.trim()) showError('title', 'Vui lòng nhập tiêu đề khóa học');
+      else showError('description', 'Vui lòng nhập mô tả ngắn cho khóa học');
       setActiveTab('general');
       return;
     }
@@ -739,14 +733,18 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     const p = Number(price) || 0;
     const dp = Number(discountPrice) || 0;
     if (dp > 0 && dp >= p) {
-      setErrorMsg('Giá khuyến mãi phải nhỏ hơn giá gốc của khóa học');
+      setError(null);
       setActiveTab('pricing');
+      requestAnimationFrame(() =>
+        document.getElementById('editor-discount-price')?.focus(),
+      );
       return;
     }
 
     // 3.   & Exception 8a: Có ít nhất 1 chương và 3 bài giảng có nội dung
     if (sections.length < 1 || totalLecturesCount < 3) {
-      setErrorMsg(
+      showError(
+        'curriculum',
         'Khóa học phải có tối thiểu 1 chương và 3 bài giảng có nội dung trước khi gửi duyệt',
       );
       setActiveTab('curriculum');
@@ -754,7 +752,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     }
 
     setSubmitting(true);
-    setErrorMsg('');
+    setError(null);
     try {
       let targetCourseId = currentCourse?._id;
       if (!targetCourseId) {
@@ -777,7 +775,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
       );
       onClose();
     } catch (err) {
-      setErrorMsg(
+      toast.error(
         err instanceof Error ? err.message : 'Lỗi khi gửi yêu cầu phê duyệt',
       );
     } finally {
@@ -815,26 +813,9 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
               : 'Khởi tạo khóa học mới'}
           </h1>
           <p className="course-editor-subtitle">
-            Tổ chức đề cương bài giảng, tải video/tài liệu bài giảng, trích xuất
-            transcript AI và cấu hình học phí
+            Tổ chức đề cương bài giảng, tải video/tài liệu và cấu hình học phí
           </p>
         </div>
-
-        {/* Thanh cảnh báo lỗi (nếu có) */}
-        {errorMsg && (
-          <div className="editor-alert-error" style={{ marginBottom: '20px' }}>
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
-            >
-              <IconlyDanger size={16} color="#fca5a5" />
-              <span>{errorMsg}</span>
-            </span>
-          </div>
-        )}
 
         {/* 3 Tabs Điều Hướng (Basic flow step 2) */}
         <div
@@ -913,9 +894,12 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                   className="editor-form-input"
                   placeholder="Ví dụ: Lập trình fullstack với React và Node.js..."
                   value={title}
+                  aria-invalid={error?.field === 'title'}
+                  onInput={() => clearError('title')}
                   onChange={(e) => setTitle(e.target.value)}
                   maxLength={160}
                 />
+                {fieldError('title')}
               </div>
 
               <div className="editor-form-group">
@@ -928,9 +912,12 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                   className="editor-form-input"
                   placeholder="Tóm tắt ngắn gọn giá trị cốt lõi của khóa học trong 1-2 câu..."
                   value={shortDescription}
+                  aria-invalid={error?.field === 'description'}
+                  onInput={() => clearError('description')}
                   onChange={(e) => setShortDescription(e.target.value)}
                   maxLength={250}
                 />
+                {fieldError('description')}
               </div>
 
               <div className="editor-form-group" style={{ maxWidth: '320px' }}>
@@ -970,9 +957,9 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
               </div>
 
               <div className="editor-form-group">
-                <label className="editor-form-label">
+                <div className="editor-form-label">
                   Những gì học viên sẽ học được
-                </label>
+                </div>
                 <p className="editor-form-help">
                   Mỗi dòng là một kết quả học tập hiển thị trên trang khóa học.
                 </p>
@@ -986,6 +973,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                   {learningOutcomes.map((outcome, index) => (
                     <div key={index} style={{ display: 'flex', gap: '8px' }}>
                       <input
+                        aria-label={`Kết quả học tập ${index + 1}`}
                         type="text"
                         className="editor-form-input"
                         placeholder={`Kết quả học tập ${index + 1}`}
@@ -1051,13 +1039,14 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
               </div>
 
               <div className="editor-form-group">
-                <label className="editor-form-label">
+                <label className="editor-form-label" htmlFor="course-skills">
                   Kỹ năng học viên sẽ tích lũy
                 </label>
                 <p className="editor-form-help">
                   Nhập các kỹ năng, cách nhau bằng dấu phẩy.
                 </p>
                 <input
+                  id="course-skills"
                   type="text"
                   className="editor-form-input"
                   placeholder="Ví dụ: React, Node.js, Thiết kế UI/UX"
@@ -1141,6 +1130,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                   onChange={handleThumbnailFileChange}
                   disabled={uploadingThumbnail}
                 />
+                {fieldError('thumbnail')}
 
                 <div className="thumbnail-upload-box">
                   {thumbnailUrl ? (
@@ -1315,6 +1305,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
              =================================================================== */}
           {activeTab === 'curriculum' && (
             <div className="curriculum-builder">
+              {fieldError('curriculum')}
               <div
                 style={{
                   display: 'flex',
@@ -1609,22 +1600,6 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                         <span>Cho phép xem thử</span>
                                       </span>
                                     )}
-                                    {lecture.transcript && (
-                                      <span
-                                        className="lecture-ai-ready-badge"
-                                        style={{
-                                          display: 'inline-flex',
-                                          alignItems: 'center',
-                                          gap: '4px',
-                                        }}
-                                      >
-                                        <IconlyAiChip
-                                          size={13}
-                                          color="currentColor"
-                                        />
-                                        <span>AI Transcript sẵn sàng</span>
-                                      </span>
-                                    )}
                                   </div>
                                 </div>
                               </div>
@@ -1793,30 +1768,16 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                     <input
                                       className="editor-form-input"
                                       value={lectureEditTitle}
+                                      aria-invalid={
+                                        error?.field === 'editTitle'
+                                      }
+                                      onInput={() => clearError('editTitle')}
                                       onChange={(event) =>
                                         setLectureEditTitle(event.target.value)
                                       }
                                       maxLength={160}
                                     />
-                                  </label>
-                                  <label
-                                    className="editor-form-group"
-                                    style={{ margin: 0 }}
-                                  >
-                                    <span className="editor-form-label">
-                                      Thời lượng (phút)
-                                    </span>
-                                    <input
-                                      className="editor-form-input"
-                                      type="number"
-                                      min={1}
-                                      value={lectureEditDuration}
-                                      onChange={(event) =>
-                                        setLectureEditDuration(
-                                          Number(event.target.value),
-                                        )
-                                      }
-                                    />
+                                    {fieldError('editTitle')}
                                   </label>
                                   {lecture.type !== 'QUIZ' ? (
                                     <label
@@ -1829,6 +1790,10 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                       <input
                                         className="editor-form-input"
                                         type="file"
+                                        aria-invalid={
+                                          error?.field === 'editFile'
+                                        }
+                                        onInput={() => clearError('editFile')}
                                         accept={
                                           lecture.type === 'VIDEO'
                                             ? 'video/mp4,video/webm,video/quicktime,video/x-matroska,video/x-msvideo'
@@ -1840,6 +1805,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                           )
                                         }
                                       />
+                                      {fieldError('editFile')}
                                     </label>
                                   ) : (
                                     <div
@@ -1914,33 +1880,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                           gap: '6px',
                                         }}
                                       >
-                                        <IconlyAiChip
-                                          size={14}
-                                          color="#c084fc"
-                                        />
-                                        <span>Transcript phụ đề (AI RAG):</span>
-                                      </span>
-                                      <span
-                                        style={{
-                                          fontSize: '11px',
-                                          padding: '2px 8px',
-                                          borderRadius: '12px',
-                                          background: lecture.transcript
-                                            ? 'rgba(16, 185, 129, 0.15)'
-                                            : 'rgba(234, 179, 8, 0.15)',
-                                          color: lecture.transcript
-                                            ? '#34d399'
-                                            : '#facc15',
-                                          border: `1px solid ${
-                                            lecture.transcript
-                                              ? 'rgba(16, 185, 129, 0.3)'
-                                              : 'rgba(234, 179, 8, 0.3)'
-                                          }`,
-                                        }}
-                                      >
-                                        {lecture.transcript
-                                          ? 'AI Sẵn sàng'
-                                          : 'Chưa có transcript'}
+                                        <span>Phụ đề</span>
                                       </span>
                                     </div>
 
@@ -1986,50 +1926,6 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                         />
                                       </label>
 
-                                      {/* Trích xuất AI */}
-                                      {currentCourse?._id && lecture._id && (
-                                        <button
-                                          type="button"
-                                          style={{
-                                            background: '#312e81',
-                                            border: '1px solid #4338ca',
-                                            borderRadius: '6px',
-                                            padding: '4px 10px',
-                                            fontSize: '11.5px',
-                                            color: '#e0e7ff',
-                                            cursor:
-                                              transcribingLecKey ===
-                                              `${secIdx}-${lecIdx}`
-                                                ? 'not-allowed'
-                                                : 'pointer',
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: '4px',
-                                          }}
-                                          disabled={
-                                            transcribingLecKey ===
-                                            `${secIdx}-${lecIdx}`
-                                          }
-                                          onClick={() =>
-                                            handleAiTranscribe(
-                                              secIdx,
-                                              lecIdx,
-                                              lecture,
-                                            )
-                                          }
-                                        >
-                                          <IconlyAiChip
-                                            size={12}
-                                            color="#818cf8"
-                                          />
-                                          <span>
-                                            {transcribingLecKey ===
-                                            `${secIdx}-${lecIdx}`
-                                              ? 'Đang trích xuất...'
-                                              : 'Trích xuất lại AI'}
-                                          </span>
-                                        </button>
-                                      )}
                                       {/* Chỉnh sửa / Lưu */}
                                       {isEditingTranscript ? (
                                         <button
@@ -2243,11 +2139,6 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                           alignItems: 'center',
                                         }}
                                       >
-                                        <span>
-                                          Toàn bộ nội dung transcript này đã
-                                          được nạp vào vector store cho Trợ lý
-                                          AI Purrfect.
-                                        </span>
                                         <button
                                           type="button"
                                           style={{
@@ -2428,7 +2319,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                         <div
                           style={{
                             display: 'grid',
-                            gridTemplateColumns: '2fr 1fr 1fr',
+                            gridTemplateColumns: '2fr 1fr',
                             gap: '12px',
                           }}
                         >
@@ -2441,10 +2332,13 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                               className="editor-form-input"
                               placeholder="Ví dụ: Thiết lập dự án và chuẩn bị công cụ..."
                               value={newLectureTitle}
+                              aria-invalid={error?.field === 'newTitle'}
+                              onInput={() => clearError('newTitle')}
                               onChange={(e) =>
                                 setNewLectureTitle(e.target.value)
                               }
                             />
+                            {fieldError('newTitle')}
                           </div>
                           <div>
                             <label className="editor-form-label">
@@ -2509,22 +2403,6 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                 Tài liệu
                               </button>
                             </div>
-                          </div>
-                          <div>
-                            <label className="editor-form-label">
-                              Thời lượng (phút)
-                            </label>
-                            <input
-                              type="number"
-                              className="editor-form-input"
-                              value={newLectureDuration}
-                              onChange={(e) =>
-                                setNewLectureDuration(
-                                  Math.max(1, Number(e.target.value)),
-                                )
-                              }
-                              min={1}
-                            />
                           </div>
                         </div>
 
@@ -2604,9 +2482,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                       size={14}
                                       color="currentColor"
                                     />
-                                    <span>
-                                      Đang nén & trích xuất transcript AI...
-                                    </span>
+                                    <span>Đang tải tệp bài giảng...</span>
                                   </>
                                 ) : (
                                   <span>Tải video / PDF bài học (Max 2GB)</span>
@@ -2622,6 +2498,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                             </div>
                           </div>
                         )}
+                        {fieldError('upload')}
 
                         <div
                           style={{
@@ -2704,6 +2581,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                 <input
                   type="number"
                   className="editor-form-input"
+                  id="editor-discount-price"
                   value={discountPrice}
                   onChange={(e) => setDiscountPrice(e.target.value)}
                   placeholder="Ví dụ: 890000"

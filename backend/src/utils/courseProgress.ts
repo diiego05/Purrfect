@@ -19,15 +19,24 @@ export const hasValidCourseEnrollment = async (
   userId: string,
   courseId: string,
 ): Promise<boolean> => {
+  if (
+    !mongoose.Types.ObjectId.isValid(userId) ||
+    !mongoose.Types.ObjectId.isValid(courseId)
+  ) {
+    return false;
+  }
+
+  const userObjectId = new mongoose.Types.ObjectId(userId);
+  const courseObjectId = new mongoose.Types.ObjectId(courseId);
   const blockedOrder = await Order.findOne({
-    userId,
-    courseId,
+    userId: userObjectId,
+    courseId: courseObjectId,
     status: { $in: ['REFUND_PENDING', 'REFUNDED'] },
   }).lean();
 
   const paidOrder = await Order.findOne({
-    userId,
-    courseId,
+    userId: userObjectId,
+    courseId: courseObjectId,
     status: 'PAID',
   }).lean();
 
@@ -35,8 +44,8 @@ export const hasValidCourseEnrollment = async (
   if (blockedOrder) return false;
 
   const enrollInteraction = await UserInteraction.findOne({
-    userId,
-    courseId,
+    userId: userObjectId,
+    courseId: courseObjectId,
     actionType: 'ENROLL',
   }).lean();
 

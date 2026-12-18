@@ -717,10 +717,10 @@ function parseTextToQuizQuestions(text: string): QuizQuestionItem[] {
         /^(Đáp án|Dap an|Answer|Correct answer)\s*[:：-]\s*([A-D1-4])\b/i,
       );
       const matchSampleAnswer = line.match(
-        /^(Đáp án mẫu|Dap an mau|Sample answer)\s*[:：-]\s*(.*)$/i,
+        /^(Đáp án mẫu|Dap an mau|Sample answer)\s*[:：-](.*)$/i,
       );
       const matchRubric = line.match(
-        /^(Tiêu chí chấm|Tieu chi cham|Rubric)\s*[:：-]\s*(.*)$/i,
+        /^(Tiêu chí chấm|Tieu chi cham|Rubric)\s*[:：-](.*)$/i,
       );
 
       if (matchExp) {

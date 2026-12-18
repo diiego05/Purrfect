@@ -386,8 +386,8 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
     if (!course?._id || !isAuthenticated) return;
 
     const [sStr, lStr] = lectureKey.split('-');
-    const sectionIndex = parseInt(sStr, 10);
-    const lectureIndex = parseInt(lStr, 10);
+    const sectionIndex = Number.parseInt(sStr, 10);
+    const lectureIndex = Number.parseInt(lStr, 10);
     const targetItem = flatLectures.find(
       (item) =>
         item.sectionIndex === sectionIndex &&
@@ -803,7 +803,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                   quizKey={`${course._id}-${activeLecture.lecture._id || currentLectureKey}`}
                   onCompleteQuiz={(_score, passed) => {
                     if (currentLectureKey && passed) {
-                      toggleCompleteLecture(currentLectureKey);
+                      void toggleCompleteLecture(currentLectureKey);
                     }
                   }}
                   onNextLecture={() => handleStepLecture(1)}
@@ -1036,7 +1036,7 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                         if (!isAuthenticated) {
                           navigate('/login');
                         } else {
-                          navigate(`/checkout?courseId=${course._id}`);
+                          navigate(`/checkout/${course.slug || course._id}`);
                         }
                       }}
                       onDiscussionCountChange={(count) =>

@@ -45,6 +45,12 @@ export const InstructorApplicationManagement: React.FC = () => {
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [rejectingAppId, setRejectingAppId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
+  const [reasonError, setReasonError] = useState(false);
+  const openRejection = (id: string) => {
+    setRejectionReason('');
+    setReasonError(false);
+    setRejectingAppId(id);
+  };
 
   const addToast = useCallback(
     (message: string, type: 'success' | 'error' | 'warning') => {
@@ -124,9 +130,13 @@ export const InstructorApplicationManagement: React.FC = () => {
 
   const handleReject = useCallback(() => {
     if (!rejectingAppId) return;
+    if (!rejectionReason.trim()) {
+      setReasonError(true);
+      return;
+    }
     setActionLoading(rejectingAppId);
     instructorApplicationApi
-      .rejectApplication(rejectingAppId, rejectionReason)
+      .rejectApplication(rejectingAppId, rejectionReason.trim())
       .then((res) => {
         if (res.success) {
           addToast('Đã từ chối đơn đăng ký', 'warning');
@@ -332,7 +342,7 @@ export const InstructorApplicationManagement: React.FC = () => {
                       type="button"
                       className="ia-btn ia-btn-reject"
                       disabled={actionLoading === app._id}
-                      onClick={() => setRejectingAppId(app._id)}
+                      onClick={() => openRejection(app._id)}
                     >
                       <IconlyClose size={15} color="currentColor" />
                       Từ chối
@@ -405,8 +415,25 @@ export const InstructorApplicationManagement: React.FC = () => {
               rows={3}
               placeholder="Ví dụ: Chưa cung cấp đủ chứng chỉ hoặc dự án minh chứng chuyên môn..."
               value={rejectionReason}
-              onChange={(e) => setRejectionReason(e.target.value)}
+              required
+              aria-invalid={reasonError}
+              aria-describedby={
+                reasonError ? 'application-reason-error' : undefined
+              }
+              onChange={(e) => {
+                setRejectionReason(e.target.value);
+                if (e.target.value.trim()) setReasonError(false);
+              }}
             />
+            {reasonError && (
+              <div
+                role="alert"
+                id="application-reason-error"
+                style={{ color: '#b91c1c' }}
+              >
+                Vui lòng nhập lý do từ chối hồ sơ giảng viên.
+              </div>
+            )}
             <div className="ia-modal-actions">
               <button
                 type="button"
@@ -434,7 +461,7 @@ export const InstructorApplicationManagement: React.FC = () => {
       )}
 
       {/* Detail Modal */}
-      {showDetailModal && selectedApp && (
+      {showDetailModal && selectedApp && !rejectingAppId && (
         <div
           className="ia-modal-overlay"
           onClick={() => {
@@ -537,7 +564,7 @@ export const InstructorApplicationManagement: React.FC = () => {
                     type="button"
                     className="ia-btn ia-btn-reject"
                     disabled={actionLoading === selectedApp._id}
-                    onClick={() => setRejectingAppId(selectedApp._id)}
+                    onClick={() => openRejection(selectedApp._id)}
                   >
                     <IconlyClose size={16} color="currentColor" />
                     Từ chối đơn

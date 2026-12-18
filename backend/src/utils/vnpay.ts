@@ -110,9 +110,8 @@ export const createVNPayPaymentUrl = (params: VNPayUrlParams): string => {
   const expireDate = formatVNPayDate(new Date(now.getTime() + 15 * 60 * 1000));
 
   // VNPay tính số tiền nhân 100 (Ví dụ: 100.000 VNĐ -> 10000000)
-  // Tự động chuẩn hóa số tiền về VND (nếu số tiền còn lưu dạng USD < 1000)
-  const normalizedAmount = normalizePriceVND(params.amount);
-  const vnpAmount = Math.round(normalizedAmount * 100);
+  // Giá đã được quy đổi sang VND trước khi trừ mã giảm giá.
+  const vnpAmount = Math.round(params.amount * 100);
 
   // Chuẩn hóa OrderInfo: Loại bỏ ký tự đặc biệt nguy hiểm
   const cleanOrderInfo = params.orderInfo

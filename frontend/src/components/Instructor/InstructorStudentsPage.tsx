@@ -382,7 +382,7 @@ export const InstructorStudentsPage: React.FC = () => {
       </div>
 
       {/* 2. Toolbar & Filters */}
-      <div className="students-toolbar-card">
+      <div className="students-toolbar">
         <div className="students-search-box">
           <input
             type="text"

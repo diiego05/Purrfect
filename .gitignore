@@ -1,4 +1,12 @@
 node_modules/
+coverage/
+playwright-report/
+test-results/
+**/playwright-report/
+**/test-results/
+frontend/reports/
+outputs/test-auto-*/
+lcov.info
 .env
 dist/
 *.log

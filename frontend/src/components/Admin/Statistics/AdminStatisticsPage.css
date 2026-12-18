@@ -195,43 +195,32 @@
   color: #0f172a;
 }
 
-/* KPI Cards Grid */
-.kpi-cards-grid {
+/* Summary metrics */
+.admin-metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 24px;
+  padding-bottom: 24px;
+  border-bottom: var(--admin-divider);
   margin-bottom: 24px;
 }
 
-.kpi-stat-card {
-  background: #ffffff;
-  border-radius: 12px;
-  padding: 20px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-  position: relative;
-  overflow: hidden;
+.admin-metric {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
 }
 
-.kpi-stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
-}
-
-.kpi-card-header {
+.admin-metric-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 12px;
 }
 
-.kpi-card-label {
+.admin-metric-label {
   font-size: 0.82rem;
   font-weight: 600;
   color: #64748b;
@@ -239,27 +228,27 @@
   letter-spacing: 0.04em;
 }
 
-.kpi-card-icon {
+.admin-metric-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: transparent !important;
 }
 
-.kpi-card-icon.blue {
+.admin-metric-icon.blue {
   color: #111111;
 }
-.kpi-card-icon.green {
+.admin-metric-icon.green {
   color: #16a34a;
 }
-.kpi-card-icon.purple {
+.admin-metric-icon.purple {
   color: #9333ea;
 }
-.kpi-card-icon.amber {
+.admin-metric-icon.amber {
   color: #d97706;
 }
 
-.kpi-card-value {
+.admin-metric-value {
   font-size: 1.65rem;
   font-weight: 800;
   color: #0f172a;
@@ -267,14 +256,14 @@
   letter-spacing: -0.02em;
 }
 
-.kpi-card-footer {
+.admin-metric-footer {
   display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   align-items: center;
   justify-content: space-between;
   font-size: 0.8rem;
   color: #64748b;
-  border-top: 1px dashed #f1f5f9;
-  padding-top: 10px;
   margin-top: 6px;
 }
 

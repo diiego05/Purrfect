@@ -247,24 +247,24 @@
   :is(
     button[class],
     a[class*='btn'],
-    [class*='-card'],
-    [class*='-box'],
-    [class*='-panel'],
-    [class*='-toolbar'],
     [class*='search-box'],
     [class*='search-wrap'],
-    [class*='search-wrapper'],
-    [class*='-table-wrapper'],
-    [class*='-table-card'],
-    [class*='-tabs'],
     [class*='-tab-btn'],
     [class*='-dialog'],
     [class*='-modal']
-  ):not([class*='badge']):not([class*='pill']):not([class*='avatar']):not(
-    [class*='icon']
-  ):not([class*='toggle']):not([class*='spinner']):not([class*='dot']):not(
-    [class*='progress']
-  ):not([class*='close']) {
+  ):not(
+    :where(
+      [class*='badge'],
+      [class*='pill'],
+      [class*='avatar'],
+      [class*='icon'],
+      [class*='toggle'],
+      [class*='spinner'],
+      [class*='dot'],
+      [class*='progress'],
+      [class*='close']
+    )
+  ) {
   border-radius: 0 16px 0 16px !important;
 }
 
@@ -512,12 +512,106 @@
 
 /* Content Body */
 .admin-content-body {
+  --admin-divider: 1px solid #cbd5e1;
   flex: 1;
   padding: 2rem 2.25rem;
   max-width: 1500px;
   width: 100%;
   margin: 0 auto;
   box-sizing: border-box;
+}
+
+/* Dashboard sections share the page surface. Keep form controls and dialogs distinct. */
+.admin-layout-root
+  .admin-content-body
+  :is(
+    .cat-stat-card,
+    .cat-table-card,
+    .coupon-stat-card,
+    .coupon-tester-card,
+    .coupon-filter-bar,
+    .coupon-table-wrapper,
+    .coupon-empty,
+    .approval-stat-card,
+    .approval-filter-bar,
+    .approval-table-card,
+    .ia-kpi-card,
+    .ia-card,
+    .mod-kpi-card,
+    .mod-report-card,
+    .adm-content,
+    .admin-stats-tabs,
+    .chart-card-box,
+    .admin-stats-table-card,
+    .ai-stability-timeline-card,
+    .ai-day-card,
+    .scm-stat-card,
+    .scm-panel,
+    .scm-banner-row,
+    .user-stat-card,
+    .user-table-card,
+    .chat-workspace-card
+  ) {
+  background: transparent;
+  border: 0;
+  border-radius: 0 !important;
+  box-shadow: none;
+  padding: 0;
+  transform: none;
+}
+
+.admin-layout-root
+  .admin-content-body
+  :is(
+    .cat-stats-grid,
+    .coupon-stats,
+    .approval-stats-grid,
+    .scm-stats,
+    .user-stats-grid,
+    .coupon-tester-card
+  ) {
+  padding-bottom: 24px;
+  border-bottom: var(--admin-divider);
+}
+
+.admin-layout-root
+  .admin-content-body
+  :is(
+    .cat-table-card,
+    .coupon-table-wrapper,
+    .approval-table-card,
+    .admin-stats-table-card,
+    .user-table-card,
+    .adm-content,
+    .ia-card,
+    .mod-report-card,
+    .scm-banner-row,
+    .ai-stability-timeline-card,
+    .ai-day-card
+  ) {
+  border-top: var(--admin-divider);
+}
+
+.admin-layout-root
+  .admin-content-body
+  :is(
+    .ia-card,
+    .mod-report-card,
+    .scm-banner-row,
+    .ai-day-card,
+    .ai-stability-timeline-card
+  ) {
+  padding-block: 16px;
+}
+
+.admin-content-body .adm-toolbar {
+  padding-inline: 0;
+}
+
+.admin-content-body
+  .chat-workspace-card
+  :is(.chat-sidebar, .chat-sidebar-top, .chat-thread-header, .chat-composer) {
+  background: transparent;
 }
 
 /* Responsive */

@@ -120,7 +120,6 @@ export const uploadCourseThumbnail = async (
 
 /**
  * Tải lên tệp video hoặc tài liệu bài giảng (
- * Kích hoạt xử lý nén video và trích xuất transcript phục vụ AI RAG Chatbot
  */
 export const uploadLectureMedia = async (
   id: string | undefined | null,
@@ -252,22 +251,6 @@ export const updateLectureTranscript = async (
     },
   );
   return parseApiJson(res, 'Lỗi khi cập nhật transcript bài giảng');
-};
-
-/**
- * Yêu cầu AI trích xuất lại transcript từ video bài giảng
- */
-export const transcribeLectureWithAI = async (
-  courseId: string,
-  lectureId: string,
-): Promise<{ success: boolean; message: string; data: LectureItem }> => {
-  const res = await authFetch(
-    `${API_BASE}/${courseId}/lectures/${lectureId}/transcribe`,
-    {
-      method: 'POST',
-    },
-  );
-  return parseApiJson(res, 'Lỗi khi trích xuất transcript AI');
 };
 
 /**

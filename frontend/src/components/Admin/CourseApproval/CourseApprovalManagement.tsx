@@ -15,7 +15,6 @@ import {
   IconlyClose,
   IconlyDanger,
   IconlyPlay,
-  IconlyAiChip,
   IconlyShow,
   IconlyRefresh,
   IconlyAward,
@@ -47,6 +46,7 @@ export const CourseApprovalManagement: React.FC = () => {
   const [rejectingCourse, setRejectingCourse] =
     useState<InstructorCourse | null>(null);
   const [rejectionReason, setRejectionReason] = useState<string>('');
+  const [reasonError, setReasonError] = useState(false);
   const [approvingCourse, setApprovingCourse] =
     useState<InstructorCourse | null>(null);
   const [actionLoading, setActionLoading] = useState<boolean>(false);
@@ -172,9 +172,11 @@ export const CourseApprovalManagement: React.FC = () => {
   // Xác nhận Từ chối phê duyệt khóa học
   const handleConfirmReject = async () => {
     if (!rejectingCourse) return;
-    const reason =
-      rejectionReason.trim() ||
-      'Nội dung khóa học chưa đạt tiêu chuẩn phê duyệt.';
+    const reason = rejectionReason.trim();
+    if (!reason) {
+      setReasonError(true);
+      return;
+    }
     setActionLoading(true);
     try {
       const res = await rejectInstructorCourse(rejectingCourse._id, reason);
@@ -394,21 +396,14 @@ export const CourseApprovalManagement: React.FC = () => {
                 <tr>
                   <th>Khóa học</th>
                   <th>Giảng viên</th>
-                  <th>Danh mục / Cấp độ</th>
-                  <th>Đề cương</th>
-                  <th>Học phí</th>
                   <th>Trạng thái</th>
-                  <th style={{ textAlign: 'right' }}></th>
+                  <th style={{ textAlign: 'right' }}>Thao tác</th>
                 </tr>
               </thead>
               <tbody>
                 {courses.map((course) => {
                   const compliance = checkCompliance(course);
                   const instructor = getInstructorInfo(course.instructorId);
-                  const categoryName =
-                    typeof course.categoryId === 'object' && course.categoryId
-                      ? course.categoryId.name
-                      : 'Kỹ năng số';
 
                   return (
                     <tr key={course._id}>
@@ -476,103 +471,6 @@ export const CourseApprovalManagement: React.FC = () => {
                         </div>
                       </td>
 
-                      {/* Cột Danh mục & Cấp độ */}
-                      <td>
-                        <div
-                          style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '3px',
-                          }}
-                        >
-                          <span style={{ color: '#0f172a', fontWeight: 600 }}>
-                            {categoryName}
-                          </span>
-                          <span
-                            style={{
-                              fontSize: '12px',
-                              color: '#475569',
-                              fontWeight: 500,
-                            }}
-                          >
-                            {course.level === 'Beginner'
-                              ? 'Cơ bản'
-                              : course.level === 'Intermediate'
-                                ? 'Trung cấp'
-                                : 'Nâng cao'}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Cột Đề cương */}
-                      <td>
-                        <div className="approval-compliance-box">
-                          <span
-                            style={{
-                              fontSize: '12.5px',
-                              color: '#334155',
-                              fontWeight: 500,
-                            }}
-                          >
-                            {compliance.secCount} chương • {compliance.lecCount}{' '}
-                            bài học
-                          </span>
-                          {compliance.passed ? (
-                            <span
-                              className="compliance-badge-pass"
-                              title="Đạt chuẩn xuất bản: tối thiểu 1 chương và 3 bài học"
-                            >
-                              <IconlyTick size={12} color="currentColor" />
-                              <span>Đạt chuẩn</span>
-                            </span>
-                          ) : (
-                            <span
-                              className="compliance-badge-fail"
-                              title="Chưa đạt chuẩn xuất bản: Khóa học phải có ít nhất 1 chương và 3 bài giảng có nội dung"
-                            >
-                              <IconlyDanger size={12} color="currentColor" />
-                              <span>Thiếu bài học</span>
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* Cột Học phí */}
-                      <td>
-                        <div
-                          style={{ display: 'flex', flexDirection: 'column' }}
-                        >
-                          {course.discountPrice &&
-                          course.discountPrice > 0 &&
-                          course.discountPrice < course.price ? (
-                            <>
-                              <span
-                                style={{ color: '#059669', fontWeight: 700 }}
-                              >
-                                {formatVND(course.discountPrice)}
-                              </span>
-                              <span
-                                style={{
-                                  fontSize: '11px',
-                                  color: '#64748b',
-                                  textDecoration: 'line-through',
-                                }}
-                              >
-                                {formatVND(course.price)}
-                              </span>
-                            </>
-                          ) : course.price === 0 ? (
-                            <span style={{ color: '#111111', fontWeight: 700 }}>
-                              Miễn phí
-                            </span>
-                          ) : (
-                            <span style={{ color: '#0f172a', fontWeight: 700 }}>
-                              {formatVND(course.price)}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
                       {/* Cột Trạng thái */}
                       <td>
                         <span
@@ -611,10 +509,7 @@ export const CourseApprovalManagement: React.FC = () => {
 
                       {/* Cột Thao tác */}
                       <td style={{ textAlign: 'right' }}>
-                        <div
-                          className="approval-row-actions"
-                          style={{ justifyContent: 'flex-end' }}
-                        >
+                        <div className="approval-row-actions">
                           {/* Xem & Kiểm tra */}
                           <button
                             type="button"
@@ -684,6 +579,7 @@ export const CourseApprovalManagement: React.FC = () => {
                               disabled={actionLoading}
                               onClick={() => {
                                 setRejectingCourse(course);
+                                setReasonError(false);
                                 setRejectionReason('');
                               }}
                               title="Từ chối phê duyệt khóa học kèm lý do phản hồi"
@@ -890,22 +786,6 @@ export const CourseApprovalManagement: React.FC = () => {
                                     <span>
                                       {lec.durationMinutes || 10} phút
                                     </span>
-                                    {lec.transcript ? (
-                                      <span
-                                        style={{
-                                          color: '#7c3aed',
-                                          display: 'inline-flex',
-                                          alignItems: 'center',
-                                          gap: '4px',
-                                        }}
-                                      >
-                                        <IconlyAiChip
-                                          size={12}
-                                          color="#7c3aed"
-                                        />
-                                        <span>Có AI Transcript</span>
-                                      </span>
-                                    ) : null}
                                   </div>
                                 </div>
 
@@ -920,7 +800,7 @@ export const CourseApprovalManagement: React.FC = () => {
                                         marginBottom: '4px',
                                       }}
                                     >
-                                      Transcript phụ đề AI RAG:
+                                      Phụ đề:
                                     </div>
                                     {lec.transcript}
                                   </div>
@@ -1166,6 +1046,7 @@ export const CourseApprovalManagement: React.FC = () => {
                       disabled={actionLoading}
                       onClick={() => {
                         setRejectingCourse(inspectingCourse);
+                        setReasonError(false);
                         setRejectionReason('');
                       }}
                     >
@@ -1332,7 +1213,15 @@ export const CourseApprovalManagement: React.FC = () => {
               <div>
                 <textarea
                   value={rejectionReason}
-                  onChange={(e) => setRejectionReason(e.target.value)}
+                  required
+                  aria-invalid={reasonError}
+                  aria-describedby={
+                    reasonError ? 'course-reason-error' : undefined
+                  }
+                  onChange={(e) => {
+                    setRejectionReason(e.target.value);
+                    if (e.target.value.trim()) setReasonError(false);
+                  }}
                   placeholder="Nhập lý do từ chối cụ thể để giảng viên hoàn thiện..."
                   rows={4}
                   style={{
@@ -1348,6 +1237,15 @@ export const CourseApprovalManagement: React.FC = () => {
                     resize: 'vertical',
                   }}
                 />
+                {reasonError && (
+                  <div
+                    role="alert"
+                    id="course-reason-error"
+                    style={{ color: '#b91c1c' }}
+                  >
+                    Vui lòng nhập lý do từ chối khóa học.
+                  </div>
+                )}
 
                 <div style={{ marginTop: '8px' }}>
                   <span style={{ fontSize: '12px', color: '#64748b' }}>
@@ -1359,7 +1257,10 @@ export const CourseApprovalManagement: React.FC = () => {
                         key={i}
                         type="button"
                         className="rejection-chip"
-                        onClick={() => setRejectionReason(sug)}
+                        onClick={() => {
+                          setRejectionReason(sug);
+                          setReasonError(false);
+                        }}
                       >
                         {sug}
                       </button>

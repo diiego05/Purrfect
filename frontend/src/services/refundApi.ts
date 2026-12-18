@@ -1,5 +1,5 @@
 import { authFetch } from './authApi';
-import { parseJsonSafe } from '../utils/api';
+import { parseJsonSafe, parseRequestResult } from '../utils/api';
 
 export interface RefundEligibilityResponse {
   success: boolean;
@@ -105,7 +105,7 @@ export const refundApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ orderId, reason, notes }),
     });
-    return parseJsonSafe(res, 'Lỗi khi gửi yêu cầu hoàn tiền');
+    return parseRequestResult(res, 'Lỗi khi gửi yêu cầu hoàn tiền');
   },
 
   // Hủy yêu cầu hoàn tiền khi đang PENDING (  Alternative Flow 4a &
@@ -115,7 +115,7 @@ export const refundApi = {
     const res = await authFetch(`/api/refunds/cancel/${requestId}`, {
       method: 'POST',
     });
-    return parseJsonSafe(res, 'Lỗi khi hủy yêu cầu hoàn tiền');
+    return parseRequestResult(res, 'Lỗi khi hủy yêu cầu hoàn tiền');
   },
 
   // Lấy các yêu cầu hoàn tiền của học viên hiện tại
@@ -153,7 +153,7 @@ export const refundApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action, rejectionReason, adminNotes }),
     });
-    return parseJsonSafe(res, 'Lỗi khi xử lý yêu cầu hoàn tiền');
+    return parseRequestResult(res, 'Lỗi khi xử lý yêu cầu hoàn tiền');
   },
 
   // [Giảng viên] Lấy nhật ký yêu cầu hoàn tiền của học viên đối với khóa học của mình

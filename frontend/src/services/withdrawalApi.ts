@@ -1,5 +1,5 @@
 import { authFetch } from './authApi';
-import { parseJsonSafe } from '../utils/api';
+import { parseJsonSafe, parseRequestResult } from '../utils/api';
 
 export interface WithdrawalRequestItem {
   _id: string;
@@ -93,7 +93,7 @@ export const withdrawalApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params),
     });
-    return parseJsonSafe(res, 'Lỗi khi gửi yêu cầu rút tiền');
+    return parseRequestResult(res, 'Lỗi khi gửi yêu cầu rút tiền');
   },
 
   // [Admin] Lấy toàn bộ danh sách yêu cầu rút tiền
@@ -122,6 +122,6 @@ export const withdrawalApi = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action, rejectionReason, adminNotes }),
     });
-    return parseJsonSafe(res, 'Lỗi khi xử lý duyệt rút tiền');
+    return parseRequestResult(res, 'Lỗi khi xử lý duyệt rút tiền');
   },
 };

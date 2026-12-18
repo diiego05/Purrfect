@@ -212,12 +212,23 @@ const CertificatePreview: React.FC<CertificatePreviewProps> = ({
   return (
     <div
       className="cert-modal-overlay"
-      onClick={onClose}
+
       role="dialog"
       aria-modal="true"
       aria-label="Xem trước chứng chỉ"
     >
-      <div className="cert-modal-box" onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        aria-label="Đóng xem trước"
+        onClick={onClose}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'transparent',
+          border: 0,
+        }}
+      />
+      <div className="cert-modal-box" style={{ position: 'relative' }}>
         <button
           type="button"
           className="cert-modal-close"
@@ -477,10 +488,7 @@ export const MyCertificatesPage: React.FC = () => {
                 <article
                   key={cert._id}
                   className="cert-card"
-                  onClick={() => setSelectedCert(cert)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => e.key === 'Enter' && setSelectedCert(cert)}
+
                   aria-label={`Xem chứng chỉ: ${cert.courseTitle}`}
                 >
                   <div className="cert-card-top">

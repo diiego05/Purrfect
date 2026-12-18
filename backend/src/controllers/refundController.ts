@@ -370,21 +370,28 @@ export const createRefundRequest = async (
     }
 
     if (order.status !== 'PAID') {
-      res.status(400).json({
-        success: false,
-        message:
-          'Đơn hàng không ở trạng thái ĐÃ THANH TOÁN, không thể gửi yêu cầu hoàn tiền.',
-      });
+      res
+        .status(
+          ['REFUND_PENDING', 'REFUNDED'].includes(order.status) ? 409 : 400,
+        )
+        .json({
+          success: false,
+          message:
+            'Đơn hàng không ở trạng thái ĐÃ THANH TOÁN, không thể gửi yêu cầu hoàn tiền.',
+        });
       return;
     }
 
     // Kiểm tra tính hợp lệ của 3 điều kiện
     const evaluation = await evaluateRefundConditions(userId, order);
     if (!evaluation.isEligible) {
-      res.status(400).json({
-        message: evaluation.errorMessage || 'Không đủ điều kiện hoàn tiền.',
-        errorCode: evaluation.errorCode,
-      });
+      res
+        .status(evaluation.errorCode === 'ALREADY_REQUESTED' ? 409 : 400)
+        .json({
+          success: false,
+          message: evaluation.errorMessage || 'Không đủ điều kiện hoàn tiền.',
+          errorCode: evaluation.errorCode,
+        });
       return;
     }
 
@@ -469,7 +476,8 @@ export const cancelRefundRequest = async (
     }
 
     if (refundRequest.status !== 'PENDING') {
-      res.status(400).json({
+      res.status(409).json({
+        success: false,
         message:
           'Chỉ có thể hủy yêu cầu hoàn tiền khi đang ở trạng thái CHỜ DUYỆT (PENDING).',
       });
@@ -619,7 +627,8 @@ export const processAdminRefund = async (
     }
 
     if (refundRequest.status !== 'PENDING') {
-      res.status(400).json({
+      res.status(409).json({
+        success: false,
         message: 'Yêu cầu này đã được xử lý trước đó hoặc đã bị hủy.',
       });
       return;

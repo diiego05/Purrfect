@@ -1,0 +1,31 @@
+.purr-info {
+  width: min(840px, 90%);
+  margin: clamp(28px, 6vw, 80px) auto;
+  color: #111;
+}
+.purr-info h1 {
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  margin: 0 0 28px;
+}
+.purr-info section {
+  padding: 24px 0;
+  border-top: 1px solid #d4d4d4;
+}
+.purr-info h2 {
+  font-size: 1.2rem;
+  margin: 0 0 8px;
+}
+.purr-info p {
+  margin: 0;
+  line-height: 1.75;
+  color: #404040;
+}
+.purr-info a {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 12px 20px;
+  background: #111;
+  color: white;
+  font-weight: 600;
+  text-decoration: none;
+}

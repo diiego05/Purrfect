@@ -14,7 +14,7 @@ import {
 import './MyCoursesPage.css';
 
 export const MyCoursesPage: React.FC = () => {
-  const { navigate, isAuthenticated } = useAuth();
+  const { navigate, isAuthenticated, isLoading: authLoading } = useAuth();
   const { language } = useLanguage();
 
   const [courses, setCourses] = useState<EnrolledCourseItem[]>([]);
@@ -28,6 +28,7 @@ export const MyCoursesPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   useEffect(() => {
+    if (authLoading) return;
     if (!isAuthenticated) {
       navigate('/login');
       return;
@@ -67,7 +68,7 @@ export const MyCoursesPage: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [isAuthenticated, navigate, language]);
+  }, [authLoading, isAuthenticated, navigate, language]);
 
   // Filtered courses based on tab & search query
   const filteredCourses = useMemo(() => {

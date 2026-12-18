@@ -12,9 +12,15 @@ const API_BASE = '/api/auth';
 // đồng thời không lưu lâu dài như localStorage. Refresh token vẫn chỉ dùng HttpOnly Cookie.
 const SESSION_ACCESS_TOKEN_KEY = 'purr_session_access_token';
 
+const isAccessToken = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.length <= 8192 &&
+  /^[\w-]+\.[\w-]+\.[\w-]+$/.test(value);
+
 const readSessionAccessToken = (): string | null => {
   try {
-    return sessionStorage.getItem(SESSION_ACCESS_TOKEN_KEY);
+    const value = sessionStorage.getItem(SESSION_ACCESS_TOKEN_KEY);
+    return isAccessToken(value) ? value : null;
   } catch {
     return null;
   }
@@ -22,7 +28,7 @@ const readSessionAccessToken = (): string | null => {
 
 const writeSessionAccessToken = (token: string | null) => {
   try {
-    if (token) {
+    if (isAccessToken(token)) {
       sessionStorage.setItem(SESSION_ACCESS_TOKEN_KEY, token);
     } else {
       sessionStorage.removeItem(SESSION_ACCESS_TOKEN_KEY);
@@ -48,6 +54,7 @@ export const getAccessToken = () => memoryToken;
 export const getRefreshToken = () => undefined;
 
 export const setTokens = (accessToken: string, _refreshToken?: string) => {
+  if (!isAccessToken(accessToken)) throw new Error('Token không hợp lệ');
   memoryToken = accessToken;
   writeSessionAccessToken(accessToken);
   void _refreshToken;
@@ -64,6 +71,16 @@ export const authFetch = async (
   url: string,
   options: RequestInit = {},
 ): Promise<Response> => {
+  const target = new URL(url, window.location.origin);
+  if (
+    target.origin !== window.location.origin ||
+    target.username ||
+    target.password ||
+    !target.pathname.startsWith('/api/') ||
+    /%2f|%5c/i.test(target.pathname)
+  ) {
+    throw new Error('URL API không hợp lệ');
+  }
   const token = getAccessToken();
   const headers = new Headers(options.headers || {});
   if (!(options.body instanceof FormData) && !headers.has('Content-Type')) {
@@ -79,7 +96,7 @@ export const authFetch = async (
     credentials: 'include', // Luôn gửi kèm HttpOnly Cookie tự động
   };
 
-  let res = await fetch(url, fetchOptions);
+  let res = await fetch(target, { ...fetchOptions, redirect: 'error' });
 
   // Nếu 401 Unauthorized, tự động gọi refresh token qua HttpOnly Cookie
   if (
@@ -100,7 +117,11 @@ export const authFetch = async (
       if (refreshRes.ok && refreshData.success && refreshData.accessToken) {
         setTokens(refreshData.accessToken);
         headers.set('Authorization', `Bearer ${refreshData.accessToken}`);
-        res = await fetch(url, { ...fetchOptions, headers });
+        res = await fetch(target, {
+          ...fetchOptions,
+          headers,
+          redirect: 'error',
+        });
       } else {
         clearTokens();
       }

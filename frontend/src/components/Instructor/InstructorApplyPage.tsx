@@ -3,7 +3,6 @@ import { useAuth } from '../../context/AuthContext';
 import { Header } from '../Header';
 import { Footer } from '../Footer';
 import {
-  IconlyWork,
   IconlyTick,
   IconlyTimeCircle,
   IconlyClose,
@@ -33,13 +32,19 @@ export const InstructorApplyPage: React.FC = () => {
   const [isCustomExpertise, setIsCustomExpertise] = useState(false);
   const [experienceYears, setExperienceYears] = useState<number>(2);
   const [bio, setBio] = useState('');
-  const [teachingTopics, setTeachingTopics] = useState('');
-  const [portfolioUrl, setPortfolioUrl] = useState('');
-  const [cvUrl, setCvUrl] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const feedback = React.useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (successMsg || errorMsg) {
+      feedback.current?.scrollIntoView({
+        block: 'center',
+        behavior: 'instant',
+      });
+    }
+  }, [successMsg, errorMsg]);
 
   useEffect(() => {
     if (user) {
@@ -79,11 +84,8 @@ export const InstructorApplyPage: React.FC = () => {
             setFullName(res.data.fullName);
             setPhoneNumber(res.data.phoneNumber);
             setExpertise(res.data.expertise);
-            setExperienceYears(res.data.experienceYears || 2);
+            setExperienceYears(res.data.experienceYears ?? 2);
             setBio(res.data.bio || '');
-            setTeachingTopics(res.data.teachingTopics || '');
-            setPortfolioUrl(res.data.portfolioUrl || '');
-            setCvUrl(res.data.cvUrl || '');
           }
           setLoading(false);
         })
@@ -96,13 +98,6 @@ export const InstructorApplyPage: React.FC = () => {
       isMounted = false;
     };
   }, [isAuthenticated, user?.role]);
-
-  const normalizeUrl = (url: string) => {
-    const trimmed = url.trim();
-    if (!trimmed) return '';
-    if (/^https?:\/\//i.test(trimmed)) return trimmed;
-    return `https://${trimmed}`;
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,18 +117,25 @@ export const InstructorApplyPage: React.FC = () => {
       return;
     }
 
+    if (
+      !Number.isInteger(experienceYears) ||
+      experienceYears < 0 ||
+      experienceYears > 50
+    ) {
+      setErrorMsg('Số năm kinh nghiệm phải là số nguyên từ 0 đến 50.');
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await instructorApplicationApi.submitApplication({
+        applicationId:
+          existingApp?.status === 'PENDING' ? existingApp._id : undefined,
         fullName: fullName.trim(),
         email: (email || user?.email || '').trim(),
         phoneNumber: phoneNumber.trim(),
         expertise: expertise.trim(),
         experienceYears,
         bio: bio.trim(),
-        teachingTopics: teachingTopics.trim(),
-        portfolioUrl: normalizeUrl(portfolioUrl),
-        cvUrl: normalizeUrl(cvUrl),
       });
 
       if (res.success && res.data) {
@@ -141,7 +143,6 @@ export const InstructorApplyPage: React.FC = () => {
         setSuccessMsg(
           'Đơn đăng ký của bạn đã được gửi thành công đến Quản trị viên. Chúng tôi sẽ xét duyệt và phản hồi trong thời gian sớm nhất!',
         );
-        window.scrollTo({ top: 120, behavior: 'smooth' });
       } else {
         setErrorMsg(
           res.message || 'Không thể gửi đơn đăng ký. Vui lòng thử lại.',
@@ -165,10 +166,6 @@ export const InstructorApplyPage: React.FC = () => {
         <div className="instructor-apply-container">
           {/* Header Card */}
           <div className="instructor-apply-hero">
-            <div className="instructor-apply-badge">
-              <IconlyWork size={18} color="#6366f1" />
-              <span>Chương trình Giảng viên Đối tác</span>
-            </div>
             <h1>Trở thành Giảng viên trên Purrfect</h1>
             <p>
               Lan tỏa tri thức, xây dựng thương hiệu cá nhân và tạo nguồn thu
@@ -301,14 +298,18 @@ export const InstructorApplyPage: React.FC = () => {
               )}
 
               {successMsg && (
-                <div className="apply-alert-success">
+                <div
+                  className="apply-alert-success"
+                  role="status"
+                  ref={feedback}
+                >
                   <IconlyTick size={18} color="#059669" />
                   <span>{successMsg}</span>
                 </div>
               )}
 
               {errorMsg && (
-                <div className="apply-alert-error">
+                <div className="apply-alert-error" role="alert" ref={feedback}>
                   <IconlyClose size={18} color="#dc2626" />
                   <span>{errorMsg}</span>
                 </div>
@@ -379,7 +380,7 @@ export const InstructorApplyPage: React.FC = () => {
                         max="50"
                         value={experienceYears}
                         onChange={(e) =>
-                          setExperienceYears(parseInt(e.target.value, 10) || 0)
+                          setExperienceYears(Number(e.target.value))
                         }
                       />
                     </div>
@@ -462,70 +463,8 @@ export const InstructorApplyPage: React.FC = () => {
                     />
                   </div>
 
-                  {/* Row 5: Chủ đề khóa học dự kiến giảng dạy */}
-                  <div className="form-group">
-                    <label htmlFor="teachingTopics">
-                      Chủ đề khóa học dự kiến giảng dạy
-                    </label>
-                    <input
-                      id="teachingTopics"
-                      type="text"
-                      placeholder="Ví dụ: React 19 từ cơ bản đến nâng cao, Xây dựng AI Chatbot với Node.js..."
-                      value={teachingTopics}
-                      onChange={(e) => setTeachingTopics(e.target.value)}
-                    />
-                  </div>
-
-                  {/* Row 6: Link Portfolio / LinkedIn / CV */}
-                  <div className="form-row-2">
-                    <div className="form-group">
-                      <label htmlFor="portfolioUrl">
-                        Link Portfolio / LinkedIn / Website
-                      </label>
-                      <input
-                        id="portfolioUrl"
-                        type="text"
-                        placeholder="https://linkedin.com/in/username"
-                        value={portfolioUrl}
-                        onChange={(e) => setPortfolioUrl(e.target.value)}
-                      />
-                    </div>
-
-                    <div className="form-group">
-                      <label htmlFor="cvUrl">
-                        Link CV / Hồ sơ năng lực (Google Drive)
-                      </label>
-                      <input
-                        id="cvUrl"
-                        type="text"
-                        placeholder="https://drive.google.com/file/..."
-                        value={cvUrl}
-                        onChange={(e) => setCvUrl(e.target.value)}
-                      />
-                    </div>
-                  </div>
-
                   {/* Submit Button */}
                   <div className="apply-form-footer">
-                    {errorMsg && (
-                      <div
-                        className="apply-alert-error"
-                        style={{ marginBottom: '8px' }}
-                      >
-                        <IconlyClose size={18} color="#dc2626" />
-                        <span>{errorMsg}</span>
-                      </div>
-                    )}
-                    {successMsg && (
-                      <div
-                        className="apply-alert-success"
-                        style={{ marginBottom: '8px' }}
-                      >
-                        <IconlyTick size={18} color="#059669" />
-                        <span>{successMsg}</span>
-                      </div>
-                    )}
-
                     <button
                       type="submit"
                       className="btn-apply-submit"

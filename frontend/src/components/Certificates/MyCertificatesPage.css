@@ -165,6 +165,17 @@
   font-size: 0.82rem;
 }
 
+.cert-card-actions .cert-btn--primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.cert-card-actions .cert-btn:not(.cert-btn--primary) {
+  position: relative;
+  z-index: 1;
+}
+
 .cert-card-actions {
   display: flex;
   align-items: center;

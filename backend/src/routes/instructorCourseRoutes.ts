@@ -24,7 +24,6 @@ import {
   approveCourse,
   rejectCourse,
   updateLectureTranscript,
-  transcribeLectureWithAI,
 } from '../controllers/instructorCourseController';
 import { sendCourseAnnouncement } from '../controllers/instructorNotificationController';
 
@@ -62,7 +61,7 @@ router.use(authenticateToken, requireInstructor);
 router.post('/upload-thumbnail', uploadFields, uploadCourseThumbnail);
 router.post('/:id/upload-thumbnail', uploadFields, uploadCourseThumbnail);
 
-// 5. Tải lên tệp bài giảng (Nén video & trích xuất transcript cho AI RAG -
+// 5. Tải lên tệp bài giảng
 // Hỗ trợ cả route không cần id và route có id
 router.post('/upload-lecture', lectureFields, uploadLectureMedia);
 router.post('/:id/upload-lecture', lectureFields, uploadLectureMedia);
@@ -108,8 +107,5 @@ router.patch('/:id/toggle-status', toggleCourseStatus);
 
 // 9. Cập nhật transcript cho bài giảng
 router.put('/:id/lectures/:lectureId/transcript', updateLectureTranscript);
-
-// 10. Yêu cầu AI trích xuất lại transcript cho bài giảng
-router.post('/:id/lectures/:lectureId/transcribe', transcribeLectureWithAI);
 
 export default router;

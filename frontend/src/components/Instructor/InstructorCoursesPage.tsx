@@ -31,7 +31,9 @@ import {
 import { formatVND } from '../../utils/format';
 import './InstructorCoursesPage.css';
 
-export const InstructorCoursesPage: React.FC = () => {
+export const InstructorCoursesPage: React.FC<{ isCreatingNew: boolean }> = ({
+  isCreatingNew,
+}) => {
   const { user, isAuthenticated, navigate } = useAuth();
 
   // Dữ liệu
@@ -65,7 +67,6 @@ export const InstructorCoursesPage: React.FC = () => {
   const [editingCourse, setEditingCourse] = useState<InstructorCourse | null>(
     null,
   );
-  const [isCreatingNew, setIsCreatingNew] = useState<boolean>(false);
 
   // Modal xem danh sách học viên của khóa học
   const [viewingStudentsCourse, setViewingStudentsCourse] =
@@ -307,20 +308,19 @@ export const InstructorCoursesPage: React.FC = () => {
 
   // Nếu người dùng đang trong chế độ Tạo mới hoặc Soạn thảo khóa học -> Hiển thị dạng trang View (Không popup)
   if (isCreatingNew || editingCourse) {
+    const closeEditor = () => {
+      if (isCreatingNew) navigate('/instructor/courses');
+      setEditingCourse(null);
+      reloadCourses();
+    };
     return (
       <CourseEditorView
         course={editingCourse}
         categories={categories}
-        onClose={() => {
-          setIsCreatingNew(false);
-          setEditingCourse(null);
-          reloadCourses();
-        }}
+        onClose={closeEditor}
         onSuccess={(_updated, msg) => {
           setToastMsg(msg);
-          setIsCreatingNew(false);
-          setEditingCourse(null);
-          reloadCourses();
+          closeEditor();
         }}
       />
     );
@@ -340,10 +340,7 @@ export const InstructorCoursesPage: React.FC = () => {
           <button
             type="button"
             className="btn-create-course"
-            onClick={() => {
-              setIsCreatingNew(true);
-              setEditingCourse(null);
-            }}
+            onClick={() => navigate('/instructor/courses/new')}
           >
             <IconlyPlus size={18} color="#ffffff" />
             <span>Tạo khóa học mới</span>
@@ -467,10 +464,7 @@ export const InstructorCoursesPage: React.FC = () => {
               type="button"
               className="btn-create-course"
               style={{ margin: '0 auto' }}
-              onClick={() => {
-                setIsCreatingNew(true);
-                setEditingCourse(null);
-              }}
+              onClick={() => navigate('/instructor/courses/new')}
             >
               <IconlyPlus size={16} color="#ffffff" />
               <span>Tạo khóa học ngay</span>

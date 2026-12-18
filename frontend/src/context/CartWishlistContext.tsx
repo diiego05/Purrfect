@@ -8,6 +8,8 @@ import React, {
   useRef,
 } from 'react';
 import { useAuth } from './AuthContext';
+import { useLanguage } from './LanguageContext';
+import { toast } from './ToastContext';
 import {
   cartWishlistApi,
   type CartItemResponse,
@@ -87,6 +89,8 @@ export const CartWishlistProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const { isAuthenticated } = useAuth();
+  const { language } = useLanguage();
+  const adding = useRef(new Set<string>());
 
   const [cartItems, setCartItems] = useState<CartItemResponse[]>(() =>
     loadGuestCart(),
@@ -290,31 +294,47 @@ export const CartWishlistProvider: React.FC<{ children: React.ReactNode }> = ({
       startCoords = eventOrCoords;
     }
 
-    // Kích hoạt hiệu ứng bay vào giỏ hàng
-    flyItemToCart(startCoords, course.thumbnailUrl, () => {
-      triggerCartBounce();
-      showCartNotification(course, 'Có 1 sản phẩm mới thêm vào giỏ');
-    });
+    const notifyAdded = () => {
+      flyItemToCart(startCoords, course.thumbnailUrl, triggerCartBounce);
+      showCartNotification(
+        course,
+        language === 'vi' ? 'Đã thêm khóa học vào giỏ' : 'Course added to cart',
+      );
+    };
 
     if (isAuthenticated) {
+      if (adding.current.has(courseId)) {
+        return { success: false, message: 'Đang thêm vào giỏ hàng' };
+      }
+      adding.current.add(courseId);
+      hideCartNotification();
       try {
         const res = await cartWishlistApi.addToCart(courseId);
-        if (res.success) {
-          await refreshCart();
-          return {
-            success: true,
-            message: res.message || 'Đã thêm vào giỏ hàng!',
-          };
+        if (res.isEnrolled) {
+          const message =
+            language === 'vi'
+              ? 'Bạn đã ghi danh khóa này. Vào “Khóa học của tôi” để học.'
+              : 'You are already enrolled. Open My Courses to start learning.';
+          toast.info(message);
+          return { success: false, message };
         }
-        return {
-          success: false,
-          message: res.message || 'Không thể thêm vào giỏ hàng.',
-        };
-      } catch {
-        return {
-          success: false,
-          message: 'Lỗi mạng khi thêm vào giỏ hàng.',
-        };
+        if (!res.success || res.cartItem?.courseId !== courseId) {
+          throw new Error(res.message || 'Không thể thêm vào giỏ hàng.');
+        }
+        const saved = { ...res.cartItem, courseId: course };
+        setCartItems((items) => [
+          saved,
+          ...items.filter((item) => item._id !== saved._id),
+        ]);
+        notifyAdded();
+        return { success: true, message: res.message };
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : 'Không thể thêm vào giỏ hàng.';
+        toast.error(message);
+        return { success: false, message };
+      } finally {
+        adding.current.delete(courseId);
       }
     } else {
       // Guest local storage
@@ -327,6 +347,7 @@ export const CartWishlistProvider: React.FC<{ children: React.ReactNode }> = ({
       const updated = [newItem, ...cartItems];
       setCartItems(updated);
       saveGuestCart(updated);
+      notifyAdded();
       return { success: true, message: 'Đã thêm vào giỏ hàng!' };
     }
   };
@@ -435,8 +456,8 @@ export const CartWishlistProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // Move from wishlist to cart
   const moveToCart = async (course: Course): Promise<void> => {
-    await toggleWishlist(course); // remove from wishlist
-    await addToCart(course);
+    const result = await addToCart(course);
+    if (result.success) await toggleWishlist(course);
   };
 
   const totalAmount = useMemo(() => computeTotalAmount(cartItems), [cartItems]);

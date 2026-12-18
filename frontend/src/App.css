@@ -10,7 +10,6 @@
   display: flex;
   flex-direction: column;
   background-color: #e0e0e0;
-  padding-top: 80px;
 }
 
 .main-content {
@@ -25,10 +24,8 @@
    Header Styles
    ========================================================================== */
 .site-header {
-  position: fixed;
-  top: 0;
-  right: 0;
-  left: 0;
+  position: relative;
+  flex-shrink: 0;
   width: 100%;
   z-index: 900;
   padding: 18px 24px 10px;
@@ -2123,10 +2120,6 @@
 }
 
 @media (max-width: 768px) {
-  .app-layout {
-    padding-top: 62px;
-  }
-
   .site-header {
     padding: 10px 12px 6px;
   }

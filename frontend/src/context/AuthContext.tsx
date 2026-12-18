@@ -58,13 +58,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     const initAuth = async () => {
       const params = new URLSearchParams(window.location.search);
-      const urlToken = params.get('token');
-      const urlRefreshToken = params.get('refreshToken');
-
-      if (urlToken) {
-        setTokens(urlToken, urlRefreshToken || undefined);
-        setToken(urlToken);
-        // Clean URL params and navigate to home
+      if (params.get('google_login') === 'success') {
+        clearTokens();
+        setToken(null);
         window.history.replaceState({}, document.title, '/');
         setCurrentPath('/');
       }
@@ -74,7 +70,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         const res = await authApi.getMe();
         if (res.success && res.user) {
           setUser(res.user);
-          const validToken = res.accessToken || res.token;
+          const validToken = res.accessToken || res.token || getAccessToken();
           if (validToken) {
             setToken(validToken);
             setTokens(validToken);

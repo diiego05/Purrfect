@@ -534,7 +534,8 @@ export const processAdminWithdrawal = async (
     }
 
     if (item.status !== 'PENDING') {
-      res.status(400).json({
+      res.status(409).json({
+        success: false,
         message: 'Yêu cầu rút tiền này đã được xử lý trước đó.',
       });
       return;

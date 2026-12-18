@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { calculateDiscount, discountError } from '../utils/discount';
 import mongoose from 'mongoose';
 import Coupon from '../models/Coupon';
 import { Course } from '../models/Course';
@@ -546,21 +547,12 @@ export const validateCoupon = async (
       return;
     }
 
-    // Calculate discount amount
-    let discountAmount = 0;
-    if (coupon.discountType === 'PERCENT') {
-      discountAmount = (numOrderAmount * coupon.discountValue) / 100;
-      if (coupon.maxDiscountAmount && coupon.maxDiscountAmount > 0) {
-        discountAmount = Math.min(discountAmount, coupon.maxDiscountAmount);
-      }
-    } else {
-      // FIXED_AMOUNT
-      discountAmount = Math.min(coupon.discountValue, numOrderAmount);
+    const discountAmount = calculateDiscount(numOrderAmount, coupon);
+    if (discountAmount === null) {
+      res.status(400).json({ valid: false, message: discountError });
+      return;
     }
-
-    // Round to integer VND
-    discountAmount = Math.round(discountAmount);
-    const finalAmount = Math.max(0, numOrderAmount - discountAmount);
+    const finalAmount = numOrderAmount - discountAmount;
 
     res.json({
       valid: true,
@@ -617,11 +609,9 @@ export const getInstructorCourseCoupons = async (
     const isAdmin = (req.user as any)?.role === 'ADMIN';
 
     if (!isOwner && !isAdmin) {
-      res
-        .status(403)
-        .json({
-          message: 'Bạn không có quyền quản lý mã giảm giá của khóa học này.',
-        });
+      res.status(403).json({
+        message: 'Bạn không có quyền quản lý mã giảm giá của khóa học này.',
+      });
       return;
     }
 
@@ -633,11 +623,9 @@ export const getInstructorCourseCoupons = async (
       maxCoupons: 5,
     });
   } catch {
-    res
-      .status(500)
-      .json({
-        message: 'Lỗi server khi lấy danh sách mã giảm giá của khóa học.',
-      });
+    res.status(500).json({
+      message: 'Lỗi server khi lấy danh sách mã giảm giá của khóa học.',
+    });
   }
 };
 
@@ -677,11 +665,9 @@ export const createInstructorCourseCoupon = async (
     const isAdmin = (req.user as any)?.role === 'ADMIN';
 
     if (!isOwner && !isAdmin) {
-      res
-        .status(403)
-        .json({
-          message: 'Bạn không có quyền tạo mã giảm giá cho khóa học này.',
-        });
+      res.status(403).json({
+        message: 'Bạn không có quyền tạo mã giảm giá cho khóa học này.',
+      });
       return;
     }
 

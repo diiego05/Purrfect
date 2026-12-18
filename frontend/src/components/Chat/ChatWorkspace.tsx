@@ -1,3 +1,4 @@
+import { useLanguage } from '../../context/LanguageContext';
 import React, {
   useCallback,
   useEffect,
@@ -11,9 +12,7 @@ import { useToast } from '../../context/ToastContext';
 import { chatApi } from '../../services/chatApi';
 import type {
   ChatAttachment,
-  ChatContactItem,
   ChatConversationItem,
-  ChatFilterTab,
   ChatMessageItem,
 } from '../../types/chat';
 import {
@@ -22,7 +21,6 @@ import {
   IconlyClose,
   IconlyDocument,
   IconlyImage,
-  IconlyPlus,
   IconlySearch,
   IconlySend,
   IconlyTick,
@@ -105,10 +103,7 @@ const getAvatarFallback = (name: string, email?: string) =>
     email || name || 'purrfect',
   )}`;
 
-const isDirectCloudinaryImageUrl = (
-  url: string,
-  fileType: string,
-): boolean => {
+const isDirectCloudinaryImageUrl = (url: string, fileType: string): boolean => {
   if (fileType !== 'IMAGE') return false;
   try {
     const parsed = new URL(url);
@@ -158,9 +153,7 @@ const ProtectedImageAttachment: React.FC<{
   }, [messageId, index, isDirectPublicCloudinary]);
 
   if (!src) {
-    return (
-      <div className="chat-att-image-loading">Đang tải hình ảnh...</div>
-    );
+    return <div className="chat-att-image-loading">Đang tải hình ảnh...</div>;
   }
 
   return (
@@ -170,11 +163,7 @@ const ProtectedImageAttachment: React.FC<{
       onClick={() => onPreview(src, attachment.fileName)}
       title="Nhấn để phóng to"
     >
-      <img
-        src={src}
-        alt={attachment.fileName}
-        className="chat-att-image"
-      />
+      <img src={src} alt={attachment.fileName} className="chat-att-image" />
     </button>
   );
 };
@@ -183,19 +172,15 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   mode = 'EMBEDDED',
 }) => {
   const { user, isAuthenticated, isLoading, currentPath, navigate } = useAuth();
-  const {
-    socket,
-    isConnected,
-    setActiveConversationId,
-    refreshUnreadCount,
-  } = useChat();
+  const { socket, isConnected, setActiveConversationId, refreshUnreadCount } =
+    useChat();
   const { showToast } = useToast();
 
   const [conversations, setConversations] = useState<ChatConversationItem[]>(
     [],
   );
   const [loadingList, setLoadingList] = useState(true);
-  const [filterTab, setFilterTab] = useState<ChatFilterTab>('ALL');
+  const { language } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
 
   const [selectedConvId, setSelectedConvId] = useState<string | null>(() => {
@@ -220,11 +205,6 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
   const [uploadingFile, setUploadingFile] = useState(false);
   const [sending, setSending] = useState(false);
   const [typingUser, setTypingUser] = useState<string | null>(null);
-
-  const [showContactModal, setShowContactModal] = useState(false);
-  const [contacts, setContacts] = useState<ChatContactItem[]>([]);
-  const [contactSearch, setContactSearch] = useState('');
-  const [loadingContacts, setLoadingContacts] = useState(false);
 
   const [lightboxImage, setLightboxImage] = useState<{
     url: string;
@@ -259,7 +239,6 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
     try {
       setLoadingList(true);
       const res = await chatApi.getConversations({
-        filter: filterTab,
         search: searchQuery,
       });
       setConversations(res.items);
@@ -280,7 +259,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
     } finally {
       setLoadingList(false);
     }
-  }, [isAuthenticated, filterTab, searchQuery, showToast]);
+  }, [isAuthenticated, searchQuery, showToast]);
 
   useEffect(() => {
     void loadConversations();
@@ -413,7 +392,10 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
               ? 0
               : (target.unreadCount || 0) + 1,
         };
-        return [updated, ...prev.filter((c) => c._id !== payload.conversationId)];
+        return [
+          updated,
+          ...prev.filter((c) => c._id !== payload.conversationId),
+        ];
       });
     };
 
@@ -456,10 +438,7 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
       conversationId?: string;
       unreadCount?: number;
     }) => {
-      if (
-        !payload?.conversationId ||
-        typeof payload.unreadCount !== 'number'
-      ) {
+      if (!payload?.conversationId || typeof payload.unreadCount !== 'number') {
         return;
       }
       setConversations((prev) =>
@@ -689,80 +668,6 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
     }
   };
 
-  const openContactModal = async () => {
-    setContactSearch('');
-    setShowContactModal(true);
-    setLoadingContacts(true);
-    try {
-      const list = await chatApi.getContacts('');
-      setContacts(list);
-    } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : 'Không thể tải danh bạ',
-        'error',
-      );
-    } finally {
-      setLoadingContacts(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!showContactModal) return;
-    const timer = setTimeout(() => {
-      chatApi
-        .getContacts(contactSearch)
-        .then(setContacts)
-        .catch(() => {});
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [showContactModal, contactSearch]);
-
-  const handleStartContactChat = async (contact: ChatContactItem) => {
-    try {
-      const conv = await chatApi.openConversation({
-        targetUserId: contact.userId,
-        targetType: contact.contactType,
-        courseId: contact.courseId,
-      });
-      setShowContactModal(false);
-      setFilterTab('ALL');
-      setSearchQuery('');
-      setSelectedConvId(conv._id);
-      setMobileShowThread(true);
-      await loadConversations();
-    } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : 'Không thể mở cuộc trò chuyện',
-        'error',
-      );
-    }
-  };
-
-  const filterTabs = useMemo<Array<{ key: ChatFilterTab; label: string }>>(() => {
-    if (user?.role === 'ADMIN') {
-      return [
-        { key: 'ALL', label: 'Tất cả' },
-        { key: 'STUDENT', label: 'Học viên' },
-        { key: 'INSTRUCTOR', label: 'Giảng viên' },
-        { key: 'UNREAD', label: 'Chưa đọc' },
-      ];
-    }
-    if (user?.role === 'INSTRUCTOR') {
-      return [
-        { key: 'ALL', label: 'Tất cả' },
-        { key: 'STUDENT', label: 'Học viên' },
-        { key: 'SUPPORT', label: 'Admin Hỗ trợ' },
-        { key: 'UNREAD', label: 'Chưa đọc' },
-      ];
-    }
-    return [
-      { key: 'ALL', label: 'Tất cả' },
-      { key: 'INSTRUCTOR', label: 'Giảng viên' },
-      { key: 'SUPPORT', label: 'Admin Hỗ trợ' },
-      { key: 'UNREAD', label: 'Chưa đọc' },
-    ];
-  }, [user?.role]);
-
   if (!isLoading && !isAuthenticated) {
     return (
       <div className="chat-auth-guard">
@@ -795,25 +700,14 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         {/* CỘT TRÁI: DANH SÁCH HỘI THOẠI */}
         <aside
           className={`chat-sidebar ${
-            mobileShowThread && selectedConvId ? 'chat-sidebar--hidden-mobile' : ''
+            mobileShowThread && selectedConvId
+              ? 'chat-sidebar--hidden-mobile'
+              : ''
           }`}
         >
           <div className="chat-sidebar-top">
             <div className="chat-sidebar-title-row">
-              <h2>
-                {user?.role === 'ADMIN'
-                  ? 'Hộp thư Hỗ trợ'
-                  : 'Tin nhắn & Hỗ trợ'}
-              </h2>
-              <button
-                type="button"
-                className="chat-new-btn"
-                onClick={() => void openContactModal()}
-                title="Bắt đầu cuộc trò chuyện mới"
-              >
-                <IconlyPlus size={16} color="currentColor" />
-                <span>Mới</span>
-              </button>
+              <h2>{language === 'vi' ? 'Tin nhắn' : 'Messages'}</h2>
             </div>
 
             <div className="chat-search-box">
@@ -825,21 +719,6 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-
-            <div className="chat-filter-pills">
-              {filterTabs.map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  className={`chat-filter-pill ${
-                    filterTab === tab.key ? 'active' : ''
-                  }`}
-                  onClick={() => setFilterTab(tab.key)}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
           </div>
 
           <div className="chat-conv-list">
@@ -848,15 +727,6 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
             ) : conversations.length === 0 ? (
               <div className="chat-list-state">
                 <p>Chưa có cuộc trò chuyện nào.</p>
-                <button
-                  type="button"
-                  className="chat-secondary-btn"
-                  onClick={() => void openContactModal()}
-                >
-                  {user?.role === 'ADMIN'
-                    ? 'Nhắn cho người dùng'
-                    : 'Liên hệ Giảng viên / Admin'}
-                </button>
               </div>
             ) : (
               conversations.map((conv) => {
@@ -897,7 +767,10 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                           {ROLE_LABELS[conv.peer.role] || conv.peer.role}
                         </span>
                         {conv.courseContext && (
-                          <span className="chat-course-chip" title={conv.courseContext.title}>
+                          <span
+                            className="chat-course-chip"
+                            title={conv.courseContext.title}
+                          >
                             {conv.courseContext.title}
                           </span>
                         )}
@@ -934,17 +807,6 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                 <IconlyChat size={44} color="#0056d2" />
               </div>
               <h3>Chọn một cuộc trò chuyện</h3>
-              <p>
-                Bạn có thể nhắn hỏi Giảng viên về nội dung khóa học hoặc liên hệ
-                Admin hỗ trợ trực tiếp tại đây.
-              </p>
-              <button
-                type="button"
-                className="chat-primary-btn"
-                onClick={() => void openContactModal()}
-              >
-                Bắt đầu trò chuyện mới
-              </button>
             </div>
           ) : (
             <>
@@ -1135,7 +997,8 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                               <span>{formatMessageTime(msg.createdAt)}</span>
                               {isLastOwn && msg.isRead && (
                                 <span className="chat-read-receipt">
-                                  <IconlyTick size={12} color="#0056d2" /> Đã xem
+                                  <IconlyTick size={12} color="#0056d2" /> Đã
+                                  xem
                                 </span>
                               )}
                             </div>
@@ -1229,88 +1092,21 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
         </section>
       </div>
 
-      {/* MODAL CHỌN NGƯỜI NHẮN TIN MỚI */}
-      {showContactModal && (
-        <div
-          className="chat-modal-backdrop"
-          onClick={() => setShowContactModal(false)}
-        >
-          <div
-            className="chat-modal-box"
-            onClick={(e) => e.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-          >
-            <div className="chat-modal-header">
-              <h3>Bắt đầu cuộc trò chuyện</h3>
-              <button
-                type="button"
-                className="chat-modal-close"
-                onClick={() => setShowContactModal(false)}
-              >
-                <IconlyClose size={18} color="currentColor" />
-              </button>
-            </div>
-            <div className="chat-search-box" style={{ margin: '12px 16px' }}>
-              <IconlySearch size={16} color="#94a3b8" />
-              <input
-                type="text"
-                placeholder="Tìm theo tên hoặc email..."
-                value={contactSearch}
-                onChange={(e) => setContactSearch(e.target.value)}
-              />
-            </div>
-            <div className="chat-contact-list">
-              {loadingContacts ? (
-                <div className="chat-list-state">Đang tải danh bạ...</div>
-              ) : contacts.length === 0 ? (
-                <div className="chat-list-state">
-                  Không tìm thấy liên hệ phù hợp.
-                </div>
-              ) : (
-                contacts.map((c, idx) => (
-                  <button
-                    key={`${c.contactType}-${c.userId || idx}`}
-                    type="button"
-                    className="chat-contact-item"
-                    onClick={() => void handleStartContactChat(c)}
-                  >
-                    <img
-                      src={
-                        c.avatarUrl || getAvatarFallback(c.fullName, c.email)
-                      }
-                      alt={c.fullName}
-                      className="chat-conv-avatar"
-                    />
-                    <div className="chat-contact-info">
-                      <div className="chat-conv-row1">
-                        <span className="chat-conv-name">{c.fullName}</span>
-                        <span
-                          className={`chat-role-tag role-${c.role.toLowerCase()}`}
-                        >
-                          {ROLE_LABELS[c.role]}
-                        </span>
-                      </div>
-                      <span className="chat-contact-sub">{c.subtitle}</span>
-                    </div>
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* LIGHTBOX XEM ẢNH */}
       {lightboxImage && (
-        <div
-          className="chat-modal-backdrop"
-          onClick={() => setLightboxImage(null)}
-        >
-          <div
-            className="chat-lightbox-box"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <div className="chat-modal-backdrop">
+          <button
+            type="button"
+            aria-label="Đóng ảnh"
+            onClick={() => setLightboxImage(null)}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background: 'transparent',
+              border: 0,
+            }}
+          />
+          <div className="chat-lightbox-box">
             <img src={lightboxImage.url} alt={lightboxImage.name} />
             <button
               type="button"

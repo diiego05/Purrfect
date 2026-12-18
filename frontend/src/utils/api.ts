@@ -51,3 +51,11 @@ export const parseApiJson = async <T = unknown>(
   }
   return data;
 };
+
+export async function parseRequestResult<
+  T extends { success: boolean; message?: string },
+>(res: Response, fallback: string): Promise<T> {
+  const result = await parseApiJson<T>(res, fallback);
+  if (result?.success !== true) throw new Error(result?.message || fallback);
+  return result;
+}

@@ -207,12 +207,19 @@ export const CheckoutModal: FC<CheckoutModalProps> = ({
                 className="checkout-coupon-input"
                 placeholder="NHẬP MÃ GIẢM GIÁ..."
                 value={couponCode}
-                onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                disabled={isCheckingCoupon || isSubmitting}
+                onChange={(e) => {
+                  setAppliedCoupon(null);
+                  setCouponFeedback(null);
+                  setCouponCode(e.target.value.toUpperCase());
+                }}
               />
               <button
                 type="submit"
                 className="btn-apply-coupon"
-                disabled={!couponCode.trim() || isCheckingCoupon}
+                disabled={
+                  !couponCode.trim() || isCheckingCoupon || isSubmitting
+                }
               >
                 {isCheckingCoupon ? 'Đang kiểm tra...' : 'Áp dụng'}
               </button>
@@ -282,7 +289,7 @@ export const CheckoutModal: FC<CheckoutModalProps> = ({
             type="button"
             className="btn-modal-cancel"
             onClick={onClose}
-            disabled={isSubmitting}
+            disabled={isSubmitting || isCheckingCoupon}
           >
             Hủy
           </button>
@@ -290,7 +297,7 @@ export const CheckoutModal: FC<CheckoutModalProps> = ({
             type="button"
             className="btn-modal-submit-vnpay"
             onClick={handleProceedPayment}
-            disabled={isSubmitting}
+            disabled={isSubmitting || isCheckingCoupon}
           >
             {isSubmitting ? (
               <>Đang kết nối VNPAY...</>

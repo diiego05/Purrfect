@@ -901,11 +901,12 @@ export const CategoryManagement: React.FC = () => {
 
                 {/* Tên danh mục tiếng Anh (không bắt buộc) */}
                 <div className="form-group">
-                  <label className="form-label">
+                  <label htmlFor="category-name-en" className="form-label">
                     Tên danh mục (Tiếng Anh)
                     <span className="form-hint"> — Không bắt buộc</span>
                   </label>
                   <input
+                    id="category-name-en"
                     type="text"
                     className="form-input"
                     placeholder="Ví dụ: Programming & Development"

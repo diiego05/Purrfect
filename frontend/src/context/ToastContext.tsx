@@ -15,6 +15,7 @@ import {
   IconlyClose,
 } from '../components/Onboarding/IconlyIcons';
 import './Toast.css';
+import { createPortal } from 'react-dom';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info' | 'ai';
 
@@ -279,6 +280,12 @@ export const toast = {
   },
 };
 
+const ToastRegion: FC<{ children: ReactNode }> = ({ children }) => {
+  const slot = document.getElementById('withdrawal-notices');
+  const region = <div className="purr-toast-container">{children}</div>;
+  return slot ? createPortal(region, slot) : region;
+};
+
 export const ToastProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [modal, setModal] = useState<ModalItem>({
@@ -452,7 +459,7 @@ export const ToastProvider: FC<{ children: ReactNode }> = ({ children }) => {
       {children}
 
       {/* 1. TOP-RIGHT CORNER TOASTS */}
-      <div className="purr-toast-container">
+      <ToastRegion>
         {toasts.map((t) => (
           <div
             key={t.id}
@@ -475,7 +482,7 @@ export const ToastProvider: FC<{ children: ReactNode }> = ({ children }) => {
             <div className="purr-toast-progress-bar" />
           </div>
         ))}
-      </div>
+      </ToastRegion>
 
       {/* 2. CENTER SCREEN MODAL NOTIFICATION */}
       {modal.isOpen && (

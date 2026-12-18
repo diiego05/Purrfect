@@ -178,21 +178,21 @@ export const AdminStatisticsPage: React.FC = () => {
       </div>
 
       {/* DOANH THU & GIẢNG VIÊN */}
-      <div className="kpi-cards-grid">
+      <div className="admin-metrics">
         {/* Card 1: Doanh thu tháng này */}
-        <div className="kpi-stat-card">
-          <div className="kpi-card-header">
-            <span className="kpi-card-label">
+        <div className="admin-metric">
+          <div className="admin-metric-header">
+            <span className="admin-metric-label">
               Doanh thu Tháng {summary.currentMonthNum}
             </span>
-            <div className="kpi-card-icon green">
+            <div className="admin-metric-icon green">
               <IconlyBuy size={18} color="currentColor" />
             </div>
           </div>
-          <div className="kpi-card-value">
+          <div className="admin-metric-value">
             {formatVND(summary.currentMonthRevenue)}
           </div>
-          <div className="kpi-card-footer">
+          <div className="admin-metric-footer">
             <span>So với tháng trước</span>
             <span
               className={`growth-badge ${summary.revenueGrowthRate >= 0 ? 'up' : 'down'}`}
@@ -204,17 +204,17 @@ export const AdminStatisticsPage: React.FC = () => {
         </div>
 
         {/* Card 2: Lũy kế toàn sàn */}
-        <div className="kpi-stat-card">
-          <div className="kpi-card-header">
-            <span className="kpi-card-label">Tổng doanh thu lũy kế</span>
-            <div className="kpi-card-icon blue">
+        <div className="admin-metric">
+          <div className="admin-metric-header">
+            <span className="admin-metric-label">Tổng doanh thu lũy kế</span>
+            <div className="admin-metric-icon blue">
               <IconlyDiscount size={18} color="currentColor" />
             </div>
           </div>
-          <div className="kpi-card-value">
+          <div className="admin-metric-value">
             {formatVND(summary.totalAccumulatedRevenue)}
           </div>
-          <div className="kpi-card-footer">
+          <div className="admin-metric-footer">
             <span>Hoa hồng sàn ({summary.commissionPercent}%):</span>
             <strong style={{ color: '#111111' }}>
               {formatVND(summary.totalCommissionRevenue)}
@@ -223,15 +223,15 @@ export const AdminStatisticsPage: React.FC = () => {
         </div>
 
         {/* Card 3: Đội ngũ giảng viên */}
-        <div className="kpi-stat-card">
-          <div className="kpi-card-header">
-            <span className="kpi-card-label">Tổng số giảng viên</span>
-            <div className="kpi-card-icon purple">
+        <div className="admin-metric">
+          <div className="admin-metric-header">
+            <span className="admin-metric-label">Tổng số giảng viên</span>
+            <div className="admin-metric-icon purple">
               <IconlyUserGroup size={18} color="currentColor" />
             </div>
           </div>
-          <div className="kpi-card-value">{summary.totalInstructors}</div>
-          <div className="kpi-card-footer">
+          <div className="admin-metric-value">{summary.totalInstructors}</div>
+          <div className="admin-metric-footer">
             <span>Mới trong tháng {summary.currentMonthNum}:</span>
             <span
               className={`growth-badge ${summary.instructorGrowthRate >= 0 ? 'up' : 'down'}`}
@@ -244,17 +244,17 @@ export const AdminStatisticsPage: React.FC = () => {
         </div>
 
         {/* Card 4: Tổng đơn hàng & Quy mô */}
-        <div className="kpi-stat-card">
-          <div className="kpi-card-header">
-            <span className="kpi-card-label">Đơn hàng thanh toán</span>
-            <div className="kpi-card-icon amber">
+        <div className="admin-metric">
+          <div className="admin-metric-header">
+            <span className="admin-metric-label">Đơn hàng thanh toán</span>
+            <div className="admin-metric-icon amber">
               <IconlyTick size={18} color="currentColor" />
             </div>
           </div>
-          <div className="kpi-card-value">
+          <div className="admin-metric-value">
             {summary.totalPaidOrders.toLocaleString('vi-VN')}
           </div>
-          <div className="kpi-card-footer">
+          <div className="admin-metric-footer">
             <span>Tổng số khóa học:</span>
             <strong>{summary.totalCoursesCount} khóa học</strong>
           </div>
@@ -517,7 +517,6 @@ export const AdminStatisticsPage: React.FC = () => {
                 <th>Hoa hồng sàn ({summary.commissionPercent}%)</th>
                 <th>Số đơn hàng</th>
                 <th>Giảng viên mới</th>
-                <th>Tổng GV tích lũy</th>
                 <th>Tăng trưởng doanh thu</th>
                 <th>Trạng thái</th>
               </tr>
@@ -570,11 +569,6 @@ export const AdminStatisticsPage: React.FC = () => {
                           +{instData?.newInstructors || 0} GV
                         </strong>
                       )}
-                    </td>
-                    <td>
-                      {isFuture
-                        ? '---'
-                        : `${instData?.cumulativeTotal || 0} GV`}
                     </td>
                     <td>
                       {isFuture ? (

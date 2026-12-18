@@ -4,7 +4,7 @@ import { useLanguage } from '../context/LanguageContext';
 
 export const Footer: FC = () => {
   const { navigate } = useAuth();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
 
   return (
     <footer className="site-footer">
@@ -65,11 +65,7 @@ export const Footer: FC = () => {
 
         {/* Bottom Copyright Text */}
         <div className="footer-bottom-line">
-          <p className="copyright-text">
-            {language === 'vi'
-              ? '2026 © Purrfect | Đã đăng ký bản quyền'
-              : '2026 © Purrfect | All rights reserved'}
-          </p>
+          <p className="copyright-text">{t('footer_copyright')}</p>
         </div>
       </div>
     </footer>

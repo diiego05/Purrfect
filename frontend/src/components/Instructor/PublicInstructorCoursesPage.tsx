@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { toast } from '../../context/ToastContext';
+import { chatApi } from '../../services/chatApi';
 import { fetchInstructorCourses } from '../../services/courseApi';
 import type { PublicInstructorProfileData } from '../../services/courseApi';
 import type { Course } from '../../types/course';
@@ -7,6 +10,7 @@ import { CourseCard } from '../Courses/CourseCard';
 import '../Courses/Courses.css';
 import {
   IconlySearch,
+  IconlyChat,
   IconlyStar,
   IconlyUserGroup,
   IconlyAward,
@@ -21,7 +25,24 @@ interface PublicInstructorCoursesPageProps {
 export const PublicInstructorCoursesPage: React.FC<
   PublicInstructorCoursesPageProps
 > = ({ instructorId }) => {
-  const { navigate } = useAuth();
+  const { navigate, user } = useAuth();
+  const { language } = useLanguage();
+  const [opening, setOpening] = useState(false);
+  const openChat = async (targetUserId: string) => {
+    if (!user) return navigate('/login');
+    if (opening) return;
+    setOpening(true);
+    try {
+      const conversation = await chatApi.openConversation({ targetUserId });
+      navigate(`/messages?conversationId=${conversation._id}`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Không thể mở cuộc trò chuyện',
+      );
+    } finally {
+      setOpening(false);
+    }
+  };
   const [data, setData] = useState<PublicInstructorProfileData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -129,7 +150,23 @@ export const PublicInstructorCoursesPage: React.FC<
           </div>
 
           <div className="public-ins-hero-info">
-            <h1 className="public-ins-hero-name">{instructorName}</h1>
+            <div className="public-ins-name-row">
+              <h1 className="public-ins-hero-name">{instructorName}</h1>
+              {instructor?._id &&
+                (!user || user.role === 'STUDENT') &&
+                user?.id !== instructor._id && (
+                  <button
+                    className="public-ins-message"
+                    aria-label={language === 'vi' ? 'Tin nhắn' : 'Messages'}
+                    title={language === 'vi' ? 'Tin nhắn' : 'Messages'}
+                    type="button"
+                    disabled={opening}
+                    onClick={() => void openChat(instructor._id)}
+                  >
+                    <IconlyChat size={21} color="currentColor" />
+                  </button>
+                )}
+            </div>
             <p className="public-ins-hero-headline">{instructorHeadline}</p>
             <p className="public-ins-hero-bio">{instructorBio}</p>
 

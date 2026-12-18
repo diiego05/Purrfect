@@ -39,6 +39,14 @@ export const submitApplication = async (
     const finalFullName = (fullName || req.user?.fullName || '').trim();
     const finalPhone = (phoneNumber || req.user?.phoneNumber || '').trim();
     const finalExpertise = (expertise || '').trim();
+    const years = experienceYears === undefined ? 0 : experienceYears;
+    if (!Number.isInteger(years) || years < 0 || years > 50) {
+      res.status(400).json({
+        success: false,
+        message: 'Số năm kinh nghiệm phải là số nguyên từ 0 đến 50.',
+      });
+      return;
+    }
 
     if (!finalFullName || !userEmail || !finalPhone || !finalExpertise) {
       res.status(400).json({
@@ -66,6 +74,19 @@ export const submitApplication = async (
       status: 'PENDING',
     });
 
+    const applicationId = req.body.applicationId;
+    if (
+      existing
+        ? applicationId !== String(existing._id)
+        : applicationId !== undefined
+    ) {
+      res.status(409).json({
+        success: false,
+        message:
+          'Hồ sơ đã thay đổi. Vui lòng tải lại trang trước khi cập nhật.',
+      });
+      return;
+    }
     let application;
     if (existing) {
       // Cập nhật đơn đang chờ
@@ -73,11 +94,13 @@ export const submitApplication = async (
       existing.email = userEmail;
       existing.phoneNumber = finalPhone;
       existing.expertise = finalExpertise;
-      existing.experienceYears = Number(experienceYears) || 0;
+      existing.experienceYears = years;
       existing.bio = (bio || '').trim();
-      existing.teachingTopics = (teachingTopics || '').trim();
-      existing.portfolioUrl = cleanPortfolio;
-      existing.cvUrl = cleanCv;
+      if (teachingTopics !== undefined)
+        existing.teachingTopics = (teachingTopics || '').trim();
+      if (portfolioUrl !== undefined) existing.portfolioUrl = cleanPortfolio;
+      if (cvUrl !== undefined) existing.cvUrl = cleanCv;
+      existing.$where = { status: 'PENDING', userId };
       application = await existing.save();
     } else {
       application = await InstructorApplication.create({
@@ -86,7 +109,7 @@ export const submitApplication = async (
         email: userEmail,
         phoneNumber: finalPhone,
         expertise: finalExpertise,
-        experienceYears: Number(experienceYears) || 0,
+        experienceYears: years,
         bio: (bio || '').trim(),
         teachingTopics: (teachingTopics || '').trim(),
         portfolioUrl: cleanPortfolio,
@@ -116,6 +139,18 @@ export const submitApplication = async (
       data: application,
     });
   } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.name === 'DocumentNotFoundError' ||
+        ('code' in error && error.code === 11000))
+    ) {
+      res.status(409).json({
+        success: false,
+        message:
+          'Hồ sơ đã thay đổi. Vui lòng tải lại trang trước khi cập nhật.',
+      });
+      return;
+    }
     console.error('[InstructorApplication] submitApplication error:', error);
     res.status(500).json({
       success: false,

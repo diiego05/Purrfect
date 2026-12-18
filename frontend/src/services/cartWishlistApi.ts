@@ -38,9 +38,13 @@ export const cartWishlistApi = {
     );
   },
 
-  async addToCart(
-    courseId: string,
-  ): Promise<{ success: boolean; message: string; totalCount?: number }> {
+  async addToCart(courseId: string): Promise<{
+    success: boolean;
+    message: string;
+    isEnrolled?: boolean;
+    totalCount?: number;
+    cartItem?: Omit<CartItemResponse, 'courseId'> & { courseId: string };
+  }> {
     const res = await authFetch('/api/cart/add', {
       method: 'POST',
       body: JSON.stringify({ courseId }),

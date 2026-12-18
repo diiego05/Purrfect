@@ -591,7 +591,7 @@ export const InstructorReviewsPage: React.FC = () => {
                                   )
                                 }
                               >
-                                💡 Lời cảm ơn chuẩn
+                                Lời cảm ơn chuẩn
                               </button>
                               <button
                                 type="button"
@@ -602,7 +602,7 @@ export const InstructorReviewsPage: React.FC = () => {
                                   )
                                 }
                               >
-                                💡 Tiếp thu góp ý
+                                Tiếp thu góp ý
                               </button>
                             </div>
 

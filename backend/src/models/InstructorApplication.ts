@@ -108,6 +108,11 @@ const instructorApplicationSchema = new Schema<IInstructorApplication>(
   },
 );
 
+instructorApplicationSchema.index(
+  { userId: 1, status: 1 },
+  { unique: true, partialFilterExpression: { status: 'PENDING' } },
+);
+
 export const InstructorApplication = mongoose.model<
   IInstructorApplication,
   IInstructorApplicationModel

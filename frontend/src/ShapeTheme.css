@@ -38,6 +38,11 @@ body
     [class*='header-container'],
     [style*='border-radius'],
     [style*='borderRadius']
+  ):not(
+    :where(
+      :is(.admin-layout-root, .instructor-layout-root)
+        :not(button, a, input, select, textarea, [role='button'])
+    )
   ):not([class*='badge']):not([class*='pill']):not([class*='chip']):not(
     [class*='avatar']
   ):not([class*='toggle']):not([class*='spinner']):not([class*='dot']):not(

@@ -354,7 +354,7 @@ export const submitReport = async (
     });
 
     if (existingReport) {
-      res.status(400).json({
+      res.status(409).json({
         success: false,
         message: 'Bạn đã báo cáo nội dung này rồi',
       });
