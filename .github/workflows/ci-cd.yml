@@ -48,6 +48,10 @@ jobs:
         working-directory: ./backend
         run: |
           npm ci
+          # npm can omit Rolldown optional native bindings when the lockfile was generated on Windows.
+          npm install --no-save --include=optional \
+            @rolldown/binding-linux-x64-gnu@1.5.0 \
+            @rolldown/binding-wasm32-wasi@1.5.0
           npm run test:coverage
       - name: Test Frontend
         working-directory: ./frontend
