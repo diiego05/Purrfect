@@ -66,4 +66,10 @@ it('counts each lecture once and ignores navigation events', async () => {
   });
   events.push({ lectureTitle: 'B', watchPercent: 80 });
   expect((await computeCourseProgress(id, course)).isCompleted100).toBe(true);
+  events.push({ lectureTitle: 'B', action: 'UNCOMPLETED_LECTURE' });
+  expect(await computeCourseProgress(id, course)).toMatchObject({
+    completedKeys: ['0-0'],
+    progressPercent: 50,
+    isCompleted100: false,
+  });
 });

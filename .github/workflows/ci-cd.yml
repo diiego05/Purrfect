@@ -48,10 +48,6 @@ jobs:
         working-directory: ./backend
         run: |
           npm ci
-          # npm can omit Rolldown optional native bindings when the lockfile was generated on Windows.
-          npm install --no-save --include=optional \
-            @rolldown/binding-linux-x64-gnu@1.5.0 \
-            @rolldown/binding-wasm32-wasi@1.5.0
           npm run test:coverage
       - name: Test Frontend
         working-directory: ./frontend
@@ -62,8 +58,8 @@ jobs:
         run: |
           for app in backend frontend; do
             test -s "$app/coverage/lcov.info"
-            sed "s|^SF:src/|SF:$app/src/|" "$app/coverage/lcov.info" >> lcov.info
-          done
+            tr '\134' '/' < "$app/coverage/lcov.info" | sed "s|^SF:src/|SF:$app/src/|"
+          done > lcov.info
       - uses: actions/upload-artifact@v4
         with:
           name: typescript-coverage
@@ -124,6 +120,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: typescript-coverage
+      - name: Verify SonarCloud coverage inputs
+        run: |
+          for app in backend frontend; do
+            grep -q "^SF:$app/src/" lcov.info
+          done
+          while IFS= read -r source; do
+            test -f "$source" || { echo "::error::Missing source file $source"; exit 1; }
+          done < <(sed -n 's/^SF://p' lcov.info)
       - name: Analyze code with SonarCloud
         uses: SonarSource/sonarqube-scan-action@v8.5.1
         env:
@@ -182,22 +186,22 @@ jobs:
 
       # Trigger Deploy Backend lên Render
       - name: Trigger Backend Deployment on Render
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
         run: |
-          if [ -n "${{ secrets.RENDER_DEPLOY_HOOK_URL }}" ]; then
-            echo " Đang kích hoạt Render Deploy Hook..."
-            curl -s -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
-            echo " Kích hoạt Render thành công!"
+          if [ -n "$HOOK" ]; then
+            curl -fsS --max-time 30 -o /dev/null -X POST "$HOOK"
           else
             echo "RENDER_DEPLOY_HOOK_URL chưa được cấu hình trong Secrets. Bỏ qua trigger tự động."
           fi
 
       # Trigger Deploy Frontend lên Vercel
       - name: Trigger Frontend Deployment on Vercel
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
         run: |
-          if [ -n "${{ secrets.VERCEL_DEPLOY_HOOK_URL }}" ]; then
-            echo "Đang kích hoạt Vercel Deploy Hook..."
-            curl -s -X POST "${{ secrets.VERCEL_DEPLOY_HOOK_URL }}"
-            echo " Kích hoạt Vercel thành công!"
+          if [ -n "$HOOK" ]; then
+            curl -fsS --max-time 30 -o /dev/null -X POST "$HOOK"
           else
             echo "Vercel tự động triển khai qua GitHub integration khi merge vào main."
           fi
@@ -210,10 +214,12 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     steps:
       - name: Health Check Production Endpoint
+        env:
+          API_URL: ${{ secrets.PRODUCTION_API_URL }}
         run: |
-          if [ -n "${{ secrets.PRODUCTION_API_URL }}" ]; then
-            echo "🩺 Đang kiểm tra sức khỏe hệ thống: ${{ secrets.PRODUCTION_API_URL }}/health..."
-            curl -s -f "${{ secrets.PRODUCTION_API_URL }}/health" || echo "⚠️ Backend đang trong quá trình khởi động..."
+          if [ -n "$API_URL" ]; then
+            curl -fsSL --retry 8 --retry-all-errors --retry-delay 10 --max-time 15 \
+              -o /dev/null "${API_URL%/}/health"
           else
             echo "PRODUCTION_API_URL chưa cấu hình. Bỏ qua ping kiểm tra."
           fi

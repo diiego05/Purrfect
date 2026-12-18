@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "dist/index.js",
   "scripts": {
-    "dev": "nodemon --exec ts-node src/index.ts",
+    "dev": "node --watch -r ts-node/register src/index.ts",
     "seed": "ts-node src/scripts/seedDatabase.ts",
     "seed:more": "ts-node src/scripts/seedMoreCourses.ts",
     "db:push-atlas": "ts-node src/scripts/syncToAtlas.ts",
@@ -39,6 +39,7 @@
     "mongoose": "^9.10.0",
     "multer": "^2.4.0",
     "nodemailer": "^10.0.16",
+    "purr-root": "file:..",
     "redis": "^6.4.0",
     "socket.io": "^4.8.4"
   },
@@ -56,15 +57,11 @@
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.13.0",
     "lint-staged": "^16.4.0",
-    "nodemon": "^3.1.14",
     "prettier": "^3.9.9",
     "socket.io-client": "^4.8.4",
     "ts-node": "^10.9.2",
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.71.1",
     "vitest": "^4.1.12"
-  },
-  "optionalDependencies": {
-    "@rolldown/binding-wasm32-wasi": "1.5.0"
   }
 }
