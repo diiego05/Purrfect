@@ -485,6 +485,13 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
     ? Boolean(completedLectures[currentLectureKey])
     : false;
   const totalLecturesCount = flatLectures.length;
+  const quizPath =
+    isEnrolled &&
+    activeLecture?.lecture.type === 'QUIZ' &&
+    activeLecture.lecture._id &&
+    activeLecture.lecture.quizData?.questions?.length
+      ? course._id + '/' + activeLecture.lecture._id
+      : undefined;
 
   return (
     <div className="course-learning-page">
@@ -549,11 +556,16 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
 
           <button
             type="button"
+            disabled={Boolean(quizPath)}
             className={`btn-learning-complete ${isCurrentCompleted ? 'completed' : ''}`}
             onClick={() =>
               currentLectureKey && toggleCompleteLecture(currentLectureKey)
             }
-            title={t('learning_mark_complete_title')}
+            title={
+              quizPath
+                ? 'Tự động hoàn thành khi đạt điểm yêu cầu'
+                : t('learning_mark_complete_title')
+            }
           >
             <IconlyTick
               size={15}
@@ -562,7 +574,9 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
             <span>
               {isCurrentCompleted
                 ? t('learning_completed')
-                : t('learning_mark_complete')}
+                : quizPath
+                  ? 'Hoàn thành khi đạt'
+                  : t('learning_mark_complete')}
             </span>
           </button>
 
@@ -795,6 +809,15 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                 </div>
               ) : activeLecture.lecture.type === 'QUIZ' ? (
                 <QuizPlayer
+                  key={
+                    String(user?.id) +
+                    '-' +
+                    currentLectureKey +
+                    '-' +
+                    course._id
+                  }
+                  serverPath={quizPath}
+                  studentId={user?.id}
                   quizData={
                     activeLecture.lecture
                       .quizData as unknown as import('../../types/instructorCourse').QuizDataItem
@@ -802,7 +825,23 @@ export const CourseLearningPage: FC<CourseLearningPageProps> = ({ slug }) => {
                   lectureTitle={activeLecture.lecture.title}
                   quizKey={`${course._id}-${activeLecture.lecture._id || currentLectureKey}`}
                   onCompleteQuiz={(_score, passed) => {
-                    if (currentLectureKey && passed) {
+                    if (quizPath && passed && currentLectureKey) {
+                      setCompletedLectures((prev) => ({
+                        ...prev,
+                        [currentLectureKey]: true,
+                      }));
+                      void getCourseLearningProgress(course._id)
+                        .then((p) => {
+                          if (p?.certificate)
+                            setEarnedCertificate(p.certificate);
+                        })
+                        .catch(() => {});
+                    } else if (
+                      !quizPath &&
+                      currentLectureKey &&
+                      passed &&
+                      !isCurrentCompleted
+                    ) {
                       void toggleCompleteLecture(currentLectureKey);
                     }
                   }}

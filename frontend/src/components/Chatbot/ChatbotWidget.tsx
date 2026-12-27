@@ -7,27 +7,14 @@ import {
   IconlyArrowRight,
   IconlyAward,
   IconlyBot,
-  IconlyBulb,
-  IconlyChevronDown,
-  IconlyChevronUp,
-  IconlyClose,
   IconlyDocument,
   IconlyInfoCircle,
-  IconlyRefresh,
   IconlySend,
 } from '../Onboarding/IconlyIcons';
 import './ChatbotWidget.css';
 
 let msgSeq = 0;
 const getMsgId = (prefix: string) => `${prefix}_${++msgSeq}`;
-
-const DEFAULT_WELCOME_MESSAGE: ChatMessage = {
-  id: 'welcome',
-  role: 'assistant',
-  content:
-    'Xin chào! Tôi là **Trợ lý AI của Purrfect**.\n\nTôi có thể giúp bạn:\n- Gợi ý khóa học phù hợp với nhu cầu và trình độ\n- Tư vấn lộ trình học tập từ cơ bản đến nâng cao\n- Giải đáp chính sách hoàn tiền, chứng chỉ, thanh toán\n\nBạn cần hỗ trợ gì hôm nay?',
-  timestamp: new Date(),
-};
 
 const DEFAULT_QUICK_SUGGESTIONS = [
   'Gợi ý khóa học cho người mới bắt đầu',
@@ -38,18 +25,9 @@ const DEFAULT_QUICK_SUGGESTIONS = [
 ];
 
 export const ChatbotWidget = () => {
-  const { navigate, currentPath } = useAuth();
-  const {
-    isOpen,
-    isMinimized,
-    setIsMinimized,
-    closeChat,
-    inputText,
-    setInputText,
-  } = useChatbot();
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    DEFAULT_WELCOME_MESSAGE,
-  ]);
+  const { navigate } = useAuth();
+  const { isOpen, closeChat, inputText, setInputText } = useChatbot();
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>(
     DEFAULT_QUICK_SUGGESTIONS,
@@ -59,22 +37,16 @@ export const ChatbotWidget = () => {
     supportEmail?: string;
   } | null>(null);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // Tự động cuộn xuống cuối tin nhắn
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (isOpen && !isMinimized) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages, isOpen, isMinimized, isLoading]);
+    if (isOpen) inputRef.current?.focus({ preventScroll: true });
+  }, [isOpen]);
 
-  // Focus ô nhập khi mở chat
   useEffect(() => {
-    if (isOpen && !isMinimized) {
-      inputRef.current?.focus();
-    }
-  }, [isOpen, isMinimized]);
+    const log = logRef.current;
+    if (isOpen && log) log.scrollTop = messages.length ? log.scrollHeight : 0;
+  }, [messages, isOpen]);
 
   // Tải danh sách câu hỏi gợi ý nhanh
   useEffect(() => {
@@ -153,9 +125,12 @@ export const ChatbotWidget = () => {
             msg.id === assistantMsgId
               ? {
                   ...msg,
-                  content:
-                    errorMessage ||
-                    'Trợ lý AI đang bận phản hồi. Bạn có thể tham khảo Danh mục khóa học nổi bật hoặc gửi yêu cầu tới bộ phận Hỗ trợ khách hàng.',
+                  content: [
+                    msg.content,
+                    errorMessage || 'Trợ lý AI đang bận phản hồi.',
+                  ]
+                    .filter(Boolean)
+                    .join('\n\n'),
                 }
               : msg,
           ),
@@ -170,17 +145,11 @@ export const ChatbotWidget = () => {
   };
 
   // Nhấn Enter để gửi
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       handleSendMessage();
     }
-  };
-
-  // Xóa lịch sử chat để bắt đầu cuộc trò chuyện mới
-  const handleResetChat = () => {
-    setMessages([DEFAULT_WELCOME_MESSAGE]);
-    setFallbackInfo(null);
   };
 
   const handleLinkClick = (e: MouseEvent<HTMLAnchorElement>, href: string) => {
@@ -194,7 +163,6 @@ export const ChatbotWidget = () => {
       navigate(
         internalPath.startsWith('/') ? internalPath : `/${internalPath}`,
       );
-      setIsMinimized(true);
     }
   };
 
@@ -265,287 +233,213 @@ export const ChatbotWidget = () => {
     ));
   };
 
-  // Ẩn chatbot khi chưa mở hoặc trên phân hệ Quản trị viên (Admin)
-  if (currentPath.startsWith('/admin') || !isOpen) {
-    return null;
-  }
+  if (!isOpen) return null;
+
+  const prompts = (
+    <div className="chatbot-prompts">
+      {suggestions.map((question, index) => (
+        <button
+          key={index}
+          disabled={isLoading}
+          onClick={() => handleSendMessage(question)}
+        >
+          {question}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
-    <aside
-      className="chatbot-widget-container"
-      aria-label="Khung Trợ lý AI tư vấn"
+    <main
+      className="chatbot-page"
+      aria-labelledby="chatbot-header-title"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && !event.nativeEvent.isComposing)
+          closeChat();
+      }}
     >
-      {/* Cửa sổ chat */}
-      <div
-        className={`chatbot-window ${isMinimized ? 'chatbot-window--minimized' : ''}`}
-        role="dialog"
-        aria-labelledby="chatbot-header-title"
-      >
-        {/* Header */}
-        <div className="chatbot-header">
-          <div className="chatbot-header-info">
-            <div className="chatbot-avatar-badge" aria-hidden="true">
-              <IconlyBot size={20} color="#ffffff" />
-              <span
-                className="chatbot-status-dot"
-                title="Sẵn sàng hỗ trợ"
-              ></span>
-            </div>
-            <div>
-              <h3 id="chatbot-header-title" className="chatbot-title">
-                Trợ lý AI Purrfect
-              </h3>
-            </div>
+      <section className="chatbot-main">
+        <div
+          ref={logRef}
+          className="chatbot-messages"
+          role="log"
+          aria-live="polite"
+        >
+          <div className="chatbot-intro">
+            <h1 className="chatbot-title" id="chatbot-header-title">
+              Hôm nay bạn muốn học gì?
+            </h1>
+            <p>
+              Chào bạn, mình là Purrfect AI. Mình có thể giúp bạn chọn khóa học,
+              lên lộ trình học tập hoặc giải đáp thắc mắc về chứng chỉ và học
+              phí.
+            </p>
+            <p>Bạn có thể bắt đầu với một trong những câu hỏi sau.</p>
+            {prompts}
           </div>
-
-          <div className="chatbot-header-actions">
-            {/* Nút Reset */}
-            <button
-              type="button"
-              className="chatbot-header-btn"
-              onClick={handleResetChat}
-              title="Làm mới cuộc trò chuyện"
-              aria-label="Làm mới cuộc trò chuyện"
+          {messages.map((msg) => (
+            <div
+              key={msg.id}
+              className={`chatbot-message-row chatbot-message-row--${msg.role}`}
             >
-              <IconlyRefresh size={16} color="currentColor" />
-            </button>
-
-            {/* Nút Thu nhỏ / Phóng to */}
-            <button
-              type="button"
-              className="chatbot-header-btn"
-              onClick={() => setIsMinimized((prev) => !prev)}
-              title={isMinimized ? 'Mở rộng' : 'Thu nhỏ'}
-              aria-label={
-                isMinimized ? 'Mở rộng cửa sổ chat' : 'Thu nhỏ cửa sổ chat'
-              }
-            >
-              {isMinimized ? (
-                <IconlyChevronUp size={16} color="currentColor" />
-              ) : (
-                <IconlyChevronDown size={16} color="currentColor" />
+              {msg.role === 'assistant' && (
+                <div className="chatbot-msg-avatar" aria-hidden="true">
+                  <IconlyBot size={18} color="#3a606e" />
+                </div>
               )}
-            </button>
 
-            {/* Nút Đóng */}
-            <button
-              type="button"
-              className="chatbot-header-btn chatbot-header-btn--close"
-              onClick={closeChat}
-              title="Đóng cửa sổ"
-              aria-label="Đóng cửa sổ chat"
-            >
-              <IconlyClose size={16} color="currentColor" />
-            </button>
-          </div>
-        </div>
-
-        {/* Body tin nhắn (ẩn khi minimized) */}
-        {!isMinimized && (
-          <>
-            <div className="chatbot-messages" role="log" aria-live="polite">
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`chatbot-message-row chatbot-message-row--${msg.role}`}
-                >
-                  {msg.role === 'assistant' && (
-                    <div className="chatbot-msg-avatar" aria-hidden="true">
-                      <IconlyBot size={18} color="#4f46e5" />
+              <div className="chatbot-msg-content-wrapper">
+                <div className={`chatbot-bubble chatbot-bubble--${msg.role}`}>
+                  {msg.content ? (
+                    <>
+                      {renderFormattedText(msg.content)}
+                      {isLoading &&
+                        msg.role === 'assistant' &&
+                        msg.id === messages[messages.length - 1]?.id && (
+                          <span className="chatbot-streaming-cursor">▍</span>
+                        )}
+                    </>
+                  ) : (
+                    <div className="chatbot-bubble--loading">
+                      <span className="chatbot-dot"></span>
+                      <span className="chatbot-dot"></span>
+                      <span className="chatbot-dot"></span>
                     </div>
                   )}
+                </div>
 
-                  <div className="chatbot-msg-content-wrapper">
-                    <div
-                      className={`chatbot-bubble chatbot-bubble--${msg.role}`}
-                    >
-                      {msg.content ? (
-                        <>
-                          {renderFormattedText(msg.content)}
-                          {isLoading &&
-                            msg.role === 'assistant' &&
-                            msg.id === messages[messages.length - 1]?.id && (
-                              <span className="chatbot-streaming-cursor">
-                                ▍
+                {/* Danh sách thẻ khóa học gợi ý */}
+                {msg.suggestedCourses && msg.suggestedCourses.length > 0 && (
+                  <div className="chatbot-courses-container">
+                    <span className="chatbot-courses-label">
+                      <IconlyAward size={15} color="#3a606e" />
+                      <span>Khóa học phù hợp gợi ý cho bạn:</span>
+                    </span>
+                    <div className="chatbot-courses-list">
+                      {msg.suggestedCourses.map((c: ChatSuggestedCourse) => (
+                        <div key={c._id} className="chatbot-course-card">
+                          {c.thumbnailUrl ? (
+                            <img
+                              src={c.thumbnailUrl}
+                              alt={c.title}
+                              className="chatbot-course-thumb"
+                            />
+                          ) : (
+                            <div className="chatbot-course-thumb-placeholder">
+                              <IconlyDocument size={22} color="#3a606e" />
+                            </div>
+                          )}
+                          <div className="chatbot-course-info">
+                            <div
+                              className="chatbot-course-title"
+                              title={c.title}
+                            >
+                              {c.title}
+                            </div>
+                            <div className="chatbot-course-meta">
+                              {c.level && (
+                                <span className="chatbot-course-level">
+                                  {c.level}
+                                </span>
+                              )}
+                              <span className="chatbot-course-price">
+                                {c.price === 0
+                                  ? 'Miễn phí'
+                                  : `${(c.discountPrice || c.price || 0).toLocaleString('vi-VN')}đ`}
                               </span>
-                            )}
-                        </>
-                      ) : (
-                        <div className="chatbot-bubble--loading">
-                          <span className="chatbot-dot"></span>
-                          <span className="chatbot-dot"></span>
-                          <span className="chatbot-dot"></span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Danh sách thẻ khóa học gợi ý */}
-                    {msg.suggestedCourses &&
-                      msg.suggestedCourses.length > 0 && (
-                        <div className="chatbot-courses-container">
-                          <span className="chatbot-courses-label">
-                            <IconlyAward size={15} color="#4f46e5" />
-                            <span>Khóa học phù hợp gợi ý cho bạn:</span>
-                          </span>
-                          <div className="chatbot-courses-list">
-                            {msg.suggestedCourses.map(
-                              (c: ChatSuggestedCourse) => (
-                                <div
-                                  key={c._id}
-                                  className="chatbot-course-card"
-                                >
-                                  {c.thumbnailUrl ? (
-                                    <img
-                                      src={c.thumbnailUrl}
-                                      alt={c.title}
-                                      className="chatbot-course-thumb"
-                                    />
-                                  ) : (
-                                    <div className="chatbot-course-thumb-placeholder">
-                                      <IconlyDocument
-                                        size={22}
-                                        color="#4f46e5"
-                                      />
-                                    </div>
-                                  )}
-                                  <div className="chatbot-course-info">
-                                    <div
-                                      className="chatbot-course-title"
-                                      title={c.title}
-                                    >
-                                      {c.title}
-                                    </div>
-                                    <div className="chatbot-course-meta">
-                                      {c.level && (
-                                        <span className="chatbot-course-level">
-                                          {c.level}
-                                        </span>
-                                      )}
-                                      <span className="chatbot-course-price">
-                                        {c.price === 0
-                                          ? 'Miễn phí'
-                                          : `${(c.discountPrice || c.price || 0).toLocaleString('vi-VN')}đ`}
-                                      </span>
-                                    </div>
-                                    <button
-                                      type="button"
-                                      className="chatbot-course-btn"
-                                      onClick={() => {
-                                        const target = (
-                                          c.slug ||
-                                          c._id ||
-                                          ''
-                                        ).replace(/^\/+/, '');
-                                        if (!target) return;
-                                        navigate(
-                                          target.startsWith('courses/')
-                                            ? `/${target}`
-                                            : `/courses/${encodeURIComponent(target)}`,
-                                        );
-                                        setIsMinimized(true);
-                                      }}
-                                    >
-                                      <span>Xem chi tiết</span>
-                                      <IconlyArrowRight
-                                        size={13}
-                                        color="currentColor"
-                                      />
-                                    </button>
-                                  </div>
-                                </div>
-                              ),
-                            )}
+                            </div>
+                            <button
+                              type="button"
+                              className="chatbot-course-btn"
+                              onClick={() => {
+                                const target = (c.slug || c._id || '').replace(
+                                  /^\/+/,
+                                  '',
+                                );
+                                if (!target) return;
+                                navigate(
+                                  target.startsWith('courses/')
+                                    ? `/${target}`
+                                    : `/courses/${encodeURIComponent(target)}`,
+                                );
+                              }}
+                            >
+                              <span>Xem chi tiết</span>
+                              <IconlyArrowRight
+                                size={13}
+                                color="currentColor"
+                              />
+                            </button>
                           </div>
                         </div>
-                      )}
-
-                    <span className="chatbot-msg-time">
-                      {new Date(msg.timestamp).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </span>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                )}
 
-              {/* Fallback trợ giúp khi gặp Exception 3a */}
-              {fallbackInfo && (
-                <div className="chatbot-fallback-box">
-                  <div className="chatbot-fallback-title">
-                    <IconlyInfoCircle size={15} color="currentColor" />
-                    <span>Cần thêm hỗ trợ trực tiếp?</span>
-                  </div>
-                  <p className="chatbot-fallback-desc">
-                    Bạn có thể gửi câu hỏi tới email{' '}
-                    <strong>
-                      {fallbackInfo.supportEmail || 'support@purrfect.com'}
-                    </strong>{' '}
-                    hoặc hotline <strong>1900-xxxx</strong> (8:00 - 22:00) để
-                    được đội ngũ CSKH phản hồi trực tiếp.
-                  </p>
-                  <button
-                    type="button"
-                    className="chatbot-fallback-btn"
-                    onClick={() => navigate('/')}
-                  >
-                    Khám phá danh mục khóa học nổi bật
-                  </button>
-                </div>
-              )}
-
-              <div ref={messagesEndRef} />
-            </div>
-
-            {/* Gợi ý câu hỏi nhanh (Alternative Flow 2a) */}
-            {suggestions.length > 0 && (
-              <div className="chatbot-suggestions">
-                <span className="chatbot-suggestions-title">
-                  <IconlyBulb size={14} color="#64748b" />
-                  <span>Gợi ý nhanh:</span>
+                <span className="chatbot-msg-time">
+                  {new Date(msg.timestamp).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
                 </span>
-                <div className="chatbot-suggestions-scroll">
-                  {suggestions.map((sug, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      className="chatbot-suggestion-chip"
-                      onClick={() => handleSendMessage(sug)}
-                      disabled={isLoading}
-                    >
-                      {sug}
-                    </button>
-                  ))}
-                </div>
               </div>
-            )}
+            </div>
+          ))}
 
-            {/* Khung nhập tin nhắn */}
-            <div className="chatbot-input-container">
-              <input
-                ref={inputRef}
-                type="text"
-                className="chatbot-input"
-                placeholder="Nhập câu hỏi cần tư vấn..."
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                onKeyDown={handleKeyDown}
-                disabled={isLoading}
-                aria-label="Nội dung câu hỏi tư vấn"
-              />
+          {/* Fallback trợ giúp khi gặp Exception 3a */}
+          {fallbackInfo && (
+            <div className="chatbot-fallback-box">
+              <div className="chatbot-fallback-title">
+                <IconlyInfoCircle size={15} color="currentColor" />
+                <span>Cần thêm hỗ trợ trực tiếp?</span>
+              </div>
+              <p className="chatbot-fallback-desc">
+                Bạn có thể gửi câu hỏi tới email{' '}
+                <strong>
+                  {fallbackInfo.supportEmail || 'support@purrfect.com'}
+                </strong>{' '}
+                để được đội ngũ CSKH phản hồi trực tiếp.
+              </p>
               <button
                 type="button"
-                className="chatbot-send-btn"
-                onClick={() => handleSendMessage()}
-                disabled={!inputText.trim() || isLoading}
-                aria-label="Gửi tin nhắn"
+                className="chatbot-fallback-btn"
+                onClick={() => {
+                  navigate('/');
+                }}
               >
-                <IconlySend size={17} color="currentColor" />
+                Khám phá danh mục khóa học nổi bật
               </button>
             </div>
-          </>
-        )}
-      </div>
-    </aside>
+          )}
+        </div>
+
+        <div className="chatbot-compose">
+          <div className="chatbot-input-container">
+            <textarea
+              ref={inputRef}
+              rows={2}
+              className="chatbot-input"
+              placeholder="Hỏi Purrfect AI về khóa học, lộ trình…"
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              onKeyDown={handleKeyDown}
+              aria-label="Nội dung câu hỏi tư vấn"
+            />
+            <button
+              className="chatbot-send-btn"
+              onClick={() => handleSendMessage()}
+              disabled={!inputText.trim() || isLoading}
+              aria-label="Gửi tin nhắn"
+            >
+              <IconlySend size={21} color="currentColor" />
+            </button>
+          </div>
+          <small>
+            AI có thể trả lời sai. Bạn nhớ kiểm tra thông tin quan trọng nhé.
+          </small>
+        </div>
+      </section>
+    </main>
   );
 };

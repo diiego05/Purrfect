@@ -40,8 +40,8 @@ export const SearchPage: React.FC = () => {
     'all',
   );
   const [sortBy, setSortBy] = useState<
-    'newest' | 'popular' | 'rating' | 'price-low' | 'price-high'
-  >('newest');
+    'relevance' | 'newest' | 'popular' | 'rating' | 'price-low' | 'price-high'
+  >('relevance');
 
   const [categories, setCategories] = useState<Category[]>(defaultCategories);
   const [courses, setCourses] = useState<Course[]>([]);
@@ -147,14 +147,6 @@ export const SearchPage: React.FC = () => {
             list = list.filter((c) => c.price && c.price > 0);
           }
 
-          if (debouncedQuery && sortBy === 'newest') {
-            const keyword = debouncedQuery.normalize().toLowerCase();
-            const matches = (title: string) =>
-              Number(title.normalize().toLowerCase().includes(keyword));
-            list = [...list].sort(
-              (a, b) => matches(b.title) - matches(a.title),
-            );
-          }
           setCourses(list);
         }
       } catch (err) {
@@ -178,7 +170,7 @@ export const SearchPage: React.FC = () => {
     setSelectedCategory('all');
     setSelectedLevel('all');
     setSelectedPrice('all');
-    setSortBy('newest');
+    setSortBy('relevance');
   };
 
   const hasActiveFilters = useMemo(() => {
@@ -187,7 +179,7 @@ export const SearchPage: React.FC = () => {
       selectedCategory !== 'all' ||
       selectedLevel !== 'all' ||
       selectedPrice !== 'all' ||
-      sortBy !== 'newest'
+      sortBy !== 'relevance'
     );
   }, [debouncedQuery, selectedCategory, selectedLevel, selectedPrice, sortBy]);
 
@@ -325,6 +317,7 @@ export const SearchPage: React.FC = () => {
                 onChange={(e) =>
                   setSortBy(
                     e.target.value as
+                      | 'relevance'
                       | 'newest'
                       | 'popular'
                       | 'rating'
@@ -333,6 +326,7 @@ export const SearchPage: React.FC = () => {
                   )
                 }
               >
+                <option value="relevance">{t('search_relevance')}</option>
                 <option value="newest">{t('search_newest')}</option>
                 <option value="popular">{t('search_popular')}</option>
                 <option value="rating">{t('search_top_rated')}</option>

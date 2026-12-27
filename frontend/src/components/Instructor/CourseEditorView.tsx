@@ -1,11 +1,11 @@
 import React, { useState, useRef } from 'react';
+import { lectureFileName } from '../../utils/lectureFileName';
 import type {
   InstructorCourse,
   SectionItem,
   LectureItem,
-  LectureType,
-  QuizDataItem,
 } from '../../types/instructorCourse';
+import EssayGrading from './EssayGrading';
 import { AiQuizGenerator } from './AiQuizGenerator';
 import { InstructorCourseCouponsPage } from './InstructorCourseCouponsPage';
 import type { Category } from '../../types/course';
@@ -31,6 +31,50 @@ import {
 } from '../Onboarding/IconlyIcons';
 import { toast } from '../../context/ToastContext';
 
+// Keep unsaved course edits mounted if an individual quiz cannot render.
+class QuizEditorBoundary extends React.Component<
+  React.PropsWithChildren<{ onClose: () => void }>,
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div
+        role="alert"
+        style={{
+          padding: '14px 16px',
+          background: '#fef2f2',
+          border: '1px solid #fecaca',
+          borderRadius: '8px',
+          color: '#991b1b',
+          fontSize: '13px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+        }}
+      >
+        <span>
+          Không mở được đề này. Các thay đổi của khóa học vẫn được giữ lại.
+        </span>
+        <button
+          type="button"
+          className="btn-action-secondary"
+          onClick={this.props.onClose}
+        >
+          Đóng
+        </button>
+      </div>
+    );
+  }
+}
+
 interface CourseEditorViewProps {
   course: InstructorCourse | null;
   categories: Category[];
@@ -49,9 +93,9 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     initialCourse,
   );
 
-  // Tabs: thông tin, đề cương, học phí và mã giảm giá
+  const [gradingOpened, setGradingOpened] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    'general' | 'curriculum' | 'pricing' | 'coupons'
+    'general' | 'curriculum' | 'pricing' | 'coupons' | 'grading'
   >('general');
 
   // Form State: Tab 1 - Thông tin chung
@@ -115,7 +159,6 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     | 'description'
     | 'thumbnail'
     | 'curriculum'
-    | 'newTitle'
     | 'editTitle'
     | 'editFile'
     | 'upload';
@@ -162,7 +205,6 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     number | null
   >(null);
   const [newLectureTitle, setNewLectureTitle] = useState<string>('');
-  const [newLectureType, setNewLectureType] = useState<LectureType>('VIDEO');
   const [newLectureIsPreview, setNewLectureIsPreview] =
     useState<boolean>(false);
   const [uploadingMedia, setUploadingMedia] = useState<boolean>(false);
@@ -175,9 +217,6 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
   const [savingLectureEdit, setSavingLectureEdit] = useState(false);
 
   // AI Quiz states
-  const [editingQuizData, setEditingQuizData] = useState<QuizDataItem | null>(
-    null,
-  );
   const [activeQuizLoc, setActiveQuizLoc] = useState<{
     secIdx: number;
     lecIdx: number;
@@ -279,9 +318,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
     setAddingLectureSectionIdx(sectionIndex);
     setAddingQuizSectionIdx(null);
     setNewLectureTitle('');
-    setNewLectureType('VIDEO');
     setNewLectureIsPreview(false);
-    setEditingQuizData(null);
     setError(null);
   };
 
@@ -310,44 +347,6 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
       });
     }
     setError(null);
-  };
-
-  // Thêm bài giảng vào section
-  const handleSaveNewLecture = async (sectionIndex: number) => {
-    if (!newLectureTitle.trim()) {
-      showError('newTitle', 'Vui lòng nhập tên bài giảng');
-      return;
-    }
-
-    const currentSecLectures = sections[sectionIndex].lectures || [];
-    const newLec: LectureItem = {
-      title: newLectureTitle.trim(),
-      type: newLectureType,
-      durationMinutes: 15,
-      isPreview: newLectureIsPreview,
-      order: currentSecLectures.length + 1,
-      quizData:
-        newLectureType === 'QUIZ' ? editingQuizData || undefined : undefined,
-    };
-
-    const updated = [...sections];
-    updated[sectionIndex].lectures = [...currentSecLectures, newLec];
-    setSections(updated);
-    setAddingLectureSectionIdx(null);
-    setEditingQuizData(null);
-
-    if (currentCourse?._id) {
-      try {
-        await updateInstructorCourse(currentCourse._id, {
-          sections: updated,
-        });
-        toast.success(
-          `Đã thêm và lưu bài giảng "${newLec.title}" vào khóa học!`,
-        );
-      } catch (err) {
-        console.warn('Lỗi tự động lưu bài giảng:', err);
-      }
-    }
   };
 
   // Bật/Tắt xem thử miễn phí (Preview) - Basic flow step 6
@@ -512,16 +511,23 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
       return;
     }
 
-    if (!newLectureTitle.trim()) {
-      setNewLectureTitle(file.name.replace(/\.[^/.]+$/, ''));
-    }
+    e.target.value = '';
+    const title =
+      newLectureTitle.trim() ||
+      file.name.replace(/\.[^/.]+$/, '').trim() ||
+      file.name;
+    setNewLectureTitle(title);
 
+    const mediaType =
+      file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+        ? 'DOCUMENT'
+        : 'VIDEO';
     setUploadingMedia(true);
     setError(null);
     try {
       const res = await uploadLectureMedia(currentCourse?._id, {
-        lectureTitle: newLectureTitle.trim() || file.name,
-        type: file.type.includes('pdf') ? 'DOCUMENT' : 'VIDEO',
+        lectureTitle: title,
+        type: mediaType,
         fileName: file.name,
         fileSize: file.size,
         durationMinutes: 15,
@@ -529,33 +535,41 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
         file,
       });
       const uploadedData = res.data;
+      if (!uploadedData.contentUrl?.trim()) {
+        throw new Error('Không nhận được đường dẫn tệp. Vui lòng tải lại.');
+      }
 
       const currentSecLectures = sections[sectionIndex].lectures || [];
       const newLec: LectureItem = {
-        title: uploadedData.title || newLectureTitle.trim() || file.name,
-        type:
-          uploadedData.type ||
-          (file.type.includes('pdf') ? 'DOCUMENT' : 'VIDEO'),
+        title,
+        type: uploadedData.type || mediaType,
         durationMinutes: uploadedData.durationMinutes || 15,
         contentUrl: uploadedData.contentUrl,
-        fileName: uploadedData.fileName,
+        fileName: file.name,
         fileSize: uploadedData.fileSize,
         isPreview: newLectureIsPreview,
         transcript: uploadedData.transcript,
         order: currentSecLectures.length + 1,
       };
 
-      const updated = [...sections];
-      updated[sectionIndex].lectures = [...currentSecLectures, newLec];
-      setSections(updated);
-      setAddingLectureSectionIdx(null);
+      const updated = sections.map((section, index) =>
+        index === sectionIndex
+          ? { ...section, lectures: [...currentSecLectures, newLec] }
+          : section,
+      );
 
       // Video đã upload phải được ghi ngay vào CSDL. Nếu chỉ giữ trong state,
       // người dùng mở phòng học hoặc tải lại trang sẽ không thấy bài giảng.
       if (currentCourse?._id) {
         await updateInstructorCourse(currentCourse._id, { sections: updated });
       }
-      toast.success('Đã tải lên và lưu bài giảng video.');
+      setSections(updated);
+      setAddingLectureSectionIdx(null);
+      toast.success(
+        currentCourse?._id
+          ? 'Đã lưu bài giảng.'
+          : 'Đã tải tệp. Hãy lưu khóa học.',
+      );
     } catch (err) {
       showError(
         'upload',
@@ -786,7 +800,11 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
   const currentStatus = currentCourse?.status || 'DRAFT';
 
   return (
-    <div className="course-editor-page">
+    <div
+      className="course-editor-page"
+      inert={uploadingMedia}
+      aria-busy={uploadingMedia}
+    >
       <div className="course-editor-container">
         {/* Topbar điều hướng quay lại */}
         <div className="course-editor-topbar">
@@ -817,7 +835,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
           </p>
         </div>
 
-        {/* 3 Tabs Điều Hướng (Basic flow step 2) */}
+        {/* Điều hướng soạn thảo */}
         <div
           className="editor-tabs-nav"
           style={{ borderRadius: '12px 12px 0 0' }}
@@ -861,6 +879,18 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
           >
             <span>Mã giảm giá</span>
           </button>
+          {currentCourse?._id && (
+            <button
+              type="button"
+              className={`editor-tab-item ${activeTab === 'grading' ? 'active' : ''}`}
+              onClick={() => {
+                setGradingOpened(true);
+                setActiveTab('grading');
+              }}
+            >
+              <span>Chấm bài tự luận</span>
+            </button>
+          )}
         </div>
 
         {/* Nội dung Editor theo Tab */}
@@ -1453,45 +1483,53 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                           boxShadow: '0 4px 12px rgba(124, 58, 237, 0.08)',
                         }}
                       >
-                        <AiQuizGenerator
-                          defaultTopic={
-                            quizPresetContext?.topic ||
-                            section.title ||
-                            `Kiểm tra kiến thức Chương ${secIdx + 1}`
-                          }
-                          defaultContent={quizPresetContext?.content || ''}
-                          onSaveQuiz={(quizData) => {
-                            const currentSecLectures =
-                              sections[secIdx].lectures || [];
-                            const newQuizLecture: LectureItem = {
-                              title:
-                                quizData.title ||
-                                `Bài kiểm tra: ${section.title}`,
-                              type: 'QUIZ',
-                              durationMinutes: 15,
-                              isPreview: false,
-                              order: currentSecLectures.length + 1,
-                              quizData,
-                            };
-                            const updated = [...sections];
-                            updated[secIdx].lectures = [
-                              ...currentSecLectures,
-                              newQuizLecture,
-                            ];
-                            setSections(updated);
+                        <QuizEditorBoundary
+                          key={`add-${secIdx}`}
+                          onClose={() => {
                             setAddingQuizSectionIdx(null);
                             setQuizPresetContext(null);
+                          }}
+                        >
+                          <AiQuizGenerator
+                            defaultTopic={
+                              quizPresetContext?.topic ||
+                              section.title ||
+                              `Kiểm tra kiến thức Chương ${secIdx + 1}`
+                            }
+                            defaultContent={quizPresetContext?.content || ''}
+                            onSaveQuiz={(quizData) => {
+                              const currentSecLectures =
+                                sections[secIdx].lectures || [];
+                              const newQuizLecture: LectureItem = {
+                                title:
+                                  quizData.title ||
+                                  `Bài kiểm tra: ${section.title}`,
+                                type: 'QUIZ',
+                                durationMinutes: 15,
+                                isPreview: false,
+                                order: currentSecLectures.length + 1,
+                                quizData,
+                              };
+                              const updated = [...sections];
+                              updated[secIdx].lectures = [
+                                ...currentSecLectures,
+                                newQuizLecture,
+                              ];
+                              setSections(updated);
+                              setAddingQuizSectionIdx(null);
+                              setQuizPresetContext(null);
 
-                            toast.ai(
-                              `Đã tạo thành công bài kiểm tra "${newQuizLecture.title}" (${quizData.questions.length} câu hỏi). Hãy bấm "Lưu thay đổi khóa học" bên dưới để hoàn tất!`,
-                              'Tạo Quiz AI thành công',
-                            );
-                          }}
-                          onCancel={() => {
-                            setAddingQuizSectionIdx(null);
-                            setQuizPresetContext(null);
-                          }}
-                        />
+                              toast.ai(
+                                `Đã tạo thành công bài kiểm tra "${newQuizLecture.title}" (${quizData.questions.length} câu hỏi). Hãy bấm "Lưu thay đổi khóa học" bên dưới để hoàn tất!`,
+                                'Tạo Quiz AI thành công',
+                              );
+                            }}
+                            onCancel={() => {
+                              setAddingQuizSectionIdx(null);
+                              setQuizPresetContext(null);
+                            }}
+                          />
+                        </QuizEditorBoundary>
                       </div>
                     )}
 
@@ -1582,7 +1620,9 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                       </span>
                                     )}
                                     {lecture.fileName && (
-                                      <span>Tệp: {lecture.fileName}</span>
+                                      <span>
+                                        Tệp: {lectureFileName(lecture.fileName)}
+                                      </span>
                                     )}
                                     {lecture.isPreview && (
                                       <span
@@ -1662,7 +1702,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                   {lecture.isHidden ? 'Hiện bài' : 'Ẩn bài'}
                                 </button>
 
-                                {/* Nút Xem / Sửa đề thi AI nếu là bài QUIZ */}
+                                {/* Xem / Sửa bài kiểm tra */}
                                 {lecture.type === 'QUIZ' && (
                                   <button
                                     type="button"
@@ -1691,7 +1731,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                       {activeQuizLoc?.secIdx === secIdx &&
                                       activeQuizLoc?.lecIdx === lecIdx
                                         ? 'Đóng Đề thi'
-                                        : 'Xem / Sửa Đề thi AI'}
+                                        : 'Xem / Sửa'}
                                     </span>
                                   </button>
                                 )}
@@ -1813,7 +1853,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                                       style={{ margin: 0 }}
                                     >
                                       Để chỉnh nội dung câu hỏi, dùng nút “Xem /
-                                      Sửa Đề thi AI”.
+                                      Sửa”.
                                     </div>
                                   )}
                                   <div style={{ display: 'flex', gap: '8px' }}>
@@ -2248,27 +2288,46 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                             {activeQuizLoc?.secIdx === secIdx &&
                               activeQuizLoc?.lecIdx === lecIdx && (
                                 <div style={{ margin: '4px 0 10px 0' }}>
-                                  <AiQuizGenerator
-                                    defaultTopic={lecture.title
-                                      .replace(/\.[^/.]+$/, '')
-                                      .trim()}
-                                    defaultContent={lecture.transcript || ''}
-                                    initialQuizData={lecture.quizData}
-                                    onSaveQuiz={(updatedQuiz) => {
-                                      const updated = [...sections];
-                                      updated[secIdx].lectures[
-                                        lecIdx
-                                      ].quizData = updatedQuiz;
-                                      setSections(updated);
-                                      setActiveQuizLoc(null);
+                                  <QuizEditorBoundary
+                                    key={`${secIdx}-${lecIdx}`}
+                                    onClose={() => setActiveQuizLoc(null)}
+                                  >
+                                    <AiQuizGenerator
+                                      defaultTopic={String(
+                                        lecture.title ?? '',
+                                      ).trim()}
+                                      defaultContent={lecture.transcript || ''}
+                                      initialQuizData={lecture.quizData}
+                                      onSaveQuiz={(updatedQuiz) => {
+                                        setSections((prev) =>
+                                          prev.map((sec, sIdx) =>
+                                            sIdx !== secIdx
+                                              ? sec
+                                              : {
+                                                  ...sec,
+                                                  lectures: (
+                                                    sec.lectures || []
+                                                  ).map((lec, lIdx) =>
+                                                    lIdx !== lecIdx
+                                                      ? lec
+                                                      : {
+                                                          ...lec,
+                                                          quizData: updatedQuiz,
+                                                        },
+                                                  ),
+                                                },
+                                          ),
+                                        );
+                                        setActiveQuizLoc(null);
 
-                                      toast.ai(
-                                        `Đã cập nhật ${updatedQuiz.questions.length} câu hỏi cho bài kiểm tra. Hãy bấm "Lưu thay đổi khóa học" để áp dụng.`,
-                                        'Cập nhật đề thi AI',
-                                      );
-                                    }}
-                                    onCancel={() => setActiveQuizLoc(null)}
-                                  />
+                                        toast.ai(
+                                          `Đã cập nhật ${updatedQuiz.questions.length} câu hỏi cho bài kiểm tra. Hãy bấm "Lưu thay đổi khóa học" để áp dụng.`,
+                                          'Cập nhật đề thi AI',
+                                        );
+                                      }}
+                                      onCancel={() => setActiveQuizLoc(null)}
+                                    />
+                                  </QuizEditorBoundary>
                                 </div>
                               )}
                           </div>
@@ -2316,188 +2375,87 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                           </button>
                         </div>
 
+                        <div>
+                          <label className="editor-form-label">
+                            Tên bài giảng
+                          </label>
+                          <input
+                            type="text"
+                            className="editor-form-input"
+                            placeholder="Ví dụ: Thiết lập dự án và chuẩn bị công cụ..."
+                            value={newLectureTitle}
+                            onChange={(e) => setNewLectureTitle(e.target.value)}
+                          />
+                        </div>
                         <div
                           style={{
-                            display: 'grid',
-                            gridTemplateColumns: '2fr 1fr',
-                            gap: '12px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '20px',
+                            flexWrap: 'wrap',
                           }}
                         >
-                          <div>
-                            <label className="editor-form-label">
-                              Tên bài giảng
-                            </label>
+                          <label
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              fontSize: '13px',
+                              cursor: 'pointer',
+                              color: '#475569',
+                            }}
+                          >
                             <input
-                              type="text"
-                              className="editor-form-input"
-                              placeholder="Ví dụ: Thiết lập dự án và chuẩn bị công cụ..."
-                              value={newLectureTitle}
-                              aria-invalid={error?.field === 'newTitle'}
-                              onInput={() => clearError('newTitle')}
+                              type="checkbox"
+                              checked={newLectureIsPreview}
                               onChange={(e) =>
-                                setNewLectureTitle(e.target.value)
+                                setNewLectureIsPreview(e.target.checked)
                               }
                             />
-                            {fieldError('newTitle')}
-                          </div>
-                          <div>
-                            <label className="editor-form-label">
-                              Định dạng bài học
-                            </label>
-                            <div
-                              style={{
-                                display: 'flex',
-                                gap: '6px',
-                                flexWrap: 'wrap',
-                                marginTop: '4px',
-                              }}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => setNewLectureType('VIDEO')}
-                                style={{
-                                  padding: '6px 10px',
-                                  borderRadius: '6px',
-                                  fontSize: '12px',
-                                  fontWeight: 600,
-                                  cursor: 'pointer',
-                                  border:
-                                    newLectureType === 'VIDEO'
-                                      ? '1.5px solid #111111'
-                                      : '1px solid #cbd5e1',
-                                  background:
-                                    newLectureType === 'VIDEO'
-                                      ? '#eff6ff'
-                                      : '#ffffff',
-                                  color:
-                                    newLectureType === 'VIDEO'
-                                      ? '#111111'
-                                      : '#475569',
-                                }}
-                              >
-                                Video
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setNewLectureType('DOCUMENT')}
-                                style={{
-                                  padding: '6px 10px',
-                                  borderRadius: '6px',
-                                  fontSize: '12px',
-                                  fontWeight: 600,
-                                  cursor: 'pointer',
-                                  border:
-                                    newLectureType === 'DOCUMENT'
-                                      ? '1.5px solid #111111'
-                                      : '1px solid #cbd5e1',
-                                  background:
-                                    newLectureType === 'DOCUMENT'
-                                      ? '#eff6ff'
-                                      : '#ffffff',
-                                  color:
-                                    newLectureType === 'DOCUMENT'
-                                      ? '#111111'
-                                      : '#475569',
-                                }}
-                              >
-                                Tài liệu
-                              </button>
-                            </div>
-                          </div>
-                        </div>
+                            <span>
+                              Cho phép học viên xem thử miễn phí (Preview)
+                            </span>
+                          </label>
 
-                        {newLectureType === 'QUIZ' ? (
-                          <div style={{ marginTop: '6px' }}>
-                            <AiQuizGenerator
-                              defaultTopic={
-                                newLectureTitle
-                                  .replace(/\.[^/.]+$/, '')
-                                  .trim() || `Bài kiểm tra Chương ${secIdx + 1}`
-                              }
-                              defaultContent=""
-                              initialQuizData={editingQuizData || undefined}
-                              onSaveQuiz={(quizData) => {
-                                setEditingQuizData(quizData);
-                                toast.success(
-                                  `Đã lưu ${quizData.questions.length} câu hỏi. Hãy bấm "Lưu bài giảng" bên dưới để hoàn tất thêm bài kiểm tra vào chương!`,
-                                  'Đã lưu câu hỏi Quiz',
-                                );
-                              }}
-                              onCancel={() => {
-                                setEditingQuizData(null);
-                                setNewLectureType('VIDEO');
-                              }}
-                            />
-                          </div>
-                        ) : (
+                          {/* Upload Media Button */}
                           <div
                             style={{
                               display: 'flex',
                               alignItems: 'center',
-                              gap: '20px',
-                              flexWrap: 'wrap',
+                              gap: '10px',
                             }}
                           >
                             <label
+                              className="btn-action-secondary"
                               style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                fontSize: '13px',
-                                cursor: 'pointer',
-                                color: '#475569',
+                                cursor: uploadingMedia
+                                  ? 'not-allowed'
+                                  : 'pointer',
                               }}
                             >
+                              {uploadingMedia ? (
+                                <>
+                                  <IconlyTimeCircle
+                                    size={14}
+                                    color="currentColor"
+                                  />
+                                  <span>Đang tải tệp bài giảng...</span>
+                                </>
+                              ) : (
+                                <span>
+                                  Tải video / PDF và tự động lưu (tối đa 2GB)
+                                </span>
+                              )}
                               <input
-                                type="checkbox"
-                                checked={newLectureIsPreview}
-                                onChange={(e) =>
-                                  setNewLectureIsPreview(e.target.checked)
-                                }
+                                type="file"
+                                accept="video/*,application/pdf"
+                                style={{ display: 'none' }}
+                                disabled={uploadingMedia}
+                                onChange={(e) => handleFileUpload(e, secIdx)}
                               />
-                              <span>
-                                Cho phép học viên xem thử miễn phí (Preview)
-                              </span>
                             </label>
-
-                            {/* Upload Media Button */}
-                            <div
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '10px',
-                              }}
-                            >
-                              <label
-                                className="btn-action-secondary"
-                                style={{
-                                  cursor: uploadingMedia
-                                    ? 'not-allowed'
-                                    : 'pointer',
-                                }}
-                              >
-                                {uploadingMedia ? (
-                                  <>
-                                    <IconlyTimeCircle
-                                      size={14}
-                                      color="currentColor"
-                                    />
-                                    <span>Đang tải tệp bài giảng...</span>
-                                  </>
-                                ) : (
-                                  <span>Tải video / PDF bài học (Max 2GB)</span>
-                                )}
-                                <input
-                                  type="file"
-                                  accept="video/*,application/pdf"
-                                  style={{ display: 'none' }}
-                                  disabled={uploadingMedia}
-                                  onChange={(e) => handleFileUpload(e, secIdx)}
-                                />
-                              </label>
-                            </div>
                           </div>
-                        )}
+                        </div>
                         {fieldError('upload')}
 
                         <div
@@ -2514,14 +2472,6 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
                             onClick={() => setAddingLectureSectionIdx(null)}
                           >
                             Hủy
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-create-course"
-                            style={{ padding: '6px 16px', fontSize: '13px' }}
-                            onClick={() => handleSaveNewLecture(secIdx)}
-                          >
-                            Lưu bài giảng
                           </button>
                         </div>
                       </div>
@@ -2626,6 +2576,16 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
             </div>
           )}
 
+          {gradingOpened && currentCourse?._id && (
+            <div hidden={activeTab !== 'grading'}>
+              <EssayGrading
+                key={currentCourse._id}
+                courseId={currentCourse._id}
+                active={activeTab === 'grading'}
+              />
+            </div>
+          )}
+
           {activeTab === 'coupons' &&
             (currentCourse?._id ? (
               <InstructorCourseCouponsPage courseId={currentCourse._id} />
@@ -2644,7 +2604,7 @@ export const CourseEditorView: React.FC<CourseEditorViewProps> = ({
             border: '1px solid #e2e8f0',
             borderRadius: '12px',
             padding: '16px 24px',
-            display: 'flex',
+            display: activeTab === 'grading' ? 'none' : 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '16px',

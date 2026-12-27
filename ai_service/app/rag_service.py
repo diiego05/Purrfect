@@ -31,35 +31,20 @@ class SimpleVectorStore:
     """
     def __init__(self):
         self.documents: List[Document] = []
-        self.vocab: Dict[str, int] = {}
-        self.vectors: List[List[float]] = []
+        self.vectors: List[Dict[str, float]] = []
 
-    def _tokenize(self, text: str) -> List[str]:
-        cleaned = re.sub(r"[^\w\s]", " ", text.lower())
-        return [w for w in cleaned.split() if len(w) > 1]
-
-    def _embed(self, text: str) -> List[float]:
-        tokens = self._tokenize(text)
-        vector = [0.0] * len(self.vocab)
-        for token in tokens:
-            if token in self.vocab:
-                vector[self.vocab[token]] += 1.0
-        norm = math.sqrt(sum(v * v for v in vector))
-        if norm > 0:
-            vector = [v / norm for v in vector]
-        return vector
+    def _embed(self, text: str) -> Dict[str, float]:
+        # Sparse term frequencies keep catalog indexing linear in document size.
+        vector: Dict[str, float] = {}
+        for token in re.findall(r"\w+", text.lower()):
+            if len(token) > 1:
+                vector[token] = vector.get(token, 0.0) + 1
+        norm = math.sqrt(sum(v * v for v in vector.values()))
+        return {key: value / norm for key, value in vector.items()}
 
     def add_documents(self, docs: List[Document]):
         self.documents.extend(docs)
-        # Cập nhật từ vựng
-        for doc in docs:
-            tokens = self._tokenize(doc.page_content)
-            for token in tokens:
-                if token not in self.vocab:
-                    self.vocab[token] = len(self.vocab)
-
-        # Tính toán lại vector cho toàn bộ documents
-        self.vectors = [self._embed(d.page_content) for d in self.documents]
+        self.vectors.extend(self._embed(d.page_content) for d in docs)
 
     def similarity_search_with_score(
         self, query: str, k: int = 4, course_id: Optional[str] = None
@@ -67,12 +52,12 @@ class SimpleVectorStore:
         """
         similaritySearch(courseId, promptEmbedding) - Khớp chính xác với Lược đồ 3.2.21
         """
-        if not self.documents or not self.vocab:
+        if not self.documents:
             return []
         q_vector = self._embed(query)
         scores: List[tuple[Document, float]] = []
         for doc, d_vector in zip(self.documents, self.vectors):
-            dot_product = sum(a * b for a, b in zip(q_vector, d_vector))
+            dot_product = sum(v * d_vector.get(t, 0.0) for t, v in q_vector.items())
             # Nếu có course_id, ưu tiên điểm tương đồng của khóa học đó
             if course_id and doc.metadata.get("course_id") == course_id:
                 dot_product += 0.3
@@ -126,7 +111,10 @@ class RAGChatbotEngine:
 
     def update_course_knowledge(self, courses: List[Dict[str, Any]]):
         """Cập nhật tri thức về các khóa học vào Vector Store (ChromaDB)"""
-        course_docs = []
+        course_docs = {
+            doc.metadata.get("course_id") or doc.metadata.get("slug") or doc.page_content: doc
+            for doc in self.vector_store.documents if "course_id" in doc.metadata
+        }
         for c in courses:
             cid = c.get("course_id") or c.get("_id") or ""
             title = c.get("title", "")
@@ -137,9 +125,11 @@ class RAGChatbotEngine:
             content = f"Khóa học: {title}. Trình độ: {level}. Giá: {price}. Mô tả: {desc}. Đường dẫn: /courses/{slug}"
             c_meta = dict(c)
             c_meta["course_id"] = str(cid)
-            course_docs.append(Document(page_content=content, metadata=c_meta))
+            course_docs[str(cid) or slug or content] = Document(page_content=content, metadata=c_meta)
         if course_docs:
-            self.vector_store.add_documents(course_docs)
+            store = SimpleVectorStore()
+            store.add_documents(SYSTEM_POLICIES + list(course_docs.values()))
+            self.vector_store = store
             logger.info("Added %d course documents to RAG Vector Store", len(course_docs))
 
     def construct_llm_prompt(self, context_chunks: List[str], user_prompt: str) -> str:
@@ -196,11 +186,12 @@ class RAGChatbotEngine:
         Server-Sent Events (SSE) Token Streaming Generator
         Sinh token nối tiếp cho client với độ trễ < 3 giây (streamTokensResponse)
         """
-        res = self.query(question, course_id=course_id)
-        answer = res["answer"]
-
-        # Chia nhỏ chuỗi thành các token để mô phỏng token streaming
-        tokens = re.split(r"(\s+)", answer)
-        for token in tokens:
-            if token:
-                yield token
+        matches = self.vector_store.similarity_search_with_score(query=question, k=3, course_id=course_id)
+        documents = [doc for doc, score in matches if score > 0.05]
+        if not documents:
+            yield "Xin lỗi, tôi chưa có dữ liệu chính xác cho thắc mắc này. Bạn có thể liên hệ bộ phận Chăm sóc khách hàng qua email support@purrfect.com hoặc hotline 1900-xxxx để được hỗ trợ nhé! 🙏"
+            return
+        yield "Dưới đây là thông tin bạn cần:\n\n"
+        for index, document in enumerate(documents):
+            yield ("\n" if index else "") + "- " + document.page_content
+        yield "\n\nNếu cần thêm thông tin chi tiết, bạn cứ hỏi tôi nhé! 😊"

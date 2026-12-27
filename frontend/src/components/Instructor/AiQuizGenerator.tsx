@@ -797,7 +797,84 @@ function parseTextToQuizQuestions(text: string): QuizQuestionItem[] {
   return result;
 }
 
-export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
+export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = (props) => {
+  const rawQuiz = props.initialQuizData;
+  if (
+    rawQuiz != null &&
+    (typeof rawQuiz !== 'object' || Array.isArray(rawQuiz))
+  ) {
+    return (
+      <div
+        role="alert"
+        style={{
+          padding: '14px 16px',
+          background: '#fef2f2',
+          border: '1px solid #fecaca',
+          borderRadius: '8px',
+          color: '#991b1b',
+          fontSize: '13px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+        }}
+      >
+        <span>Dữ liệu đề thi không hợp lệ. Đề gốc chưa bị thay đổi.</span>
+        <button
+          type="button"
+          className="btn-action-secondary"
+          onClick={props.onCancel}
+        >
+          Đóng
+        </button>
+      </div>
+    );
+  }
+  const saved = rawQuiz?.questions;
+  if (
+    saved != null &&
+    (!Array.isArray(saved) ||
+      saved.some(
+        (q) =>
+          !q ||
+          typeof q !== 'object' ||
+          (q.type === 'MULTIPLE_CHOICE' &&
+            q.options != null &&
+            (!Array.isArray(q.options) ||
+              q.options.some((opt) => opt != null && typeof opt === 'object'))),
+      ))
+  ) {
+    return (
+      <div
+        role="alert"
+        style={{
+          padding: '14px 16px',
+          background: '#fef2f2',
+          border: '1px solid #fecaca',
+          borderRadius: '8px',
+          color: '#991b1b',
+          fontSize: '13px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+        }}
+      >
+        <span>Dữ liệu câu hỏi không hợp lệ. Đề gốc chưa bị thay đổi.</span>
+        <button
+          type="button"
+          className="btn-action-secondary"
+          onClick={props.onCancel}
+        >
+          Đóng
+        </button>
+      </div>
+    );
+  }
+  return <QuizForm {...props} />;
+};
+
+const QuizForm: React.FC<AiQuizGeneratorProps> = ({
   initialQuizData,
   defaultTopic,
   defaultContent = '',
@@ -805,13 +882,17 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
   onCancel,
 }) => {
   // Chế độ tạo quiz: 'ai' | 'manual' | 'import'
-  const [activeMode, setActiveMode] = useState<QuizMode>('ai');
+  const [activeMode, setActiveMode] = useState<QuizMode>(
+    initialQuizData ? 'manual' : 'ai',
+  );
 
   // Config state
   const [topic, setTopic] = useState<string>(
     initialQuizData?.title || defaultTopic || '',
   );
-  const [content, setContent] = useState<string>(defaultContent);
+  const [content, setContent] = useState<string>(
+    typeof defaultContent === 'string' ? defaultContent : '',
+  );
   const [uploadedDocName, setUploadedDocName] = useState<string>('');
 
   const [mcCount, setMcCount] = useState<number>(4);
@@ -833,9 +914,6 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
   );
   const [timeLimitMinutes, setTimeLimitMinutes] = useState<number>(
     initialQuizData?.timeLimitMinutes || 15,
-  );
-  const [maxRetakes, setMaxRetakes] = useState<number>(
-    initialQuizData?.maxRetakes ?? 0,
   );
   const [allowQuestionNavigation, setAllowQuestionNavigation] =
     useState<boolean>(initialQuizData?.allowQuestionNavigation ?? true);
@@ -877,8 +955,8 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
   }, []);
 
   React.useEffect(() => {
-    void refreshQuizQuota();
-  }, [refreshQuizQuota]);
+    if (activeMode === 'ai') void refreshQuizQuota();
+  }, [activeMode, refreshQuizQuota]);
 
   // Import state
   const [importMode, setImportMode] = useState<'replace' | 'append'>('replace');
@@ -1214,7 +1292,7 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
     const updated = [...questions];
     const opts = [...(updated[qIdx].options || [])];
     opts[optIdx] = newText;
-    updated[qIdx].options = opts;
+    updated[qIdx] = { ...updated[qIdx], options: opts };
     setQuestions(updated);
   };
 
@@ -1285,7 +1363,6 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
         isScheduled && availableUntil ? availableUntil : undefined,
       timeLimitMinutes: timeLimitMinutes || 15,
       shuffleQuestions: shuffleOnAttempt,
-      maxRetakes,
       allowQuestionNavigation,
       questions,
     });
@@ -2252,43 +2329,9 @@ export const AiQuizGenerator: React.FC<AiQuizGeneratorProps> = ({
               <span style={{ fontSize: '12px', color: '#64748b' }}>%</span>
             </div>
 
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-              }}
-            >
-              <span
-                style={{
-                  fontSize: '12.5px',
-                  fontWeight: 600,
-                  color: '#334155',
-                }}
-              >
-                Làm lại:
-              </span>
-              <input
-                type="number"
-                min={0}
-                max={99}
-                value={maxRetakes}
-                onChange={(e) =>
-                  setMaxRetakes(
-                    Math.min(99, Math.max(0, Number(e.target.value) || 0)),
-                  )
-                }
-                className="editor-form-input"
-                style={{
-                  width: '60px',
-                  padding: '4px 6px',
-                  textAlign: 'center',
-                }}
-              />
-              <span style={{ fontSize: '12px', color: '#64748b' }}>
-                lượt (0 = không giới hạn)
-              </span>
-            </div>
+            <span style={{ fontSize: '12.5px', color: '#334155' }}>
+              Mỗi học viên được nộp bài một lần.
+            </span>
 
             <label
               style={{

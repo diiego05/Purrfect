@@ -1,18 +1,19 @@
-import fs from 'fs';
-import path from 'path';
-import crypto from 'crypto';
 import { Response } from 'express';
 import jwt from 'jsonwebtoken';
 import multer from 'multer';
 import cloudinary from '../config/cloudinary';
 import { AuthRequest } from '../middlewares/auth';
-import { Conversation } from '../models/Conversation';
-import { DirectMessage } from '../models/DirectMessage';
+import {
+  CHAT_UPLOAD_DIR,
+  isCloudinaryConfigured,
+  storeChatAttachment,
+} from '../services/chatAttachmentService';
 import {
   ALLOWED_CHAT_IMAGE_MIMES,
   ALLOWED_CHAT_MIMES,
-  assertConversationAccess,
   ChatHttpError,
+  findAccessibleAttachment,
+  findAccessibleLocalAttachment,
   formatConversationDTO,
   getUserTotalUnreadCount,
   isTrustedCloudinaryUrl,
@@ -30,10 +31,6 @@ import {
 } from '../socket/chatSocket';
 
 // Lưu tệp chat riêng tư ngoài thư mục static /uploads để không bị truy cập ẩn danh
-const CHAT_UPLOAD_DIR = path.join(__dirname, '../../private_uploads/chat');
-
-const ALLOWED_IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif']);
-const ALLOWED_FILE_EXTENSIONS = new Set(['pdf', 'txt', 'doc', 'docx', 'zip']);
 
 export const chatUpload = multer({
   storage: multer.memoryStorage(),
@@ -77,13 +74,6 @@ const handleControllerError = (
     message: fallbackMessage,
   });
 };
-
-const isCloudinaryConfigured = (): boolean =>
-  Boolean(
-    (process.env.CLOUDINARY_NAME || process.env.CLOUDINARY_CLOUD_NAME) &&
-    (process.env.CLOUDINARY_KEY || process.env.CLOUDINARY_API_KEY) &&
-    (process.env.CLOUDINARY_SECRET || process.env.CLOUDINARY_API_SECRET),
-  );
 
 /**
  * GET /api/v1/chat/socket-token
@@ -326,92 +316,7 @@ export const uploadChatAttachment = async (
       res.status(401).json({ success: false, message: 'Chưa đăng nhập' });
       return;
     }
-    const file = req.file;
-    if (!file) {
-      res
-        .status(400)
-        .json({ success: false, message: 'Vui lòng chọn tệp cần tải lên' });
-      return;
-    }
-
-    const originalName = file.originalname || 'attachment';
-    const ext = originalName.split('.').pop()?.toLowerCase() || '';
-    const mime = (file.mimetype || '').toLowerCase();
-    const isValidImage =
-      ALLOWED_CHAT_IMAGE_MIMES.has(mime) && ALLOWED_IMAGE_EXTENSIONS.has(ext);
-    const isValidFile =
-      ALLOWED_CHAT_MIMES.has(mime) &&
-      !ALLOWED_CHAT_IMAGE_MIMES.has(mime) &&
-      ALLOWED_FILE_EXTENSIONS.has(ext);
-    if (!isValidImage && !isValidFile) {
-      res.status(400).json({
-        success: false,
-        message:
-          'Định dạng tệp không hợp lệ hoặc không khớp đuôi tệp. Chỉ chấp nhận ảnh (jpg, png, webp, gif) và tài liệu (pdf, doc, docx, txt, zip).',
-      });
-      return;
-    }
-
-    const isImage = isValidImage;
-    const fileType = isImage ? ('IMAGE' as const) : ('FILE' as const);
-
-    if (isCloudinaryConfigured()) {
-      const resourceType = isImage ? 'image' : 'raw';
-      const uploaded = await new Promise<{
-        secure_url: string;
-        public_id: string;
-        resource_type: string;
-      }>((resolve, reject) => {
-        const stream = cloudinary.uploader.upload_stream(
-          {
-            folder: 'purrfect/chat',
-            resource_type: resourceType,
-          },
-          (err, result) => {
-            if (err || !result) {
-              reject(err || new Error('Cloudinary upload failed'));
-              return;
-            }
-            resolve(result);
-          },
-        );
-        stream.end(file.buffer);
-      });
-
-      res.json({
-        success: true,
-        data: {
-          url: uploaded.secure_url,
-          fileName: originalName,
-          fileType,
-          mimeType: file.mimetype,
-          size: file.size,
-          cloudinaryPublicId: uploaded.public_id,
-          resourceType: uploaded.resource_type,
-        },
-      });
-      return;
-    }
-
-    // Fallback lưu tệp cục bộ khi môi trường local chưa cấu hình Cloudinary
-    await fs.promises.mkdir(CHAT_UPLOAD_DIR, { recursive: true });
-    const safeBase = originalName.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const diskName = `${crypto.randomUUID()}-${safeBase}`;
-    await fs.promises.writeFile(
-      path.join(CHAT_UPLOAD_DIR, diskName),
-      file.buffer,
-    );
-
-    res.json({
-      success: true,
-      data: {
-        url: `/api/v1/chat/files/${encodeURIComponent(diskName)}`,
-        fileName: originalName,
-        fileType,
-        mimeType: file.mimetype,
-        size: file.size,
-      },
-    });
+    res.json(await storeChatAttachment(req.file));
   } catch (err) {
     handleControllerError(res, err, 'Không thể tải tệp đính kèm lên');
   }
@@ -441,24 +346,11 @@ export const getChatAttachment = async (
       return;
     }
 
-    const msg = await DirectMessage.findById(messageId);
-    if (!msg || !msg.attachments || !msg.attachments[index]) {
-      res
-        .status(404)
-        .json({ success: false, message: 'Không tìm thấy tệp đính kèm' });
-      return;
-    }
-
-    const conv = await Conversation.findById(msg.conversationId);
-    if (!conv) {
-      res
-        .status(404)
-        .json({ success: false, message: 'Không tìm thấy cuộc trò chuyện' });
-      return;
-    }
-    assertConversationAccess(conv, req.user);
-
-    const attachment = msg.attachments[index];
+    const attachment = await findAccessibleAttachment(
+      messageId,
+      index,
+      req.user,
+    );
     const safeMime = ALLOWED_CHAT_MIMES.has(
       (attachment.mimeType || '').toLowerCase(),
     )
@@ -556,29 +448,9 @@ export const serveLocalChatFile = async (
       return;
     }
 
-    const encodedUrl = `/api/v1/chat/files/${encodeURIComponent(safeFileName)}`;
-    const rawUrl = `/api/v1/chat/files/${safeFileName}`;
-    const owningMsg = await DirectMessage.findOne({
-      'attachments.url': { $in: [encodedUrl, rawUrl] },
-    });
-    if (!owningMsg) {
-      res.status(404).json({
-        success: false,
-        message: 'Không tìm thấy tin nhắn chứa tệp này',
-      });
-      return;
-    }
-    const conv = await Conversation.findById(owningMsg.conversationId);
-    if (!conv) {
-      res
-        .status(404)
-        .json({ success: false, message: 'Không tìm thấy cuộc trò chuyện' });
-      return;
-    }
-    assertConversationAccess(conv, req.user);
-
-    const matchedAtt = owningMsg.attachments.find(
-      (a) => a.url === encodedUrl || a.url === rawUrl,
+    const matchedAtt = await findAccessibleLocalAttachment(
+      safeFileName,
+      req.user,
     );
     const safeMime =
       matchedAtt && ALLOWED_CHAT_MIMES.has(matchedAtt.mimeType.toLowerCase())

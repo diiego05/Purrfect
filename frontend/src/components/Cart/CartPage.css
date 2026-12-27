@@ -11,6 +11,29 @@
   padding: 0 24px;
 }
 
+.cart-page-item-checkbox {
+  width: 18px;
+  height: 18px;
+  margin: 0 14px 0 0;
+  accent-color: #111111;
+  flex: 0 0 auto;
+}
+
+.cart-page-select-all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: #26345a;
+  font-weight: 600;
+}
+
+.cart-page-select-all input {
+  width: 18px;
+  height: 18px;
+  accent-color: #111111;
+}
+
 /* Breadcrumb */
 .cart-breadcrumb {
   display: flex;

@@ -318,7 +318,18 @@ export const InstructorCoursesPage: React.FC<{ isCreatingNew: boolean }> = ({
         course={editingCourse}
         categories={categories}
         onClose={closeEditor}
-        onSuccess={(_updated, msg) => {
+        onSuccess={(updated, msg) => {
+          setCourses((previous) =>
+            previous.map((course) =>
+              course._id === updated._id
+                ? {
+                    ...course,
+                    price: updated.price,
+                    discountPrice: updated.discountPrice,
+                  }
+                : course,
+            ),
+          );
           setToastMsg(msg);
           closeEditor();
         }}
@@ -476,6 +487,12 @@ export const InstructorCoursesPage: React.FC<{ isCreatingNew: boolean }> = ({
               {courses
                 .slice((page - 1) * pageSize, page * pageSize)
                 .map((c) => {
+                  const salePrice =
+                    c.discountPrice &&
+                    c.discountPrice > 0 &&
+                    c.discountPrice < c.price
+                      ? c.discountPrice
+                      : null;
                   const categoryName =
                     typeof c.categoryId === 'object' && c.categoryId?.name
                       ? c.categoryId.name
@@ -575,12 +592,10 @@ export const InstructorCoursesPage: React.FC<{ isCreatingNew: boolean }> = ({
                         </div>
 
                         <div className="instructor-course-pricing">
-                          <span>
-                            {c.price <= 0 ? 'Miễn phí' : formatVND(c.price)}
-                          </span>
-                          {c.discountPrice && c.discountPrice > 0 && (
+                          <span>{formatVND(salePrice ?? c.price)}</span>
+                          {salePrice !== null && (
                             <span className="original">
-                              {formatVND(c.discountPrice)}
+                              {formatVND(c.price)}
                             </span>
                           )}
                           {c.badge && (

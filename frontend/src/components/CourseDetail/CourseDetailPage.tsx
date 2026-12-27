@@ -16,6 +16,7 @@ import { formatVND } from '../../utils/format';
 import { paymentApi } from '../../services/paymentApi';
 import { useCartWishlist } from '../../context/CartWishlistContext';
 import { reviewApi } from '../../services/reviewApi';
+import { toast } from '../../context/ToastContext';
 import type { CourseReviewItem, ReviewStats } from '../../types/review';
 import {
   IconlyFolder,
@@ -243,19 +244,21 @@ export const CourseDetailPage: FC<CourseDetailPageProps> = ({ slug }) => {
 
   // Giảng viên / Admin xóa phản hồi (Alternative Flow 4a2)
   const handleDeleteReply = async (reviewId: string) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa phản hồi này không?'))
-      return;
+    const confirmed = await toast.confirm(
+      'Bạn có chắc chắn muốn xóa phản hồi này không?',
+    );
+    if (!confirmed) return;
     try {
       const res = await reviewApi.deleteReviewReply(reviewId);
       if (res.success) {
         setReviewToastMsg('Đã xóa phản hồi đánh giá.');
         loadReviews();
       } else {
-        alert(res.message || 'Không thể xóa phản hồi.');
+        toast.error(res.message || 'Không thể xóa phản hồi.');
       }
     } catch (err) {
       console.error('[CourseDetailPage] Error deleting reply:', err);
-      alert('Lỗi kết nối khi xóa phản hồi.');
+      toast.error('Lỗi kết nối khi xóa phản hồi.');
     }
   };
 

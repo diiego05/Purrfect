@@ -1,3 +1,4 @@
+import { Course as CourseDomain, Enrollment } from '../domain/learning';
 import mongoose from 'mongoose';
 import { Course, ICourse } from '../models/Course';
 import Order from '../models/Order';
@@ -40,8 +41,12 @@ export const hasValidCourseEnrollment = async (
     status: 'PAID',
   }).lean();
 
-  if (paidOrder) return true;
-  if (blockedOrder) return false;
+  if (paidOrder || blockedOrder)
+    return Enrollment.isAccessible(
+      Boolean(paidOrder),
+      Boolean(blockedOrder),
+      false,
+    );
 
   const enrollInteraction = await UserInteraction.findOne({
     userId: userObjectId,
@@ -49,7 +54,7 @@ export const hasValidCourseEnrollment = async (
     actionType: 'ENROLL',
   }).lean();
 
-  return Boolean(enrollInteraction);
+  return Enrollment.isAccessible(false, false, Boolean(enrollInteraction));
 };
 
 /**
@@ -60,6 +65,7 @@ export const hasValidCourseEnrollment = async (
 export const computeCourseProgress = async (
   userId: string,
   courseInput: ICourse | Record<string, unknown> | string,
+  enrolledAt?: Date,
 ): Promise<CourseProgressResult> => {
   const course =
     typeof courseInput === 'string'
@@ -92,13 +98,13 @@ export const computeCourseProgress = async (
   const titleToKeyMap = new Map<string, string>();
   const validKeys = new Set<string>();
 
-  sections.forEach((sec, sIdx) => {
+  CourseDomain.modules(sections).forEach((sec, sIdx) => {
     const lectures = Array.isArray(sec.lectures) ? sec.lectures : [];
     lectures.forEach((lec, lIdx) => {
       const key = `${sIdx}-${lIdx}`;
       validKeys.add(key);
-      if (lec._id) {
-        idToKeyMap.set(String(lec._id), key);
+      if (lec.id) {
+        idToKeyMap.set(lec.id, key);
       }
       if (lec.title) {
         titleToKeyMap.set(lec.title.trim(), key);
@@ -127,7 +133,12 @@ export const computeCourseProgress = async (
     .sort({ createdAt: 1 })
     .lean();
 
-  const completedSet = new Set<string>();
+  const enrollment = new Enrollment(
+    userId,
+    String(course._id),
+    enrolledAt,
+    totalLectures,
+  );
 
   for (const pi of progressInteractions) {
     const meta = (pi.metadata || {}) as Record<string, unknown>;
@@ -163,7 +174,7 @@ export const computeCourseProgress = async (
       meta.isCompleted === false ||
       meta.completed === false
     ) {
-      completedSet.delete(resolvedKey);
+      enrollment.updateProgress(resolvedKey, false);
       continue;
     }
 
@@ -175,21 +186,25 @@ export const computeCourseProgress = async (
       (typeof meta.progressPercent === 'number' && meta.progressPercent >= 80);
 
     if (isCompleted) {
-      completedSet.add(resolvedKey);
+      enrollment.updateProgress(
+        resolvedKey,
+        true,
+        meta.lectureId ? String(meta.lectureId) : undefined,
+        typeof meta.lastWatchedSecond === 'number'
+          ? meta.lastWatchedSecond
+          : undefined,
+      );
     }
   }
 
-  const completedCount = completedSet.size;
-  const progressPercent = Math.min(
-    100,
-    Math.round((completedCount / totalLectures) * 100),
-  );
+  const completedCount = enrollment.progress.size;
+  const progressPercent = enrollment.progressPercent;
 
   return {
     totalLectures,
     completedCount,
-    completedKeys: Array.from(completedSet),
+    completedKeys: Array.from(enrollment.progress.keys()),
     progressPercent,
-    isCompleted100: totalLectures > 0 && completedCount >= totalLectures,
+    isCompleted100: enrollment.isCompleted(),
   };
 };

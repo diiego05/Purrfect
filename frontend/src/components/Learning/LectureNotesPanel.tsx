@@ -80,7 +80,8 @@ export const LectureNotesPanel: FC<Props> = ({
   };
 
   const remove = async (id: string) => {
-    if (!window.confirm('Xóa ghi chú này?')) return;
+    const confirmed = await toast.confirm('Xóa ghi chú này?');
+    if (!confirmed) return;
     try {
       await lectureNoteApi.remove(id);
       setNotes((current) => current.filter((note) => note._id !== id));

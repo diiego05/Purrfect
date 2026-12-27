@@ -11,7 +11,19 @@ import {
 } from '../controllers/paymentController';
 import { authenticateToken } from '../middlewares/auth';
 
+import { cartCheckout } from '../controllers/cartCheckout';
+import { pointWallet } from '../services/paymentService';
+
 const router = Router();
+router.get('/points', authenticateToken, async (req, res, next) => {
+  try {
+    const user = (req as typeof req & { user: { id: string } }).user;
+    res.set('Cache-Control', 'no-store').json(await pointWallet(user.id));
+  } catch (error) {
+    next(error);
+  }
+});
+router.post(['/cart/quote', '/cart/checkout'], authenticateToken, cartCheckout);
 
 // Khởi tạo thanh toán VNPAY (cần đăng nhập)
 router.post('/create-vnpay-url', authenticateToken, createPaymentUrl);

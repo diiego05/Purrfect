@@ -670,13 +670,13 @@ export const AdminRefundManagement: React.FC = () => {
                   <strong>{formatVND(selectedRefund.amount)}</strong> sẽ được tự
                   động quy đổi thành{' '}
                   <strong>
-                    {Math.floor(selectedRefund.amount / 1000).toLocaleString(
-                      'vi-VN',
-                    )}{' '}
+                    {(
+                      selectedRefund.orderId?.refundPoints ??
+                      Math.floor(selectedRefund.amount / 1000)
+                    ).toLocaleString('vi-VN')}{' '}
                     điểm PurrPoint
                   </strong>{' '}
-                  (tỷ lệ cấu hình: 1.000 VNĐ = 1 point) và cộng trực tiếp vào ví
-                  điểm của học viên.
+                  và cộng trực tiếp vào ví điểm của học viên.
                 </div>
               ) : (
                 <div className="adm-form-group">

@@ -40,6 +40,7 @@ export interface RefundRequestItem {
     _id: string;
     orderCode: string;
     amount: number;
+    refundPoints?: number;
     paymentMethod: string;
     createdAt: string;
   };

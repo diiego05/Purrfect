@@ -27,6 +27,7 @@ const mongo = spawn(
       ? 'C:/Program Files/MongoDB/Server/8.2/bin/mongod.exe'
       : 'mongod'),
   [
+    '--replSet', 'purrReal',
     '--dbpath',
     root,
     '--port',
@@ -41,12 +42,17 @@ const mongo = spawn(
   { windowsHide: true },
 );
 mongo.on('error', console.error);
-const client = new db.MongoClient(uri, { serverSelectionTimeoutMS: 20000 });
+const client = new db.MongoClient(uri, {directConnection:true, serverSelectionTimeoutMS: 20000 });
 try {
   await client.connect();
   const opts = await client.db('admin').command({ getCmdLineOpts: 1 });
   if (resolve(opts.parsed.storage.dbPath) !== root || mongo.exitCode !== null)
     throw Error('Wrong MongoDB instance');
+  await client.db('admin').command({replSetInitiate:{_id:'purrReal',members:[{_id:0,host:'127.0.0.1:27941'}]}});
+  for(let attempt=0;attempt<50;attempt++){
+    if((await client.db('admin').command({hello:1})).isWritablePrimary) break;
+    await pause(200);
+  }
   await Promise.all(
     [0, 1, 2].map(async (i) => {
       const port = 5391 + i,

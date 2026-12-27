@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { useCartWishlist } from '../../context/CartWishlistContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -12,20 +12,42 @@ import {
 import './CartPage.css';
 
 export const CartPage: React.FC = () => {
-  const { cartItems, cartCount, totalAmount, removeFromCart, clearCart } =
-    useCartWishlist();
+  const { cartItems, cartCount, removeFromCart, clearCart } = useCartWishlist();
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(
+    () =>
+      new Set(
+        cartItems.map((item) => item.courseId?._id || item.courseId?.id || ''),
+      ),
+  );
 
   const { navigate } = useAuth();
   const { language } = useLanguage();
 
   const handleCheckoutAll = () => {
-    if (cartItems.length > 0 && cartItems[0]?.courseId) {
-      const c = cartItems[0].courseId;
-      navigate(`/checkout/${c.slug || c._id}`);
-    } else {
-      navigate('/checkout');
-    }
+    sessionStorage.setItem(
+      'selectedCartCourseIds',
+      JSON.stringify([...selectedIds]),
+    );
+    navigate('/checkout');
   };
+
+  const selectedCount = selectedIds.size;
+  const allSelected =
+    cartItems.length > 0 && selectedCount === cartItems.length;
+  const selectedTotal = useMemo(
+    () =>
+      cartItems.reduce((sum, item) => {
+        const id = item.courseId?._id || item.courseId?.id || '';
+        if (!selectedIds.has(id)) return sum;
+        const c = item.courseId;
+        const price =
+          c.discountPrice && c.discountPrice > 0 && c.discountPrice < c.price
+            ? c.discountPrice
+            : c.price;
+        return sum + price;
+      }, 0),
+    [cartItems, selectedIds],
+  );
 
   const handleGoToCourse = (slug: string) => {
     navigate(`/courses/${slug}`);
@@ -105,6 +127,25 @@ export const CartPage: React.FC = () => {
           <div className="cart-page-layout-grid">
             {/* Cột trái: Danh sách khóa học */}
             <div className="cart-page-items-col">
+              <label className="cart-page-select-all">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  onChange={() =>
+                    setSelectedIds(
+                      allSelected
+                        ? new Set()
+                        : new Set(
+                            cartItems.map(
+                              (item) =>
+                                item.courseId?._id || item.courseId?.id || '',
+                            ),
+                          ),
+                    )
+                  }
+                />
+                <span>{language === 'vi' ? 'Chọn tất cả' : 'Select all'}</span>
+              </label>
               <ul className="cart-page-list">
                 {cartItems.map((item) => {
                   const c = item.courseId;
@@ -128,6 +169,20 @@ export const CartPage: React.FC = () => {
                       key={item._id || courseId}
                       className="cart-page-item-card"
                     >
+                      <input
+                        type="checkbox"
+                        className="cart-page-item-checkbox"
+                        checked={selectedIds.has(courseId)}
+                        onChange={() =>
+                          setSelectedIds((current) => {
+                            const next = new Set(current);
+                            if (next.has(courseId)) next.delete(courseId);
+                            else next.add(courseId);
+                            return next;
+                          })
+                        }
+                        aria-label={`Chọn ${c.title}`}
+                      />
                       <div
                         className="cart-page-item-thumb-box"
                         onClick={() => handleGoToCourse(c.slug)}
@@ -220,7 +275,7 @@ export const CartPage: React.FC = () => {
                       ? 'Số lượng khóa học:'
                       : 'Courses count:'}
                   </span>
-                  <span className="summary-value">{cartCount}</span>
+                  <span className="summary-value">{selectedCount}</span>
                 </div>
 
                 <div className="summary-price-line">
@@ -228,7 +283,7 @@ export const CartPage: React.FC = () => {
                     {language === 'vi' ? 'Tổng học phí:' : 'Subtotal:'}
                   </span>
                   <span className="summary-value">
-                    {formatVND(totalAmount)}
+                    {formatVND(selectedTotal)}
                   </span>
                 </div>
 
@@ -239,7 +294,7 @@ export const CartPage: React.FC = () => {
                     {language === 'vi' ? 'Tổng thanh toán:' : 'Total Amount:'}
                   </span>
                   <span className="summary-total-price">
-                    {formatVND(totalAmount)}
+                    {formatVND(selectedTotal)}
                   </span>
                 </div>
 
@@ -247,6 +302,7 @@ export const CartPage: React.FC = () => {
                   type="button"
                   className="cart-page-checkout-btn"
                   onClick={handleCheckoutAll}
+                  disabled={selectedCount === 0}
                 >
                   {language === 'vi'
                     ? 'Tiến hành thanh toán'

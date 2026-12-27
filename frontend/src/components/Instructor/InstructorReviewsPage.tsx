@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { reviewApi } from '../../services/reviewApi';
+import { toast } from '../../context/ToastContext';
 import type {
   CourseReviewItem,
   InstructorReviewsSummary,
@@ -193,9 +194,10 @@ export const InstructorReviewsPage: React.FC = () => {
 
   // Xóa phản hồi (Alternative Flow 4a2)
   const handleDeleteReply = async (reviewId: string) => {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa phản hồi này không?')) {
-      return;
-    }
+    const confirmed = await toast.confirm(
+      'Bạn có chắc chắn muốn xóa phản hồi này không?',
+    );
+    if (!confirmed) return;
 
     try {
       const res = await reviewApi.deleteReviewReply(reviewId);

@@ -218,14 +218,6 @@ export function showDirectConfirmModal(
   });
 }
 
-// Chặn hoàn toàn hộp thoại window.confirm mặc định của trình duyệt ("localhost:5173 cho biết")
-if (typeof window !== 'undefined') {
-  window.confirm = (msg?: string) => {
-    showDirectConfirmModal(String(msg || ''));
-    return false;
-  };
-}
-
 let globalShowToast: ToastHandler | null = null;
 let globalShowModal: ModalHandler | null = null;
 
@@ -400,26 +392,7 @@ export const ToastProvider: FC<{ children: ReactNode }> = ({ children }) => {
     globalShowToast = showToast;
     globalShowModal = showModal;
 
-    // Chặn hoàn toàn window.alert mặc định ("localhost:5173 cho biết")
-    const originalAlert = window.alert;
-    window.alert = (msg?: unknown) => {
-      const text = String(msg ?? '');
-      // Tự động phân loại dựa trên nội dung câu thông báo
-      if (/thành công|hoàn tất|đã tạo|đã lưu|sao chép|được duyệt/i.test(text)) {
-        if (/ai|quiz|trắc nghiệm/i.test(text)) {
-          showToast(text, 'ai', 'Purrfect AI');
-        } else {
-          showToast(text, 'success', 'Thành công');
-        }
-      } else if (/lỗi|thất bại|không thể|vui lòng/i.test(text)) {
-        showToast(text, 'error', 'Thông báo lỗi');
-      } else {
-        showToast(text, 'info', 'Thông báo');
-      }
-    };
-
     return () => {
-      window.alert = originalAlert;
       globalShowToast = null;
       globalShowModal = null;
     };

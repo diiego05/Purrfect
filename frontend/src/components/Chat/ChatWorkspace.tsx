@@ -326,16 +326,58 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
     showToast,
   ]);
 
-  // Tách join/leave room Socket riêng để reconnect không xóa/tải lại lịch sử tin nhắn
+  const supportChannel =
+    activeConversation?.conversationType === 'SUPPORT' &&
+    user?.role !== 'ADMIN';
+  const peerKey = supportChannel
+    ? 'ADMIN_SUPPORT'
+    : activeConversation?.peer._id;
+  type Presence = { key: string; online: boolean; lastSeenAt: string | null };
+  const [presence, setPresence] = useState<
+    (Presence & { session: string }) | null
+  >(null);
+  const session = `${socket?.id}:${selectedConvId}`;
+  const peer =
+    presence?.session === session && presence.key === peerKey ? presence : null;
+  const presenceText = !isConnected
+    ? 'Đang kết nối lại…'
+    : !peer
+      ? 'Chưa rõ trạng thái'
+      : peer.online
+        ? 'Trực tuyến'
+        : peer.lastSeenAt
+          ? 'Hoạt động lần cuối lúc ' +
+            new Date(peer.lastSeenAt).toLocaleString('vi-VN', {
+              hour: '2-digit',
+              minute: '2-digit',
+              day: '2-digit',
+              month: '2-digit',
+              year: 'numeric',
+            })
+          : 'Ngoại tuyến';
+
   useEffect(() => {
     if (!selectedConvId || !socket || !isConnected) return;
+    const receivedUpdates = new Set<string>();
+    const update = (data: Presence) => {
+      receivedUpdates.add(data.key);
+      setPresence({ ...data, session });
+    };
+    const snapshot = (data: Presence) => {
+      if (!receivedUpdates.has(data.key)) setPresence({ ...data, session });
+    };
+    socket.on('chat:presence', update);
+    socket.on('chat:presence:snapshot', snapshot);
     socket.emit('chat:conversation:join', { conversationId: selectedConvId });
     return () => {
-      socket.emit('chat:conversation:leave', {
-        conversationId: selectedConvId,
-      });
+      socket.off('chat:presence', update);
+      socket.off('chat:presence:snapshot', snapshot);
+      if (socket.connected)
+        socket.emit('chat:conversation:leave', {
+          conversationId: selectedConvId,
+        });
     };
-  }, [selectedConvId, socket, isConnected]);
+  }, [selectedConvId, socket, isConnected, session]);
 
   // Real-time Socket listeners
   useEffect(() => {
@@ -848,10 +890,10 @@ export const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({
                       {' • '}
                       <span
                         className={`chat-conn-dot ${
-                          isConnected ? 'online' : 'offline'
+                          isConnected && peer?.online ? 'online' : 'offline'
                         }`}
                       >
-                        {isConnected ? 'Trực tuyến' : 'Đang kết nối lại...'}
+                        {presenceText}
                       </span>
                     </p>
                   </div>

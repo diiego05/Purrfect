@@ -17,6 +17,7 @@ export interface DirectCheckoutPayload {
 }
 
 export interface DirectCheckoutResponse {
+  balance?: number;
   success: boolean;
   isEnrolled?: boolean;
   message?: string;
@@ -80,6 +81,34 @@ export interface ValidateCouponResponse {
 }
 
 export const paymentApi = {
+  async pointWallet() {
+    const res = await authFetch('/api/payment/points');
+    if (!res.ok) throw new Error('Không thể tải PurrPoint.');
+    return parseJsonSafe<{ balance: number; rate: number }>(res);
+  },
+  async cart(
+    action: 'quote' | 'checkout',
+    body: {
+      courseIds: string[];
+      couponCode?: string;
+      paymentMethod?: string;
+      expectedAmount?: number;
+    },
+  ) {
+    const res = await authFetch('/api/payment/cart/' + action, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    return parseJsonSafe<{
+      success: boolean;
+      finalAmount: number;
+      discountAmount: number;
+      requiredPoints: number;
+      balance?: number;
+      paymentUrl?: string;
+      message?: string;
+    }>(res, 'Không thể xử lý giỏ hàng');
+  },
   /**
    * Tạo URL thanh toán VNPAY (hoặc đăng ký ngay nếu miễn phí)
    */

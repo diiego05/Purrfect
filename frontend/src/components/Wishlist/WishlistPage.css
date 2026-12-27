@@ -1,6 +1,5 @@
 /* Wishlist Page Layout */
 .wishlist-page-wrapper {
-  background-color: #f8fafc;
   min-height: calc(100vh - 160px);
   padding: 32px 0 64px 0;
 }

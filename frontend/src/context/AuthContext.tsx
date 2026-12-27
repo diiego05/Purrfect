@@ -115,9 +115,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   };
 
-  const updateUser = (updatedData: Partial<User>) => {
+  const updateUser = React.useCallback((updatedData: Partial<User>) => {
     setUser((prev) => (prev ? { ...prev, ...updatedData } : null));
-  };
+  }, []);
 
   const refreshUser = async () => {
     try {

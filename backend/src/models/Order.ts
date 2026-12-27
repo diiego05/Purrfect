@@ -10,6 +10,9 @@ export interface IOrder extends Document {
   orderCode: string;
   userId: mongoose.Types.ObjectId;
   courseId: mongoose.Types.ObjectId;
+  sellerOrderId?: mongoose.Types.ObjectId;
+  refundPoints?: number;
+  couponReserved?: boolean;
   amount: number;
   originalAmount: number;
   discountAmount: number;
@@ -51,6 +54,9 @@ const orderSchema = new Schema<IOrder>(
       required: true,
       index: true,
     },
+    sellerOrderId: { type: Schema.Types.ObjectId, index: true },
+    refundPoints: Number,
+    couponReserved: Boolean,
     amount: {
       type: Number,
       required: true,

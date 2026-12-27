@@ -12,7 +12,7 @@ body
         [placeholder*='Tìm']
       ):not([placeholder*='Search']),
     select,
-    textarea,
+    textarea:not(.chatbot-input),
     [class*='card'],
     [class*='box'],
     [class*='panel'],

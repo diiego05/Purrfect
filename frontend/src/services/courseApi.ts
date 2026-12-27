@@ -95,7 +95,8 @@ export const fetchCategories = async (
 export interface FetchCoursesParams {
   category?: string;
   search?: string;
-  sort?: 'newest' | 'popular' | 'rating' | 'price-low' | 'price-high';
+  sort?:
+    'relevance' | 'newest' | 'popular' | 'rating' | 'price-low' | 'price-high';
   page?: number;
   limit?: number;
 }

@@ -1,3 +1,4 @@
+import { allowedBrowserOrigin } from '../config/origins';
 import http from 'http';
 import jwt from 'jsonwebtoken';
 import { Server, Socket } from 'socket.io';
@@ -148,23 +149,11 @@ export const emitMessagesReadEvent = async (params: {
 
 export const initChatSocket = (httpServer: http.Server): Server => {
   const io = new Server(httpServer, {
+    allowRequest: (request, done) =>
+      done(null, allowedBrowserOrigin(request.headers.origin)),
     cors: {
-      origin: (origin, callback) => {
-        if (!origin) return callback(null, true);
-        const allowed = [
-          process.env.CLIENT_URL || 'http://localhost:5173',
-          'http://localhost:5173',
-          'http://127.0.0.1:5173',
-        ];
-        if (
-          allowed.includes(origin) ||
-          origin.endsWith('.vercel.app') ||
-          process.env.NODE_ENV !== 'production'
-        ) {
-          return callback(null, true);
-        }
-        return callback(null, true);
-      },
+      origin: (origin, callback) =>
+        callback(null, allowedBrowserOrigin(origin)),
       credentials: true,
     },
   });
@@ -197,6 +186,32 @@ export const initChatSocket = (httpServer: http.Server): Server => {
     }
   });
 
+  const supportKey = 'ADMIN_SUPPORT';
+  const roomFor = (key: string) =>
+    key === supportKey ? 'admins:support' : `user:${key}`;
+  const online = (key: string) => io.sockets.adapter.rooms.has(roomFor(key));
+  const pendingSeen = new Map<string, Date>();
+
+  function publish(key: string, lastSeenAt: Date | null) {
+    io.to(`presence:${key}`).emit('chat:presence', {
+      key,
+      online: online(key),
+      lastSeenAt,
+    });
+  }
+
+  async function lastSeen(key: string) {
+    if (online(key)) return null;
+    if (pendingSeen.has(key)) return pendingSeen.get(key);
+    const filter =
+      key === supportKey ? { role: 'ADMIN' as const } : { _id: key };
+    const peer = await User.findOne(filter)
+      .select('+lastChatSeenAt')
+      .sort({ lastChatSeenAt: -1 })
+      .lean();
+    return peer?.lastChatSeenAt ?? null;
+  }
+
   io.on('connection', (socket: AuthenticatedSocket) => {
     const user = socket.data.user;
     if (!user) {
@@ -208,6 +223,40 @@ export const initChatSocket = (httpServer: http.Server): Server => {
     socket.join(`user:${userIdStr}`);
     if (user.role === 'ADMIN') {
       socket.join('admins:support');
+    }
+
+    const keys = user.role === 'ADMIN' ? [userIdStr, supportKey] : [userIdStr];
+    for (const key of keys) {
+      if (io.sockets.adapter.rooms.get(roomFor(key))?.size === 1)
+        publish(key, null);
+    }
+    socket.on('disconnect', () => {
+      const at = new Date();
+      for (const key of keys) {
+        if (online(key)) continue;
+        pendingSeen.set(key, at);
+        publish(key, at);
+      }
+      if (online(userIdStr)) return;
+      void User.updateOne(
+        { _id: userIdStr },
+        { $max: { lastChatSeenAt: at } },
+        { timestamps: false },
+      )
+        .exec()
+        .catch((error) => console.error('Chat presence write failed', error))
+        .finally(() => {
+          for (const key of keys) {
+            if (pendingSeen.get(key) === at) pendingSeen.delete(key);
+          }
+        });
+    });
+
+    // Only watch the peer resolved from an authorized conversation.
+    let watching: { id: string; key?: string } | undefined;
+    function stopWatching() {
+      if (watching?.key) void socket.leave(`presence:${watching.key}`);
+      watching = undefined;
     }
 
     socket.on(
@@ -222,6 +271,9 @@ export const initChatSocket = (httpServer: http.Server): Server => {
             ack?.({ success: false, message: 'ID hội thoại không hợp lệ' });
             return;
           }
+          stopWatching();
+          const watch: { id: string; key?: string } = { id: convId };
+          watching = watch;
           const freshUser = await User.findById(userIdStr);
           if (!freshUser || freshUser.status === 'BLOCKED') {
             ack?.({ success: false, message: 'Tài khoản của bạn đã bị khóa' });
@@ -239,7 +291,30 @@ export const initChatSocket = (httpServer: http.Server): Server => {
             return;
           }
           assertConversationAccess(conv, freshUser);
+          if (!socket.connected || watching !== watch) return;
           await socket.join(`conv:${convId}`);
+          const key =
+            conv.conversationType === 'SUPPORT'
+              ? freshUser.role === 'ADMIN'
+                ? conv.supportRequesterId?.toString()
+                : supportKey
+              : conv.participants.map(String).find((id) => id !== userIdStr);
+          if (key && watching === watch && socket.connected) {
+            watch.key = key;
+            await socket.join(`presence:${key}`);
+            // Subscribe before reading so a live transition wins over a slow snapshot.
+            void lastSeen(key)
+              .catch(() => null)
+              .then((lastSeenAt) => {
+                if (watching === watch && socket.connected) {
+                  socket.emit('chat:presence:snapshot', {
+                    key,
+                    online: online(key),
+                    lastSeenAt: online(key) ? null : lastSeenAt,
+                  });
+                }
+              });
+          }
           ack?.({ success: true });
         } catch (err: unknown) {
           const msg =
@@ -255,6 +330,7 @@ export const initChatSocket = (httpServer: http.Server): Server => {
       'chat:conversation:leave',
       async (payload: { conversationId?: string }) => {
         if (isValidObjectIdString(payload?.conversationId)) {
+          if (watching?.id === payload.conversationId) stopWatching();
           await socket.leave(`conv:${payload.conversationId}`);
         }
       },

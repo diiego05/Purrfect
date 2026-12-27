@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
-import Banner from '../models/Banner';
-import { recordAuditLog } from '../utils/auditLogger';
+
+import * as bannerService from '../services/bannerService';
+import { ServiceError } from '../utils/ServiceError';
 
 type AuthRequest = Request & { user?: { id: string } };
 
@@ -10,11 +11,13 @@ export const getActiveBanners = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const banners = await Banner.find({ isActive: true }).sort({
-      orderIndex: 1,
-    });
-    res.json({ banners });
-  } catch {
+    const result = await bannerService.getActiveBanners();
+    res.status(200).json(result);
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      res.status(error.status).json(error.details);
+      return;
+    }
     res.status(500).json({ message: 'Lỗi server khi lấy danh sách banner.' });
   }
 };
@@ -25,9 +28,13 @@ export const getAllBanners = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const banners = await Banner.find().sort({ orderIndex: 1 });
-    res.json({ banners });
-  } catch {
+    const result = await bannerService.getAllBanners();
+    res.status(200).json(result);
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      res.status(error.status).json(error.details);
+      return;
+    }
     res.status(500).json({ message: 'Lỗi server khi lấy danh sách banner.' });
   }
 };
@@ -38,47 +45,13 @@ export const createBanner = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const { imageUrl, title, linkUrl, orderIndex, isActive } = req.body as {
-      imageUrl: string;
-      title?: string;
-      linkUrl?: string;
-      orderIndex?: number;
-      isActive?: boolean;
-    };
-
-    if (!imageUrl || !imageUrl.trim()) {
-      res.status(400).json({ message: 'URL hình ảnh không được để trống.' });
+    const result = await bannerService.createBanner(req.user, req.body, req.ip);
+    res.status(201).json(result);
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      res.status(error.status).json(error.details);
       return;
     }
-
-    // Determine next orderIndex if not provided
-    let order = orderIndex;
-    if (order === undefined || order === null) {
-      const lastBanner = await Banner.findOne().sort({ orderIndex: -1 });
-      order = lastBanner ? lastBanner.orderIndex + 1 : 0;
-    }
-
-    const banner = new Banner({
-      imageUrl: imageUrl.trim(),
-      title: title?.trim() || '',
-      linkUrl: linkUrl?.trim() || '',
-      orderIndex: order,
-      isActive: isActive !== undefined ? isActive : true,
-    });
-
-    await banner.save();
-
-    await recordAuditLog({
-      adminId: req.user?.id || 'unknown',
-      action: 'CREATE_BANNER',
-      targetType: 'Banner',
-      targetId: String(banner._id),
-      details: { title: banner.title, imageUrl: banner.imageUrl },
-      ipAddress: req.ip || '',
-    });
-
-    res.status(201).json({ message: 'Tạo banner thành công.', banner });
-  } catch {
     res.status(500).json({ message: 'Lỗi server khi tạo banner.' });
   }
 };
@@ -89,40 +62,18 @@ export const updateBanner = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const { id } = req.params;
-    const { imageUrl, title, linkUrl, orderIndex, isActive } = req.body as {
-      imageUrl?: string;
-      title?: string;
-      linkUrl?: string;
-      orderIndex?: number;
-      isActive?: boolean;
-    };
-
-    const banner = await Banner.findById(id);
-    if (!banner) {
-      res.status(404).json({ message: 'Không tìm thấy banner.' });
+    const result = await bannerService.updateBanner(
+      req.user,
+      req.params,
+      req.body,
+      req.ip,
+    );
+    res.status(200).json(result);
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      res.status(error.status).json(error.details);
       return;
     }
-
-    if (imageUrl !== undefined) banner.imageUrl = imageUrl.trim();
-    if (title !== undefined) banner.title = title.trim();
-    if (linkUrl !== undefined) banner.linkUrl = linkUrl.trim();
-    if (orderIndex !== undefined) banner.orderIndex = orderIndex;
-    if (isActive !== undefined) banner.isActive = isActive;
-
-    await banner.save();
-
-    await recordAuditLog({
-      adminId: req.user?.id || 'unknown',
-      action: 'UPDATE_BANNER',
-      targetType: 'Banner',
-      targetId: String(banner._id),
-      details: { title: banner.title },
-      ipAddress: req.ip || '',
-    });
-
-    res.json({ message: 'Cập nhật banner thành công.', banner });
-  } catch {
     res.status(500).json({ message: 'Lỗi server khi cập nhật banner.' });
   }
 };
@@ -133,24 +84,17 @@ export const deleteBanner = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const { id } = req.params;
-    const banner = await Banner.findByIdAndDelete(id);
-    if (!banner) {
-      res.status(404).json({ message: 'Không tìm thấy banner.' });
+    const result = await bannerService.deleteBanner(
+      req.user,
+      req.params,
+      req.ip,
+    );
+    res.status(200).json(result);
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      res.status(error.status).json(error.details);
       return;
     }
-
-    await recordAuditLog({
-      adminId: req.user?.id || 'unknown',
-      action: 'DELETE_BANNER',
-      targetType: 'Banner',
-      targetId: String(id),
-      details: { title: banner.title },
-      ipAddress: req.ip || '',
-    });
-
-    res.json({ message: 'Xóa banner thành công.' });
-  } catch {
     res.status(500).json({ message: 'Lỗi server khi xóa banner.' });
   }
 };
@@ -161,30 +105,17 @@ export const toggleBanner = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const { id } = req.params;
-    const banner = await Banner.findById(id);
-    if (!banner) {
-      res.status(404).json({ message: 'Không tìm thấy banner.' });
+    const result = await bannerService.toggleBanner(
+      req.user,
+      req.params,
+      req.ip,
+    );
+    res.status(200).json(result);
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      res.status(error.status).json(error.details);
       return;
     }
-
-    banner.isActive = !banner.isActive;
-    await banner.save();
-
-    await recordAuditLog({
-      adminId: req.user?.id || 'unknown',
-      action: 'TOGGLE_BANNER',
-      targetType: 'Banner',
-      targetId: String(banner._id),
-      details: { isActive: banner.isActive },
-      ipAddress: req.ip || '',
-    });
-
-    res.json({
-      message: `Banner đã được ${banner.isActive ? 'kích hoạt' : 'tắt'} thành công.`,
-      banner,
-    });
-  } catch {
     res
       .status(500)
       .json({ message: 'Lỗi server khi thay đổi trạng thái banner.' });
@@ -197,26 +128,13 @@ export const reorderBanners = async (
   res: Response,
 ): Promise<void> => {
   try {
-    const { orders } = req.body as {
-      orders: Array<{ id: string; orderIndex: number }>;
-    };
-
-    if (!Array.isArray(orders) || orders.length === 0) {
-      res.status(400).json({ message: 'Dữ liệu sắp xếp không hợp lệ.' });
+    const result = await bannerService.reorderBanners(req.body);
+    res.status(200).json(result);
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      res.status(error.status).json(error.details);
       return;
     }
-
-    const bulkOps = orders.map((item) => ({
-      updateOne: {
-        filter: { _id: item.id },
-        update: { $set: { orderIndex: item.orderIndex } },
-      },
-    }));
-
-    await Banner.bulkWrite(bulkOps);
-
-    res.json({ message: 'Sắp xếp banner thành công.' });
-  } catch {
     res.status(500).json({ message: 'Lỗi server khi sắp xếp banner.' });
   }
 };

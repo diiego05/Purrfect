@@ -50,7 +50,7 @@ export const aiChatApi = {
       });
 
       if (!response.ok) {
-        let errMessage = 'Không thể kết nối đến Trợ lý AI.';
+        let errMessage = `Trợ lý AI không phản hồi (HTTP ${response.status}). Vui lòng thử lại.`;
         try {
           const errData = await response.json();
           if (errData.message) errMessage = errData.message;
@@ -72,7 +72,12 @@ export const aiChatApi = {
 
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          callbacks.onError(
+            'Kết nối bị ngắt trước khi trả lời xong. Vui lòng thử lại.',
+          );
+          return;
+        }
 
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n\n');
@@ -91,8 +96,10 @@ export const aiChatApi = {
                   suggestedCourses: parsed.suggestedCourses || [],
                   quota: parsed.quota,
                 });
+                return;
               } else if (parsed.type === 'error') {
                 callbacks.onError(parsed.message || 'Lỗi xử lý phản hồi.');
+                return;
               }
             } catch {
               // Bỏ qua lỗi parse của chunk

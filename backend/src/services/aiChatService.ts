@@ -1,8 +1,26 @@
+import { ChatMessage, saveMessage } from '../models/ChatMessage';
 import { Course } from '../models/Course';
 import { Category } from '../models/Category';
 import SystemConfig from '../models/SystemConfig';
 
 // ────────────── Kiến thức nền tảng (Platform Knowledge Base) ──────────────
+
+async function publishedChatCourses() {
+  const courses = await Course.find({ status: 'PUBLISHED', isDeleted: false })
+    .select('title shortDescription level price discountPrice slug')
+    .lean();
+  return courses.map((course) => ({
+    course_id: String(course._id),
+    title: course.title,
+    short_description: course.shortDescription,
+    level: course.level,
+    price:
+      course.discountPrice && course.discountPrice > 0
+        ? course.discountPrice
+        : course.price,
+    slug: course.slug,
+  }));
+}
 
 /**
  * Xây dựng cơ sở tri thức từ các khóa học đang công khai và chính sách hệ thống.
@@ -135,10 +153,11 @@ const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000';
  */
 async function callPythonRAGService(
   userMessage: string,
-  courseId?: string,
+  courseId?: string | null,
 ): Promise<AiChatResponse | null> {
   try {
     const controller = new AbortController();
+    const courses = await publishedChatCourses();
     const timeout = setTimeout(() => controller.abort(), 2000);
 
     const res = await fetch(`${AI_SERVICE_URL}/ai/v1/rag/query`, {
@@ -147,6 +166,7 @@ async function callPythonRAGService(
       body: JSON.stringify({
         courseId: courseId || null,
         userPrompt: userMessage,
+        courses,
       }),
       signal: controller.signal,
     });
@@ -177,8 +197,10 @@ async function callPythonRAGService(
  */
 export async function chat(
   userMessage: string,
-  courseId?: string,
+  courseId?: string | null,
 ): Promise<AiChatResponse> {
+  const help = couponHelp(userMessage);
+  if (help) return help;
   // 1. Thử gọi Python AI Service (RAG) trước theo kiến trúc phân tầng 3.2.21
   const pythonResponse = await callPythonRAGService(userMessage, courseId);
   if (pythonResponse) {
@@ -209,28 +231,95 @@ export async function chat(
  */
 export async function* streamChat(
   userMessage: string,
-  courseId?: string,
+  courseId?: string | null,
 ): AsyncGenerator<{
   type: 'token' | 'done';
   token?: string;
   suggestedCourses?: AiChatResponse['suggestedCourses'];
 }> {
-  const fullResponse = await chat(userMessage, courseId);
-
-  // Tách từ theo khoảng trắng giữ nguyên định dạng
-  const tokens = fullResponse.message.split(/(\s+)/);
-
-  for (const token of tokens) {
-    if (token) {
-      yield { type: 'token', token };
-      // Delay 15ms mô phỏng streaming token tự nhiên
-      await new Promise((resolve) => setTimeout(resolve, 15));
+  const help = couponHelp(userMessage);
+  if (help) {
+    yield { type: 'token', token: help.message };
+    yield { type: 'done', suggestedCourses: [] };
+    return;
+  }
+  let answer = '';
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const response = await fetch(AI_SERVICE_URL + '/ai/v1/rag/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userPrompt: userMessage,
+        courseId,
+        courses: await publishedChatCourses(),
+      }),
+      signal: controller.signal,
+    });
+    if (!response.ok || !response.body)
+      throw new Error('RAG stream unavailable');
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let finished = false;
+    while (!finished) {
+      const { done, value } = await reader.read();
+      if (done) throw new Error('Incomplete RAG stream');
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const part = JSON.parse(line);
+        if (part.done) {
+          finished = true;
+          break;
+        }
+        if (typeof part.text === 'string' && part.text) {
+          answer += part.text;
+          yield { type: 'token', token: part.text };
+        }
+      }
+    }
+  } catch (error) {
+    if (answer) throw error;
+  } finally {
+    clearTimeout(timer);
+    controller.abort();
+  }
+  if (!answer) {
+    const knowledge = await buildKnowledgeBase();
+    if (process.env.GEMINI_API_KEY) {
+      try {
+        const { GoogleGenerativeAI } = await import('@google/generative-ai');
+        const model = new GoogleGenerativeAI(
+          process.env.GEMINI_API_KEY,
+        ).getGenerativeModel({ model: 'gemini-3.8-flash' });
+        const response = await model.generateContentStream(
+          `${SYSTEM_PROMPT}\n${knowledge}\n${userMessage}`,
+        );
+        for await (const chunk of response.stream) {
+          const token = chunk.text();
+          if (token) {
+            answer += token;
+            yield { type: 'token', token };
+          }
+        }
+      } catch (error) {
+        if (answer) throw error;
+      }
+    }
+    if (!answer) {
+      const result = await ruleBasedResponse(knowledge, userMessage);
+      yield { type: 'token', token: result.message };
+      yield { type: 'done', suggestedCourses: result.suggestedCourses };
+      return;
     }
   }
-
   yield {
     type: 'done',
-    suggestedCourses: fullResponse.suggestedCourses,
+    suggestedCourses: await extractMentionedCourses(answer),
   };
 }
 
@@ -310,6 +399,21 @@ async function callGeminiApi(
   return {
     message: responseText,
     suggestedCourses,
+  };
+}
+
+function couponHelp(message: string): AiChatResponse | undefined {
+  const query = removeDiacritics(message.trim()).replace(/\s+/g, ' ');
+  if (
+    !/^(?:cach |huong dan )?(?:su dung|dung|nhap|ap dung) (?:ma giam gia|coupon|voucher)(?: nhu the nao| o dau)?[?.!]*$/.test(
+      query,
+    )
+  )
+    return;
+  return {
+    message:
+      'Ở trang **Thanh toán đơn hàng**, nhập mã vào ô **Mã giảm giá** rồi nhấn **Áp dụng**. Kiểm tra số tiền được giảm và tổng cần trả trước khi thanh toán.\n\nNếu mã không dùng được, hãy kiểm tra hạn sử dụng, số lượt còn lại, khóa học áp dụng và giá trị đơn tối thiểu.',
+    suggestedCourses: [],
   };
 }
 
@@ -754,4 +858,79 @@ export function getQuickSuggestions(): string[] {
     'Gợi ý lộ trình học lập trình',
     'Cách sử dụng mã giảm giá',
   ];
+}
+
+export async function answerStudent(
+  studentId: string | null,
+  courseId: string | null,
+  userPrompt: string,
+) {
+  // Bước 1: saveMessage(studentId, courseId, role = 'USER', prompt = userPrompt)
+  await saveMessage({
+    studentId,
+    courseId,
+    role: 'USER',
+    prompt: userPrompt,
+  });
+
+  // Gọi RAG Service (không giới hạn lượt hỏi / token)
+  const aiResponse = await chat(userPrompt, courseId);
+
+  // Bước 2: saveMessage(studentId, courseId, role = 'ASSISTANT', responseText)
+  await saveMessage({
+    studentId,
+    courseId,
+    role: 'ASSISTANT',
+    prompt: aiResponse.message,
+  });
+
+  return aiResponse;
+}
+
+export async function openStudentChatStream(
+  studentId: string | null,
+  courseId: string | null,
+  userPrompt: string,
+) {
+  // Bước 1: saveMessage(studentId, courseId, role = 'USER', prompt = userPrompt)
+  await saveMessage({
+    studentId,
+    courseId,
+    role: 'USER',
+    prompt: userPrompt,
+  });
+
+  return persistedAnswerStream(studentId, courseId, userPrompt);
+}
+async function* persistedAnswerStream(
+  studentId: string | null,
+  courseId: string | null,
+  userPrompt: string,
+) {
+  let text = '';
+  for await (const chunk of streamChat(userPrompt, courseId)) {
+    if (chunk.type === 'token') text += chunk.token;
+    if (chunk.type === 'done')
+      await saveMessage({
+        studentId,
+        courseId,
+        role: 'ASSISTANT',
+        prompt: text,
+      });
+    yield chunk;
+  }
+}
+
+export async function studentChatHistory(studentId: string, courseId: unknown) {
+  const filter: Record<string, unknown> = { studentId: studentId };
+  if (courseId) {
+    filter.courseId = courseId;
+  }
+
+  const messages = await ChatMessage.find(filter)
+    .sort({ createdAt: 1 })
+    .limit(50)
+    .lean();
+
+  return messages;
 }

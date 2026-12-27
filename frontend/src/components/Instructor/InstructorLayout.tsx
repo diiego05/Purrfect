@@ -1,6 +1,7 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useChat } from '../../context/ChatContext';
+import { toast } from '../../context/ToastContext';
 import { discussionApi } from '../../services/discussionApi';
 import type { NotificationItem } from '../../types/discussion';
 import {
@@ -28,6 +29,7 @@ interface InstructorLayoutProps {
     | 'courses'
     | 'analytics'
     | 'students'
+    | 'grading'
     | 'reviews'
     | 'withdrawals'
     | 'refunds'
@@ -97,7 +99,7 @@ export const InstructorLayout: React.FC<InstructorLayoutProps> = ({
       setIsNotificationBellOpen(false);
       navigate(`/learning/${encodeURIComponent(slug)}?${params}`);
     } else {
-      window.alert('Không tìm thấy bài giảng của thông báo này.');
+      toast.warning('Không tìm thấy bài giảng của thông báo này.');
       return;
     }
     if (notification.isRead) return;

@@ -63,12 +63,7 @@ export const CartDrawer: React.FC = () => {
 
   const handleCheckoutAll = () => {
     closeCart();
-    if (cartItems.length > 0 && cartItems[0]?.courseId) {
-      const c = cartItems[0].courseId;
-      navigate(`/checkout/${c.slug || c._id}`);
-    } else {
-      navigate('/checkout');
-    }
+    navigate('/checkout');
   };
 
   return (

@@ -4,12 +4,16 @@ export interface ICartItem extends Document {
   _id: mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
   courseId: mongoose.Types.ObjectId;
+  reservedUntil?: Date;
+  reservationCode?: string;
   createdAt: Date;
   updatedAt: Date;
 }
 
 const cartItemSchema = new Schema<ICartItem>(
   {
+    reservationCode: String,
+    reservedUntil: Date,
     userId: {
       type: Schema.Types.ObjectId,
       ref: 'User',

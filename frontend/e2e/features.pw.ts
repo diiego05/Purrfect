@@ -454,6 +454,10 @@ for (const [role, cases] of Object.entries(groups)) {
                     ],
                   },
                 });
+              if (code === 'QUIZ-01' && p.startsWith('/api/quiz-results/'))
+                return reply({
+                  data: p.endsWith('/start') ? { id, attempt: 1 } : [],
+                });
               if (p === '/api/courses/qa' && code === 'QUIZ-01') {
                 const quizData = {
                   title: 'Quiz QA',

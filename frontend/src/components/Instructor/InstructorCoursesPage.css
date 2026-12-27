@@ -593,6 +593,7 @@
 /* Editor Tabs Bar */
 .editor-tabs-nav {
   display: flex;
+  flex-wrap: wrap;
   border-bottom: 1px solid #e2e8f0;
   background: #f8fafc;
   padding: 0 24px;

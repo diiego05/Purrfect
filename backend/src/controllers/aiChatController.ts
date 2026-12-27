@@ -1,10 +1,10 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middlewares/auth';
-import { ChatMessage, saveMessage } from '../models/ChatMessage';
 import {
-  chat,
-  streamChat,
+  answerStudent,
   getQuickSuggestions,
+  openStudentChatStream,
+  studentChatHistory,
 } from '../services/aiChatService';
 
 /**
@@ -36,25 +36,7 @@ export const sendChatMessage = async (
 
     const studentId = req.user ? String(req.user._id) : null;
 
-    // Bước 1: saveMessage(studentId, courseId, role = 'USER', prompt = userPrompt)
-    await saveMessage({
-      studentId,
-      courseId,
-      role: 'USER',
-      prompt: userPrompt,
-    });
-
-    // Gọi RAG Service (không giới hạn lượt hỏi / token)
-    const aiResponse = await chat(userPrompt, courseId);
-
-    // Bước 2: saveMessage(studentId, courseId, role = 'ASSISTANT', responseText)
-    await saveMessage({
-      studentId,
-      courseId,
-      role: 'ASSISTANT',
-      prompt: aiResponse.message,
-    });
-
+    const aiResponse = await answerStudent(studentId, courseId, userPrompt);
     res.json({
       success: true,
       data: {
@@ -96,14 +78,16 @@ export const sendChatMessageStream = async (
 
   const studentId = req.user ? String(req.user._id) : null;
 
-  // Bước 1: saveMessage(studentId, courseId, role = 'USER', prompt = userPrompt)
-  await saveMessage({
-    studentId,
-    courseId,
-    role: 'USER',
-    prompt: userPrompt,
-  });
-
+  let stream;
+  try {
+    stream = await openStudentChatStream(studentId, courseId, userPrompt);
+  } catch {
+    res.status(503).json({
+      success: false,
+      message: 'Không thể lưu câu hỏi. Vui lòng thử lại sau.',
+    });
+    return;
+  }
   // Khởi tạo luồng Server-Sent Events (SSE)
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
@@ -111,26 +95,15 @@ export const sendChatMessageStream = async (
     Connection: 'keep-alive',
     'X-Accel-Buffering': 'no',
   });
+  res.flushHeaders();
 
   try {
-    const stream = streamChat(userPrompt, courseId);
-    let fullResponseText = '';
-
     for await (const chunk of stream) {
       if (chunk.type === 'token') {
-        fullResponseText += chunk.token;
         res.write(
           `data: ${JSON.stringify({ type: 'token', token: chunk.token })}\n\n`,
         );
       } else if (chunk.type === 'done') {
-        // Bước 2: saveMessage(studentId, courseId, role = 'ASSISTANT', responseText)
-        await saveMessage({
-          studentId,
-          courseId,
-          role: 'ASSISTANT',
-          prompt: fullResponseText,
-        });
-
         res.write(
           `data: ${JSON.stringify({
             type: 'done',
@@ -166,16 +139,7 @@ export const getChatMessages = async (
     }
 
     const { courseId } = req.query;
-    const filter: Record<string, unknown> = { studentId: req.user._id };
-    if (courseId) {
-      filter.courseId = courseId;
-    }
-
-    const messages = await ChatMessage.find(filter)
-      .sort({ createdAt: 1 })
-      .limit(50)
-      .lean();
-
+    const messages = await studentChatHistory(String(req.user._id), courseId);
     res.json({
       success: true,
       data: messages,

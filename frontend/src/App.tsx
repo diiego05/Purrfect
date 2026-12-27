@@ -1,64 +1,230 @@
+import { lazy, Suspense } from 'react';
 import { LanguageProvider } from './context/LanguageContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartWishlistProvider } from './context/CartWishlistContext';
-import { ChatbotProvider } from './context/ChatbotContext';
+import { ChatbotProvider, useChatbot } from './context/ChatbotContext';
 import { ChatProvider } from './context/ChatContext';
 import { ToastProvider } from './context/ToastContext';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { HomeCourses } from './components/Courses/HomeCourses';
-import { CourseDetail } from './components/Courses/CourseDetail';
+const CourseDetail = lazy(() =>
+  import('./components/Courses/CourseDetail').then((module) => ({
+    default: module.CourseDetail,
+  })),
+);
 import { Footer } from './components/Footer';
-import { InfoPage } from './components/InfoPage';
+const InfoPage = lazy(() =>
+  import('./components/InfoPage').then((module) => ({
+    default: module.InfoPage,
+  })),
+);
 import { isInfoPath } from './components/infoContent';
-import { AuthCard } from './components/Auth/AuthCard';
-import { OnboardingFlow } from './components/Onboarding/OnboardingFlow';
-import { CourseDetailPage } from './components/CourseDetail/CourseDetailPage';
-import { CourseLearningPage } from './components/Learning/CourseLearningPage';
-import { CategoryPage } from './components/Category/CategoryPage';
-import { SearchPage } from './components/Search/SearchPage';
-import { CartPage } from './components/Cart/CartPage';
-import { WishlistPage } from './components/Wishlist/WishlistPage';
-import { CheckoutPage } from './components/Payment/CheckoutPage';
-import { VNPayReturnPage } from './components/Payment/VNPayReturnPage';
-import { PurchaseHistoryPage } from './components/Payment/PurchaseHistoryPage';
-import { MyCoursesPage } from './components/Courses/MyCoursesPage';
-import { NotFound } from './components/NotFound/NotFound';
-import { AdminLayout } from './components/Admin/AdminLayout';
-import { CategoryManagement } from './components/Admin/CategoryManagement/CategoryManagement';
-import SystemConfigManagement from './components/Admin/SystemConfig/SystemConfigManagement';
-import CouponManagement from './components/Admin/CouponManagement/CouponManagement';
-import { UserManagement } from './components/Admin/UserManagement/UserManagement';
-import { CourseApprovalManagement } from './components/Admin/CourseApproval/CourseApprovalManagement';
-import { AdminStatisticsPage } from './components/Admin/Statistics/AdminStatisticsPage';
+const AuthCard = lazy(() =>
+  import('./components/Auth/AuthCard').then((module) => ({
+    default: module.AuthCard,
+  })),
+);
+const OnboardingFlow = lazy(() =>
+  import('./components/Onboarding/OnboardingFlow').then((module) => ({
+    default: module.OnboardingFlow,
+  })),
+);
+const CourseDetailPage = lazy(() =>
+  import('./components/CourseDetail/CourseDetailPage').then((module) => ({
+    default: module.CourseDetailPage,
+  })),
+);
+const CourseLearningPage = lazy(() =>
+  import('./components/Learning/CourseLearningPage').then((module) => ({
+    default: module.CourseLearningPage,
+  })),
+);
+const CategoryPage = lazy(() =>
+  import('./components/Category/CategoryPage').then((module) => ({
+    default: module.CategoryPage,
+  })),
+);
+const SearchPage = lazy(() =>
+  import('./components/Search/SearchPage').then((module) => ({
+    default: module.SearchPage,
+  })),
+);
+const CartPage = lazy(() =>
+  import('./components/Cart/CartPage').then((module) => ({
+    default: module.CartPage,
+  })),
+);
+const WishlistPage = lazy(() =>
+  import('./components/Wishlist/WishlistPage').then((module) => ({
+    default: module.WishlistPage,
+  })),
+);
+const CheckoutPage = lazy(() =>
+  import('./components/Payment/CheckoutPage').then((module) => ({
+    default: module.CheckoutPage,
+  })),
+);
+const VNPayReturnPage = lazy(() =>
+  import('./components/Payment/VNPayReturnPage').then((module) => ({
+    default: module.VNPayReturnPage,
+  })),
+);
+const PurchaseHistoryPage = lazy(() =>
+  import('./components/Payment/PurchaseHistoryPage').then((module) => ({
+    default: module.PurchaseHistoryPage,
+  })),
+);
+const MyCoursesPage = lazy(() =>
+  import('./components/Courses/MyCoursesPage').then((module) => ({
+    default: module.MyCoursesPage,
+  })),
+);
+const NotFound = lazy(() =>
+  import('./components/NotFound/NotFound').then((module) => ({
+    default: module.NotFound,
+  })),
+);
+const AdminLayout = lazy(() =>
+  import('./components/Admin/AdminLayout').then((module) => ({
+    default: module.AdminLayout,
+  })),
+);
+const CategoryManagement = lazy(() =>
+  import('./components/Admin/CategoryManagement/CategoryManagement').then(
+    (module) => ({ default: module.CategoryManagement }),
+  ),
+);
+const SystemConfigManagement = lazy(
+  () => import('./components/Admin/SystemConfig/SystemConfigManagement'),
+);
+const CouponManagement = lazy(
+  () => import('./components/Admin/CouponManagement/CouponManagement'),
+);
+const UserManagement = lazy(() =>
+  import('./components/Admin/UserManagement/UserManagement').then((module) => ({
+    default: module.UserManagement,
+  })),
+);
+const CourseApprovalManagement = lazy(() =>
+  import('./components/Admin/CourseApproval/CourseApprovalManagement').then(
+    (module) => ({ default: module.CourseApprovalManagement }),
+  ),
+);
+const AdminStatisticsPage = lazy(() =>
+  import('./components/Admin/Statistics/AdminStatisticsPage').then(
+    (module) => ({ default: module.AdminStatisticsPage }),
+  ),
+);
 
-import { AdminRefundManagement } from './components/Admin/RefundManagement/AdminRefundManagement';
+const AdminRefundManagement = lazy(() =>
+  import('./components/Admin/RefundManagement/AdminRefundManagement').then(
+    (module) => ({ default: module.AdminRefundManagement }),
+  ),
+);
 
-import { AdminModerationPage } from './components/Admin/Moderation/AdminModerationPage';
-import { InstructorApplicationManagement } from './components/Admin/InstructorApplications/InstructorApplicationManagement';
-import { InstructorApplyPage } from './components/Instructor/InstructorApplyPage';
-import { PublicInstructorCoursesPage } from './components/Instructor/PublicInstructorCoursesPage';
+const AdminModerationPage = lazy(() =>
+  import('./components/Admin/Moderation/AdminModerationPage').then(
+    (module) => ({ default: module.AdminModerationPage }),
+  ),
+);
+const InstructorApplicationManagement = lazy(() =>
+  import('./components/Admin/InstructorApplications/InstructorApplicationManagement').then(
+    (module) => ({ default: module.InstructorApplicationManagement }),
+  ),
+);
+const InstructorApplyPage = lazy(() =>
+  import('./components/Instructor/InstructorApplyPage').then((module) => ({
+    default: module.InstructorApplyPage,
+  })),
+);
+const PublicInstructorCoursesPage = lazy(() =>
+  import('./components/Instructor/PublicInstructorCoursesPage').then(
+    (module) => ({ default: module.PublicInstructorCoursesPage }),
+  ),
+);
 
-import { ProfilePage } from './components/Profile/ProfilePage';
-import { MyCertificatesPage } from './components/Certificates/MyCertificatesPage';
-import { CertificateVerifyPage } from './components/Certificates/CertificateVerifyPage';
-import { PlaylistsPage } from './components/Playlist/PlaylistsPage';
-import { PlaylistDetailPage } from './components/Playlist/PlaylistDetailPage';
-import { InstructorLayout } from './components/Instructor/InstructorLayout';
-import { InstructorCoursesPage } from './components/Instructor/InstructorCoursesPage';
-import { InstructorCourseCouponsPage } from './components/Instructor/InstructorCourseCouponsPage';
+const ProfilePage = lazy(() =>
+  import('./components/Profile/ProfilePage').then((module) => ({
+    default: module.ProfilePage,
+  })),
+);
+const MyCertificatesPage = lazy(() =>
+  import('./components/Certificates/MyCertificatesPage').then((module) => ({
+    default: module.MyCertificatesPage,
+  })),
+);
+const CertificateVerifyPage = lazy(() =>
+  import('./components/Certificates/CertificateVerifyPage').then((module) => ({
+    default: module.CertificateVerifyPage,
+  })),
+);
+const PlaylistsPage = lazy(() =>
+  import('./components/Playlist/PlaylistsPage').then((module) => ({
+    default: module.PlaylistsPage,
+  })),
+);
+const PlaylistDetailPage = lazy(() =>
+  import('./components/Playlist/PlaylistDetailPage').then((module) => ({
+    default: module.PlaylistDetailPage,
+  })),
+);
+const InstructorLayout = lazy(() =>
+  import('./components/Instructor/InstructorLayout').then((module) => ({
+    default: module.InstructorLayout,
+  })),
+);
+const InstructorCoursesPage = lazy(() =>
+  import('./components/Instructor/InstructorCoursesPage').then((module) => ({
+    default: module.InstructorCoursesPage,
+  })),
+);
+const InstructorCourseCouponsPage = lazy(() =>
+  import('./components/Instructor/InstructorCourseCouponsPage').then(
+    (module) => ({ default: module.InstructorCourseCouponsPage }),
+  ),
+);
 
-import { InstructorReviewsPage } from './components/Instructor/InstructorReviewsPage';
+const EssayGrading = lazy(() => import('./components/Instructor/EssayGrading'));
+const InstructorReviewsPage = lazy(() =>
+  import('./components/Instructor/InstructorReviewsPage').then((module) => ({
+    default: module.InstructorReviewsPage,
+  })),
+);
 
-import { InstructorStudentsPage } from './components/Instructor/InstructorStudentsPage';
-import { InstructorStatisticsPage } from './components/Instructor/InstructorStatisticsPage';
-import { InstructorWithdrawalPage } from './components/Instructor/InstructorWithdrawalPage';
-import { InstructorRefundLogsPage } from './components/Instructor/InstructorRefundLogsPage';
-import { InstructorAnnouncementsPage } from './components/Instructor/InstructorAnnouncementsPage';
+const InstructorStudentsPage = lazy(() =>
+  import('./components/Instructor/InstructorStudentsPage').then((module) => ({
+    default: module.InstructorStudentsPage,
+  })),
+);
+const InstructorStatisticsPage = lazy(() =>
+  import('./components/Instructor/InstructorStatisticsPage').then((module) => ({
+    default: module.InstructorStatisticsPage,
+  })),
+);
+const InstructorWithdrawalPage = lazy(() =>
+  import('./components/Instructor/InstructorWithdrawalPage').then((module) => ({
+    default: module.InstructorWithdrawalPage,
+  })),
+);
+const InstructorRefundLogsPage = lazy(() =>
+  import('./components/Instructor/InstructorRefundLogsPage').then((module) => ({
+    default: module.InstructorRefundLogsPage,
+  })),
+);
+const InstructorAnnouncementsPage = lazy(() =>
+  import('./components/Instructor/InstructorAnnouncementsPage').then(
+    (module) => ({ default: module.InstructorAnnouncementsPage }),
+  ),
+);
 
 import { BannerCarousel } from './components/Banner/BannerCarousel';
 import { ChatbotWidget } from './components/Chatbot/ChatbotWidget';
-import { ChatWorkspace } from './components/Chat/ChatWorkspace';
+const ChatWorkspace = lazy(() =>
+  import('./components/Chat/ChatWorkspace').then((module) => ({
+    default: module.ChatWorkspace,
+  })),
+);
 import './App.css';
 import './ShapeTheme.css';
 
@@ -184,7 +350,7 @@ function MainRouter() {
       ? decodeURIComponent(checkoutMatch[1])
       : undefined;
     return (
-      <div className="app-layout">
+      <div className="app-layout checkout-layout">
         <Header />
         <main className="main-content">
           <CheckoutPage key={courseParam || 'cart'} courseParam={courseParam} />
@@ -445,6 +611,14 @@ function MainRouter() {
     );
   }
 
+  if (normalizedPath === '/instructor/grading') {
+    return (
+      <InstructorLayout activeTab="grading" pageTitle="Chấm bài tự luận">
+        <EssayGrading />
+      </InstructorLayout>
+    );
+  }
+
   // Quản lý Đánh giá & Phản hồi của Giảng viên
   if (
     normalizedPath === '/instructor/reviews' ||
@@ -671,6 +845,22 @@ function MainRouter() {
   return <NotFound />;
 }
 
+function SiteContent() {
+  const { isOpen } = useChatbot();
+  return (
+    <>
+      {!isOpen && <MainRouter />}
+      <div className={isOpen ? 'app-layout' : undefined} hidden={!isOpen}>
+        <div className={isOpen ? 'chatbot-layout' : undefined}>
+          {isOpen && <Header />}
+          <ChatbotWidget />
+        </div>
+        {isOpen && <Footer />}
+      </div>
+    </>
+  );
+}
+
 function App() {
   return (
     <LanguageProvider>
@@ -679,8 +869,9 @@ function App() {
           <CartWishlistProvider>
             <ChatbotProvider>
               <ChatProvider>
-                <MainRouter />
-                <ChatbotWidget />
+                <Suspense fallback={<main role="status">Đang tải trang…</main>}>
+                  <SiteContent />
+                </Suspense>
               </ChatProvider>
             </ChatbotProvider>
           </CartWishlistProvider>

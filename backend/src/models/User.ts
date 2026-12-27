@@ -11,9 +11,12 @@ export interface IUser extends Document {
   phoneNumber?: string;
   avatarUrl?: string;
   bio?: string;
+  lastChatSeenAt?: Date;
   role: UserRole;
   status: UserStatus;
   purrPoints: number;
+  pointsLockedUntil?: Date;
+  withdrawalRevision?: number;
   googleId?: string;
   onboardingCompleted?: boolean;
   violationCount: number;
@@ -67,6 +70,7 @@ const userSchema = new Schema<IUser, IUserModel>(
       type: String,
       default: '',
     },
+    lastChatSeenAt: { type: Date, select: false },
     role: {
       type: String,
       enum: ['STUDENT', 'INSTRUCTOR', 'ADMIN'],
@@ -77,6 +81,8 @@ const userSchema = new Schema<IUser, IUserModel>(
       enum: ['ACTIVE', 'BLOCKED'],
       default: 'ACTIVE',
     },
+    withdrawalRevision: Number,
+    pointsLockedUntil: { type: Date, select: false },
     purrPoints: {
       type: Number,
       default: 0,

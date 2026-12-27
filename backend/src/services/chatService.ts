@@ -1196,3 +1196,45 @@ export const listChatContacts = async (params: {
       c.subtitle.toLowerCase().includes(q),
   );
 };
+
+export async function findAccessibleAttachment(
+  messageId: string,
+  index: number,
+  actor: IUser,
+) {
+  const msg = await DirectMessage.findById(messageId);
+  if (!msg || !msg.attachments || !msg.attachments[index]) {
+    throw new ChatHttpError(404, 'Không tìm thấy tệp đính kèm');
+  }
+
+  const conv = await Conversation.findById(msg.conversationId);
+  if (!conv) {
+    throw new ChatHttpError(404, 'Không tìm thấy cuộc trò chuyện');
+  }
+  assertConversationAccess(conv, actor);
+
+  return msg.attachments[index];
+}
+
+export async function findAccessibleLocalAttachment(
+  safeFileName: string,
+  actor: IUser,
+) {
+  const encodedUrl = `/api/v1/chat/files/${encodeURIComponent(safeFileName)}`;
+  const rawUrl = `/api/v1/chat/files/${safeFileName}`;
+  const owningMsg = await DirectMessage.findOne({
+    'attachments.url': { $in: [encodedUrl, rawUrl] },
+  });
+  if (!owningMsg) {
+    throw new ChatHttpError(404, 'Không tìm thấy tin nhắn chứa tệp này');
+  }
+  const conv = await Conversation.findById(owningMsg.conversationId);
+  if (!conv) {
+    throw new ChatHttpError(404, 'Không tìm thấy cuộc trò chuyện');
+  }
+  assertConversationAccess(conv, actor);
+
+  return owningMsg.attachments.find(
+    (a) => a.url === encodedUrl || a.url === rawUrl,
+  );
+}

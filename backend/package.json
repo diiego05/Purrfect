@@ -3,12 +3,12 @@
   "version": "1.0.0",
   "main": "dist/index.js",
   "scripts": {
-    "dev": "node --watch -r ts-node/register src/index.ts",
+    "dev": "node scripts/server.cjs --dev",
     "seed": "ts-node src/scripts/seedDatabase.ts",
     "seed:more": "ts-node src/scripts/seedMoreCourses.ts",
     "db:push-atlas": "ts-node src/scripts/syncToAtlas.ts",
     "build": "tsc",
-    "start": "node dist/index.js",
+    "start": "node scripts/server.cjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage --coverage.reporter=lcovonly --coverage.reporter=text",
     "lint": "eslint ."

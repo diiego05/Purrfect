@@ -1,4 +1,5 @@
 import { useState, useEffect, type FC } from 'react';
+import { useCartWishlist } from '../../context/CartWishlistContext';
 import { useAuth } from '../../context/AuthContext';
 import {
   paymentApi,
@@ -8,6 +9,7 @@ import { formatVND } from '../../utils/format';
 import './VNPayReturnPage.css';
 
 export const VNPayReturnPage: FC = () => {
+  const { refreshCart } = useCartWishlist();
   const { navigate } = useAuth();
   const [loading, setLoading] = useState(true);
   const [result, setResult] = useState<VNPayReturnResponse | null>(null);
@@ -31,6 +33,8 @@ export const VNPayReturnPage: FC = () => {
       try {
         const data = await paymentApi.verifyVNPayReturn(queryString);
         if (isMounted) {
+          if (data.success && data.order?.orderCode.startsWith('CART'))
+            void refreshCart();
           setResult(data);
           setLoading(false);
         }
@@ -50,7 +54,7 @@ export const VNPayReturnPage: FC = () => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [refreshCart]);
 
   if (loading) {
     return (
@@ -124,7 +128,9 @@ export const VNPayReturnPage: FC = () => {
                 <div className="detail-row">
                   <span className="label">Số tiền thanh toán:</span>
                   <span className="value highlight">
-                    {formatVND(order.amount)}
+                    {order.orderCode.startsWith('CART')
+                      ? order.amount.toLocaleString('vi-VN') + ' ₫'
+                      : formatVND(order.amount)}
                   </span>
                 </div>
                 {order.vnpayDetails?.bankCode && (
@@ -148,7 +154,9 @@ export const VNPayReturnPage: FC = () => {
                   if (order?.courseId?.slug) {
                     navigate(`/learning/${order.courseId.slug}`);
                   } else {
-                    navigate('/');
+                    navigate(
+                      order?.orderCode.startsWith('CART') ? '/my-courses' : '/',
+                    );
                   }
                 }}
               >
@@ -197,7 +205,11 @@ export const VNPayReturnPage: FC = () => {
                 </div>
                 <div className="detail-row">
                   <span className="label">Số tiền:</span>
-                  <span className="value">{formatVND(order.amount)}</span>
+                  <span className="value">
+                    {order.orderCode.startsWith('CART')
+                      ? order.amount.toLocaleString('vi-VN') + ' ₫'
+                      : formatVND(order.amount)}
+                  </span>
                 </div>
                 <div className="detail-row">
                   <span className="label">Trạng thái:</span>

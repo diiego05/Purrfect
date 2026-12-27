@@ -1,163 +1,92 @@
 import { Response } from 'express';
-import mongoose from 'mongoose';
 import { AuthRequest } from '../middlewares/auth';
-import { Course } from '../models/Course';
-import Order from '../models/Order';
-import { LectureNote } from '../models/LectureNote';
-
-const getLecture = async (courseId: string, lectureId: string) => {
-  if (
-    !mongoose.Types.ObjectId.isValid(courseId) ||
-    !mongoose.Types.ObjectId.isValid(lectureId)
-  )
-    return null;
-  const course = await Course.findOne({
-    _id: courseId,
-    'sections.lectures._id': lectureId,
-    isDeleted: false,
-  });
-  if (!course) return null;
-  const lecture = course.sections
-    .flatMap((section) => section.lectures || [])
-    .find((item) => String(item._id) === lectureId);
-  return lecture ? { course, lecture } : null;
-};
-
-const canManageNotes = async (req: AuthRequest, courseId: string) => {
-  const user = req.user;
-  if (!user) return false;
-  if (user.role === 'ADMIN') return true;
-  return Boolean(
-    await Order.findOne({ userId: user._id, courseId, status: 'PAID' }),
-  );
-};
-
+import * as lectureNoteService from '../services/lectureNoteService';
+import { ServiceError } from '../utils/ServiceError';
 export const getLectureNotes = async (
   req: AuthRequest,
   res: Response,
 ): Promise<void> => {
-  const userId = req.user?._id;
-  const courseId = String(req.params.courseId);
-  const lectureId = String(req.params.lectureId);
-  if (!userId) {
-    res.status(401).json({ success: false, message: 'Vui lòng đăng nhập.' });
-    return;
-  }
-  if (!(await canManageNotes(req, courseId))) {
+  try {
     res
-      .status(403)
-      .json({ success: false, message: 'Bạn không có quyền xem ghi chú này.' });
-    return;
+      .status(200)
+      .json(
+        await lectureNoteService.getLectureNotes(
+          req.user,
+          String(req.params.courseId),
+          String(req.params.lectureId),
+        ),
+      );
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      res.status(error.status).json(error.details);
+      return;
+    }
+    throw error;
   }
-  const notes = await LectureNote.find({ userId, courseId, lectureId })
-    .sort({ timestampSeconds: 1, createdAt: 1 })
-    .lean();
-  res.json({ success: true, data: notes });
 };
-
 export const createLectureNote = async (
   req: AuthRequest,
   res: Response,
 ): Promise<void> => {
-  const userId = req.user?._id;
-  const courseId = String(req.params.courseId);
-  const lectureId = String(req.params.lectureId);
-  const content = String(req.body.content || '').trim();
-  const timestampSeconds = Number(req.body.timestampSeconds);
-  if (!userId) {
-    res.status(401).json({ success: false, message: 'Vui lòng đăng nhập.' });
-    return;
-  }
-  if (!content) {
+  try {
     res
-      .status(400)
-      .json({
-        success: false,
-        message: 'Vui lòng nhập nội dung ghi chú trước khi lưu.',
-      });
-    return;
+      .status(201)
+      .json(
+        await lectureNoteService.createLectureNote(
+          req.user,
+          String(req.params.courseId),
+          String(req.params.lectureId),
+          req.body,
+        ),
+      );
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      res.status(error.status).json(error.details);
+      return;
+    }
+    throw error;
   }
-  const found = await getLecture(courseId, lectureId);
-  if (!found) {
-    res
-      .status(404)
-      .json({ success: false, message: 'Không tìm thấy bài giảng.' });
-    return;
-  }
-  if (!(await canManageNotes(req, courseId))) {
-    res
-      .status(403)
-      .json({ success: false, message: 'Bạn không có quyền tạo ghi chú.' });
-    return;
-  }
-  const maxSeconds = Math.max(0, (found.lecture.durationMinutes || 0) * 60);
-  if (
-    !Number.isFinite(timestampSeconds) ||
-    timestampSeconds < 0 ||
-    (maxSeconds > 0 && timestampSeconds > maxSeconds)
-  ) {
-    res
-      .status(400)
-      .json({ success: false, message: 'Mốc thời gian ghi chú không hợp lệ.' });
-    return;
-  }
-  const note = await LectureNote.create({
-    userId,
-    courseId,
-    lectureId,
-    content,
-    timestampSeconds: Math.floor(timestampSeconds),
-  });
-  res.status(201).json({ success: true, data: note });
 };
-
 export const updateLectureNote = async (
   req: AuthRequest,
   res: Response,
 ): Promise<void> => {
-  const content = String(req.body.content || '').trim();
-  if (!content) {
+  try {
     res
-      .status(400)
-      .json({
-        success: false,
-        message: 'Vui lòng nhập nội dung ghi chú trước khi lưu.',
-      });
-    return;
+      .status(200)
+      .json(
+        await lectureNoteService.updateLectureNote(
+          req.user,
+          String(req.params.noteId),
+          req.body,
+        ),
+      );
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      res.status(error.status).json(error.details);
+      return;
+    }
+    throw error;
   }
-  const note = await LectureNote.findOneAndUpdate(
-    { _id: String(req.params.noteId), userId: req.user?._id },
-    { content },
-    { new: true },
-  );
-  if (!note) {
-    res
-      .status(404)
-      .json({
-        success: false,
-        message: 'Không tìm thấy ghi chú hoặc bạn không có quyền sửa.',
-      });
-    return;
-  }
-  res.json({ success: true, data: note });
 };
-
 export const deleteLectureNote = async (
   req: AuthRequest,
   res: Response,
 ): Promise<void> => {
-  const note = await LectureNote.findOneAndDelete({
-    _id: String(req.params.noteId),
-    userId: req.user?._id,
-  });
-  if (!note) {
+  try {
     res
-      .status(404)
-      .json({
-        success: false,
-        message: 'Không tìm thấy ghi chú hoặc bạn không có quyền xóa.',
-      });
-    return;
+      .status(200)
+      .json(
+        await lectureNoteService.deleteLectureNote(
+          req.user,
+          String(req.params.noteId),
+        ),
+      );
+  } catch (error) {
+    if (error instanceof ServiceError) {
+      res.status(error.status).json(error.details);
+      return;
+    }
+    throw error;
   }
-  res.json({ success: true, message: 'Đã xóa ghi chú.' });
 };

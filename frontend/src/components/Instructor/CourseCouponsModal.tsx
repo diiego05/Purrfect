@@ -91,13 +91,10 @@ export const CourseCouponsModal: React.FC<CourseCouponsModalProps> = ({
   };
 
   const handleDeleteCoupon = async (couponId: string, couponCode: string) => {
-    if (
-      !window.confirm(
-        `Bạn có chắc chắn muốn xóa mã giảm giá "${couponCode}" không?`,
-      )
-    ) {
-      return;
-    }
+    const confirmed = await toast.confirm(
+      `Bạn có chắc chắn muốn xóa mã giảm giá "${couponCode}" không?`,
+    );
+    if (!confirmed) return;
 
     try {
       await couponApi.deleteInstructorCourseCoupon(couponId);

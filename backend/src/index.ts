@@ -1,3 +1,4 @@
+import { allowedBrowserOrigin } from './config/origins';
 import http from 'http';
 import path from 'path';
 import dotenv from 'dotenv';
@@ -14,6 +15,7 @@ import { connectDB } from './config/db';
 import { syncCourseIndex } from './services/courseSearchIndex';
 import { initChatSocket } from './socket/chatSocket';
 import authRoutes from './routes/authRoutes';
+import quizResultRoutes from './routes/quizResultRoutes';
 import courseRoutes from './routes/courseRoutes';
 import categoryRoutes from './routes/categoryRoutes';
 import systemConfigRoutes from './routes/systemConfigRoutes';
@@ -42,9 +44,9 @@ import certificateRoutes from './routes/certificateRoutes';
 import instructorApplicationRoutes from './routes/instructorApplicationRoutes';
 import adminStatisticsRoutes from './routes/adminStatisticsRoutes';
 
-import { seedDefaultConfigs } from './controllers/systemConfigController';
-import { seedDefaultUsersIfEmpty } from './controllers/userController';
-import { seedCoursesIfEmpty } from './controllers/courseController';
+import { seedDefaultConfigs } from './services/systemConfigService';
+import { seedDefaultUsersIfEmpty } from './services/userService';
+import { seedCoursesIfEmpty } from './services/courseService';
 import { verifyMailerConnection } from './utils/mailer';
 import mongoose from 'mongoose';
 
@@ -54,23 +56,7 @@ const PORT = process.env.PORT || 5000;
 // Middlewares
 app.use(
   cors({
-    origin: (origin, callback) => {
-      // Cho phép requests không có origin (ví dụ curl, Postman, health check)
-      if (!origin) return callback(null, true);
-      const allowedOrigins = [
-        process.env.CLIENT_URL || 'http://localhost:5173',
-        'http://localhost:5173',
-        'http://127.0.0.1:5173',
-      ];
-      if (
-        allowedOrigins.includes(origin) ||
-        origin.endsWith('.vercel.app') ||
-        process.env.NODE_ENV !== 'production'
-      ) {
-        return callback(null, true);
-      }
-      return callback(null, true);
-    },
+    origin: (origin, callback) => callback(null, allowedBrowserOrigin(origin)),
     credentials: true,
   }),
 );
@@ -118,6 +104,7 @@ app.use(['/api/refunds', '/api/withdrawals'], (_req, res, next) => {
 });
 app.use('/api/auth', authRoutes);
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/quiz-results', quizResultRoutes);
 app.use('/api/courses', courseRoutes);
 app.use('/api/v1/courses', courseRoutes);
 app.use('/api/categories', categoryRoutes);

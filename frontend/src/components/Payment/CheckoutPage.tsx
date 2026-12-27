@@ -21,6 +21,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
     cartItems,
     totalAmount: cartTotalAmount,
     removeFromCart,
+    refreshCart,
   } = useCartWishlist();
 
   const [course, setCourse] = useState<Course | null>(null);
@@ -30,6 +31,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
 
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<{
+    points?: number;
     code: string;
     discountAmount: number;
     finalAmount: number;
@@ -46,6 +48,31 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
   const [paymentMethod, setPaymentMethod] = useState<'VNPAY' | 'PURR_POINTS'>(
     'VNPAY',
   );
+  const [pointRate, setPointRate] = useState<number | null>(null);
+  const [walletError, setWalletError] = useState(false);
+  useEffect(() => {
+    if (!user?.id || isSubmitting) return;
+    let active = true;
+    const refresh = () => {
+      paymentApi
+        .pointWallet()
+        .then(({ balance, rate }) => {
+          if (!active) return;
+          updateUser({ purrPoints: balance });
+          setPointRate(rate);
+          setWalletError(false);
+        })
+        .catch(() => {
+          if (active) setWalletError(true);
+        });
+    };
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refresh);
+    };
+  }, [user?.id, updateUser, isSubmitting]);
 
   // Khôi phục trạng thái nút thanh toán khi người dùng ấn nút Back trên trình duyệt quay lại từ VNPAY (bfcache)
   useEffect(() => {
@@ -53,24 +80,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
       setIsSubmitting(false);
     };
 
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        setIsSubmitting(false);
-      }
-    };
-
-    const handleWindowFocus = () => {
-      setIsSubmitting(false);
-    };
-
     window.addEventListener('pageshow', handlePageShow);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('focus', handleWindowFocus);
 
     return () => {
       window.removeEventListener('pageshow', handlePageShow);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('focus', handleWindowFocus);
     };
   }, []);
 
@@ -91,7 +104,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
   }, [courseParam]);
 
   // Compute pricing
-  const singlePrice = course
+  const rawPrice = course
     ? course.discountPrice &&
       course.discountPrice > 0 &&
       course.discountPrice < course.price
@@ -99,11 +112,64 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
       : course.price
     : 0;
 
-  const originalPrice = course ? singlePrice : cartTotalAmount;
+  const singlePrice =
+    rawPrice > 0 && rawPrice < 1000
+      ? Math.round((rawPrice * 10000) / 50000) * 50000
+      : Math.round(rawPrice);
+  const cartKey = JSON.stringify(cartItems.map((item) => item.courseId._id));
+  const [cartQuote, setCartQuote] = useState<{
+    key: string;
+    amount: number;
+    points: number;
+  } | null>(null);
+  useEffect(() => {
+    if (courseParam || cartKey === '[]') return;
+    let active = true;
+    setAppliedCoupon(null);
+    paymentApi
+      .cart('quote', { courseIds: JSON.parse(cartKey) })
+      .then((result) => {
+        if (!active) return;
+        if (result.success)
+          setCartQuote({
+            key: cartKey,
+            amount: result.finalAmount,
+            points: result.requiredPoints,
+          });
+        else setErrorMessage(result.message || 'Không thể tính tổng giỏ hàng.');
+      })
+      .catch(() => {
+        if (active) setErrorMessage('Không thể tải giá giỏ hàng.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [courseParam, cartKey]);
+  const originalPrice = course
+    ? singlePrice
+    : cartQuote?.key === cartKey
+      ? cartQuote.amount
+      : cartTotalAmount;
 
+  const formatAmount = (amount: number) =>
+    amount.toLocaleString('vi-VN') + ' ₫';
   const currentFinalAmount = appliedCoupon
     ? appliedCoupon.finalAmount
     : originalPrice;
+  const requiredPoints = courseParam
+    ? pointRate
+      ? Math.ceil(currentFinalAmount / pointRate)
+      : undefined
+    : (appliedCoupon?.points ?? cartQuote?.points);
+  const shortage = Math.max(0, (requiredPoints ?? 0) - (user?.purrPoints ?? 0));
+  const belowVnpayMinimum =
+    currentFinalAmount > 0 && currentFinalAmount < 10_000;
+  const vnpayBlocked = paymentMethod === 'VNPAY' && belowVnpayMinimum;
+  const pointsBlocked =
+    isAuthenticated &&
+    paymentMethod === 'PURR_POINTS' &&
+    currentFinalAmount > 0 &&
+    (walletError || !pointRate || shortage > 0);
 
   // Apply Coupon
   const handleApplyCoupon = async (e: FormEvent) => {
@@ -116,6 +182,33 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
 
     const targetCourseId =
       course?._id || course?.id || cartItems[0]?.courseId?._id;
+    if (!courseParam) {
+      try {
+        const result = await paymentApi.cart('quote', {
+          courseIds: JSON.parse(cartKey),
+          couponCode: couponCode.trim(),
+        });
+        if (result.success)
+          setAppliedCoupon({
+            points: result.requiredPoints,
+            code: couponCode.trim(),
+            discountAmount: result.discountAmount,
+            finalAmount: result.finalAmount,
+          });
+        setCouponFeedback({
+          type: result.success ? 'success' : 'error',
+          message: result.message || 'Đã áp dụng mã giảm giá.',
+        });
+      } catch {
+        setCouponFeedback({
+          type: 'error',
+          message: 'Không thể kiểm tra mã giảm giá.',
+        });
+      } finally {
+        setIsCheckingCoupon(false);
+      }
+      return;
+    }
     const res = await paymentApi.validateCoupon(
       couponCode.trim(),
       originalPrice,
@@ -131,7 +224,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
       });
       setCouponFeedback({
         type: 'success',
-        message: `Áp dụng mã ${res.coupon?.code || couponCode} thành công! Giảm ${formatVND(res.discountAmount || 0)}.`,
+        message: `Áp dụng mã ${res.coupon?.code || couponCode} thành công! Giảm ${formatAmount(res.discountAmount || 0)}.`,
       });
     } else {
       setCouponFeedback({
@@ -143,6 +236,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
 
   // Submit payment: Chuyển hướng trực tiếp toàn trang sang Cổng VNPAY (không popup modal)
   const handleSubmitPayment = async () => {
+    if (vnpayBlocked || pointsBlocked) return;
     if (!isAuthenticated) {
       navigate('/login');
       return;
@@ -159,6 +253,26 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
     setErrorMessage('');
 
     try {
+      if (!courseParam) {
+        const result = await paymentApi.cart('checkout', {
+          courseIds: JSON.parse(cartKey),
+          couponCode: appliedCoupon?.code,
+          expectedAmount: currentFinalAmount,
+          paymentMethod,
+        });
+        if (!result.success)
+          throw new Error(result.message || 'Thanh toán không thành công.');
+        if (result.paymentUrl) {
+          window.location.href = result.paymentUrl;
+          return;
+        }
+        if (result.balance !== undefined)
+          updateUser({ purrPoints: result.balance });
+        await refreshCart();
+        toast.success('Đã mở quyền học cho các khóa đã mua.');
+        navigate('/my-courses');
+        return;
+      }
       // 1. Khóa học miễn phí (hoặc coupon 100%)
       if (currentFinalAmount <= 0) {
         const res = await paymentApi.directCheckout({
@@ -184,10 +298,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
           paymentMethod: 'PURR_POINTS',
         });
         if (res.success) {
-          const usedPoints = Math.ceil(currentFinalAmount / 1000);
-          updateUser({
-            purrPoints: Math.max(0, (user?.purrPoints || 0) - usedPoints),
-          });
+          if (res.balance !== undefined)
+            updateUser({ purrPoints: res.balance });
           toast.success(res.message || 'Thanh toán bằng PurrPoint thành công!');
           navigate(`/learning/${course?.slug || targetCourseId}`);
         } else
@@ -340,7 +452,13 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
                           {item.courseId.title}
                         </span>
                         <span className="preview-price">
-                          {formatVND(item.courseId.price)}
+                          {formatVND(
+                            item.courseId.discountPrice &&
+                              item.courseId.discountPrice > 0 &&
+                              item.courseId.discountPrice < item.courseId.price
+                              ? item.courseId.discountPrice
+                              : item.courseId.price,
+                          )}
                         </span>
                       </li>
                     ))}
@@ -377,6 +495,13 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
                         'Hỗ trợ quét mã VNPAY-QR, Thẻ nội địa (ATM), Internet Banking và Thẻ quốc tế Visa/MasterCard.',
                       )}
                     </p>
+                    {belowVnpayMinimum && (
+                      <p className="points-shortfall" role="status">
+                        {language === 'vi'
+                          ? 'Purrfect áp dụng mức tối thiểu 10.000 ₫ khi thanh toán qua VNPAY. Bạn có thể dùng PurrPoint.'
+                          : 'Purrfect requires at least 10,000 VND for VNPAY. You can pay with PurrPoint instead.'}
+                      </p>
+                    )}
                   </div>
                 </label>
                 <label
@@ -391,10 +516,25 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
                   <div className="method-option-info">
                     <strong>Thanh toán bằng PurrPoint</strong>
                     <p className="method-option-desc">
-                      Số dư hiện có:{' '}
-                      {(user?.purrPoints || 0).toLocaleString('vi-VN')} điểm. Tỷ
-                      lệ: 1.000đ = 1 điểm.
+                      {walletError ? (
+                        'Không thể tải số dư. Vui lòng tải lại trang.'
+                      ) : !isAuthenticated ? (
+                        'Đăng nhập để xem số dư.'
+                      ) : !pointRate ? (
+                        'Đang tải số dư…'
+                      ) : (
+                        <>
+                          Số dư {user?.purrPoints?.toLocaleString('vi-VN')} điểm
+                          {requiredPoints !== undefined &&
+                            ` · Cần ${requiredPoints.toLocaleString('vi-VN')} điểm`}
+                        </>
+                      )}
                     </p>
+                    {pointRate && !walletError && shortage > 0 && (
+                      <p className="points-shortfall" role="status">
+                        Còn thiếu {shortage.toLocaleString('vi-VN')} điểm.
+                      </p>
+                    )}
                   </div>
                 </label>
               </div>
@@ -454,13 +594,13 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
               <div className="summary-breakdown">
                 <div className="breakdown-line">
                   <span>{t('checkout_subtotal', 'Tạm tính:')}</span>
-                  <span>{formatVND(originalPrice)}</span>
+                  <span>{formatAmount(originalPrice)}</span>
                 </div>
 
                 {appliedCoupon && appliedCoupon.discountAmount > 0 && (
                   <div className="breakdown-line discount-line">
                     <span>{t('checkout_discount', 'Giảm giá:')}</span>
-                    <span>- {formatVND(appliedCoupon.discountAmount)}</span>
+                    <span>- {formatAmount(appliedCoupon.discountAmount)}</span>
                   </div>
                 )}
 
@@ -469,10 +609,16 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
                 <div className="breakdown-total-line">
                   <span>{t('checkout_total', 'Tổng thanh toán:')}</span>
                   <span className="total-highlight">
-                    {formatVND(currentFinalAmount)}
+                    {formatAmount(currentFinalAmount)}
                   </span>
                 </div>
               </div>
+
+              <p>
+                {language === 'vi'
+                  ? 'Nếu yêu cầu hoàn tiền được duyệt, giá trị của khóa học sẽ được hoàn bằng PurrPoint vào tài khoản, kể cả khi thanh toán qua VNPAY.'
+                  : 'Approved refunds are credited to your account in PurrPoints, including purchases paid through VNPAY.'}
+              </p>
 
               {errorMessage && (
                 <div
@@ -491,13 +637,22 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ courseParam }) => {
               <button
                 type="button"
                 className="checkout-confirm-btn"
-                disabled={isSubmitting || isCheckingCoupon}
+                disabled={
+                  isSubmitting ||
+                  pointsBlocked ||
+                  vnpayBlocked ||
+                  isCheckingCoupon ||
+                  (!courseParam && cartQuote?.key !== cartKey) ||
+                  (!!courseParam && !course)
+                }
                 onClick={handleSubmitPayment}
               >
                 {isSubmitting
-                  ? language === 'vi'
-                    ? 'Đang chuyển hướng VNPAY...'
-                    : 'Redirecting to VNPAY...'
+                  ? paymentMethod === 'PURR_POINTS' || currentFinalAmount === 0
+                    ? 'Đang xử lý…'
+                    : language === 'vi'
+                      ? 'Đang chuyển hướng VNPAY...'
+                      : 'Redirecting to VNPAY...'
                   : t('checkout_btn_pay', 'Thanh Toán')}
               </button>
             </div>

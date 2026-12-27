@@ -9,7 +9,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.content_based import ContentBasedRecommender
 from app.svd_recommender import SVDCollaborativeRecommender
@@ -87,7 +87,7 @@ class RecommendationRequest(BaseModel):
     enrolled_courses: List[EnrolledCourseInput] = []
     all_courses: List[CourseInput]
     interactions: List[InteractionInput] = []
-    limit: int = 8
+    limit: int = Field(default=8, ge=0)
 
 
 class RecommendationResponse(BaseModel):
@@ -103,7 +103,7 @@ class ChatMessageRequest(BaseModel):
     message: Optional[str] = None
     userPrompt: Optional[str] = None
     courseId: Optional[str] = None
-    courses: Optional[List[Dict[str, Any]]] = []
+    courses: Optional[List[Dict[str, Any]]] = None
 
 
 class ChatMessageResponse(BaseModel):
@@ -115,11 +115,17 @@ class ChatMessageResponse(BaseModel):
 
 
 # Schema chuẩn theo Lược đồ tuần tự 3.2.21
-class RAGQueryRequest(BaseModel):
-    courseId: Optional[str] = None
+class RAGQueryRequest(ChatMessageRequest):
     course_id: Optional[str] = None
-    userPrompt: Optional[str] = None
-    message: Optional[str] = None
+
+
+def request_engine(req: ChatMessageRequest) -> RAGChatbotEngine:
+    # A supplied catalog is a complete snapshot, isolated from concurrent chats.
+    if req.courses is None:
+        return rag_engine
+    engine = RAGChatbotEngine()
+    engine.update_course_knowledge(req.courses)
+    return engine
 
 
 @app.get("/health")
@@ -235,7 +241,7 @@ def rag_query_endpoint(req: RAGQueryRequest):
     """
     prompt = req.userPrompt or req.message or ""
     cid = req.courseId or req.course_id
-    result = rag_engine.query(prompt, course_id=cid)
+    result = request_engine(req).query(prompt, course_id=cid)
     return ChatMessageResponse(
         success=True,
         answer=result["answer"],
@@ -262,6 +268,18 @@ def chat_endpoint(req: ChatMessageRequest):
         is_out_of_scope=result.get("is_out_of_scope", False),
         relevant_context_chunks=result.get("relevant_sources", [])
     )
+
+
+@app.post("/ai/v1/rag/stream")
+def rag_stream(req: ChatMessageRequest):
+    import json
+
+    def events():
+        for text in request_engine(req).stream_query(req.userPrompt or req.message or "", course_id=req.courseId):
+            yield json.dumps({"text": text}, ensure_ascii=False) + "\n"
+        yield json.dumps({"done": True}) + "\n"
+
+    return StreamingResponse(events(), media_type="application/x-ndjson")
 
 
 @app.post("/api/v1/chat/stream")

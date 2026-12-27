@@ -21,6 +21,23 @@ export default defineConfig([
       globals: globals.browser,
     },
     rules: {
+      'no-restricted-globals': [
+        'error',
+        {
+          globals: [
+            {
+              name: 'confirm',
+              message: 'Use await toast.confirm(...) instead.',
+            },
+            {
+              name: 'alert',
+              message:
+                'Use toast.error, toast.warning, toast.info or toast.success.',
+            },
+          ],
+          checkGlobalObject: true,
+        },
+      ],
       'react-hooks/set-state-in-effect': 'off',
     },
   },

@@ -9,10 +9,12 @@ export interface VNPayUrlParams {
   returnUrl?: string;
 }
 
-/**
- * Chuẩn hóa số tiền khóa học sang Việt Nam Đồng (VND)
- * Xử lý cả giá trị số VND thực tế và các dữ liệu cũ còn lưu dạng USD (< 1000)
- */
+export function vnpayAmountError(amount: number) {
+  if (amount > 0 && amount < 10_000)
+    return 'Purrfect áp dụng mức tối thiểu 10.000 ₫ khi thanh toán qua VNPAY. Bạn có thể dùng PurrPoint.';
+}
+
+/** Chuẩn hóa tiền VND và giá cũ lưu dạng USD (< 1000). */
 export const normalizePriceVND = (price?: number | null): number => {
   if (!price || price <= 0) return 0;
   if (price < 1000) {
@@ -89,9 +91,14 @@ export const createVNPayPaymentUrl = (params: VNPayUrlParams): string => {
     process.env.VNPAY_URL ||
     'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
 
-  const tmnCode = process.env.VNPAY_TMN_CODE || 'CGXZLS0Z';
+  const tmnCode =
+    process.env.VNPAY_TMN_CODE ||
+    (process.env.NODE_ENV === 'production' ? '' : 'CGXZLS0Z');
   const hashSecret =
-    process.env.VNPAY_HASH_SECRET || 'XNBCJFAKAZQSGTARRLGCHVZWCIOIGSHN';
+    process.env.VNPAY_HASH_SECRET ||
+    (process.env.NODE_ENV === 'production'
+      ? ''
+      : 'XNBCJFAKAZQSGTARRLGCHVZWCIOIGSHN');
   const returnUrl =
     params.returnUrl ||
     process.env.VNPAY_RETURN_URL ||
@@ -158,7 +165,14 @@ export const verifyVNPaySignature = (
   if (!hashSecret) return false;
 
   const secureHash = queryParams['vnp_SecureHash'];
-  if (!secureHash) return false;
+  if (typeof secureHash !== 'string' || !/^[a-f0-9]{128}$/i.test(secureHash))
+    return false;
+  if (
+    process.env.NODE_ENV === 'production' &&
+    (!process.env.VNPAY_TMN_CODE ||
+      queryParams.vnp_TmnCode !== process.env.VNPAY_TMN_CODE)
+  )
+    return false;
 
   // Loại bỏ các trường hash để kiểm tra chữ ký
   const paramsToVerify: Record<string, string | number> = {};
@@ -176,7 +190,10 @@ export const verifyVNPaySignature = (
     .update(Buffer.from(signData, 'utf-8'))
     .digest('hex');
 
-  return String(secureHash).toLowerCase() === calculatedHash.toLowerCase();
+  return crypto.timingSafeEqual(
+    Buffer.from(secureHash, 'hex'),
+    Buffer.from(calculatedHash, 'hex'),
+  );
 };
 
 /**

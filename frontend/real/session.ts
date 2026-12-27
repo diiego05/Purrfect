@@ -27,8 +27,7 @@ const passwordHash = requireBackend('bcryptjs').hashSync(password, 5);
 export const live = Boolean(process.env.PURR_REAL);
 export const test = live
   ? base.extend({
-      baseURL: async (fixtures, applyFixture, info) => {
-        void fixtures;
+      baseURL: async (_fixtures, applyFixture, info) => {
         await applyFixture('http://127.0.0.1:' + (4391 + info.parallelIndex));
       },
     })

@@ -79,6 +79,9 @@ export const PurchaseHistoryPage: React.FC = () => {
   );
   const [notes, setNotes] = useState<string>('');
   const [submittingRefund, setSubmittingRefund] = useState<boolean>(false);
+  const [refundEligible, setRefundEligible] = useState<Record<string, boolean>>(
+    {},
+  );
 
   // Thông báo phản hồi
   const [alertMessage, setAlertMessage] = useState<{
@@ -97,6 +100,20 @@ export const PurchaseHistoryPage: React.FC = () => {
 
       if (ordersRes && ordersRes.orders) {
         setOrders(ordersRes.orders);
+        const paidOrders = ordersRes.orders.filter(
+          (o: OrderItem) => o.status === 'PAID' && !o.isManualEnrollment,
+        );
+        const checks = await Promise.all(
+          paidOrders.map(async (o: OrderItem) => {
+            try {
+              const result = await refundApi.checkEligibility(o._id);
+              return [o._id, Boolean(result.isEligible)] as const;
+            } catch {
+              return [o._id, false] as const;
+            }
+          }),
+        );
+        setRefundEligible(Object.fromEntries(checks));
       }
       if (refundsRes && refundsRes.requests) {
         setRefundRequests(refundsRes.requests);
@@ -612,7 +629,7 @@ export const PurchaseHistoryPage: React.FC = () => {
                               ? 'Ghi danh thủ công (Không hoàn tiền)'
                               : 'Manual Enrollment (Non-refundable)'}
                           </span>
-                        ) : (
+                        ) : refundEligible[ord._id] === false ? null : (
                           <button
                             type="button"
                             className="btn-purr-refund"
@@ -728,7 +745,7 @@ export const PurchaseHistoryPage: React.FC = () => {
                         : 'PurrPoints credited:'}{' '}
                       <strong style={{ color: '#d97706' }}>
                         {(
-                          req.pointsRefunded || Math.floor(req.amount / 1000)
+                          req.pointsRefunded ?? Math.floor(req.amount / 1000)
                         ).toLocaleString('vi-VN')}{' '}
                         pts
                       </strong>
@@ -860,7 +877,7 @@ export const PurchaseHistoryPage: React.FC = () => {
                       <strong style={{ color: '#b45309' }}>
                         🪙{' '}
                         {(
-                          eligibilityData.estimatedPoints ||
+                          eligibilityData.estimatedPoints ??
                           Math.floor(
                             selectedOrder.amount /
                               (eligibilityData.pointConversionRate || 1000),
@@ -888,8 +905,8 @@ export const PurchaseHistoryPage: React.FC = () => {
                       </span>
                       <span>
                         {language === 'vi'
-                          ? `✓ Đã hoàn thành ${eligibilityData.completedLecturesCount} bài giảng (≤ 2 bài)`
-                          : `✓ Completed ${eligibilityData.completedLecturesCount} lectures (≤ 2)`}
+                          ? `✓ Đã truy cập ${eligibilityData.completedLecturesCount} bài giảng (≤ 2 bài)`
+                          : `✓ Accessed ${eligibilityData.completedLecturesCount} lectures (≤ 2)`}
                       </span>
                       <span>
                         {language === 'vi'

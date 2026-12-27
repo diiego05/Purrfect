@@ -1,3 +1,6 @@
+import { quizResults, type Attempt } from '../../services/quizResults';
+import { QuizHistory } from './QuizHistory';
+import { Quiz, QuizResult } from '../../domain/quiz';
 import React, {
   useState,
   useEffect,
@@ -23,6 +26,8 @@ interface QuizPlayerProps {
   quizData?: QuizDataItem;
   lectureTitle: string;
   quizKey?: string;
+  studentId?: string;
+  serverPath?: string;
   onCompleteQuiz?: (score: number, passed: boolean) => void;
   onNextLecture?: () => void;
 }
@@ -57,7 +62,8 @@ function formatCountdown(ms: number): string {
   return `${pad(minutes)}:${pad(seconds)}`;
 }
 
-function shuffleForAttempt(questions: QuizQuestionItem[]): QuizQuestionItem[] {
+type AttemptQuestion = QuizQuestionItem & { originalIndexes?: number[] };
+function shuffleForAttempt(questions: QuizQuestionItem[]): AttemptQuestion[] {
   const shuffled = questions.map((question) => {
     if (question.type !== 'MULTIPLE_CHOICE' || !question.options?.length) {
       return { ...question };
@@ -72,6 +78,7 @@ function shuffleForAttempt(questions: QuizQuestionItem[]): QuizQuestionItem[] {
     }
     return {
       ...question,
+      originalIndexes: choices.map((c) => c.index),
       options: choices.map((choice) => choice.text),
       correctAnswer: choices.findIndex(
         (choice) => choice.index === Number(question.correctAnswer),
@@ -92,6 +99,8 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
   quizData,
   lectureTitle,
   quizKey,
+  studentId,
+  serverPath,
   onCompleteQuiz,
   onNextLecture,
 }) => {
@@ -154,11 +163,42 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
   const [attemptQuestions, setAttemptQuestions] = useState<
     QuizQuestionItem[] | null
   >(null);
-  const questions = attemptQuestions || sourceQuestions;
+  const questions: AttemptQuestion[] = attemptQuestions || sourceQuestions;
+  const [session, setSession] = useState<{ id: string; attempt: number }>();
+  const [latest, setLatest] = useState<Attempt | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [sendError, setSendError] = useState('');
+  const deadline = useRef(0);
+  const locked = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const callback = useRef(onCompleteQuiz);
+  useEffect(() => {
+    callback.current = onCompleteQuiz;
+  }, [onCompleteQuiz]);
+  const passedFromHistory = useCallback(
+    (percent: number) => callback.current?.(percent, true),
+    [],
+  );
+  const pending = latest?.status === 'PENDING_GRADING';
+  const [historyCount, setHistoryCount] = useState<number | null>(null);
+  const history = serverPath ? (
+    <QuizHistory
+      path={serverPath}
+      latest={latest}
+      onPassed={passedFromHistory}
+      onGraded={setLatest}
+      onLoaded={setHistoryCount}
+    />
+  ) : null;
 
   const passingScorePercent = quizData?.passingScore || 80;
   const timeLimitMinutes = quizData?.timeLimitMinutes || 15;
-  const maxRetakes = Math.max(0, quizData?.maxRetakes ?? 0);
   const allowQuestionNavigation = quizData?.allowQuestionNavigation ?? true;
   const attemptStorageKey = `purrfect.quiz-attempts.${quizKey || lectureTitle}`;
 
@@ -200,10 +240,11 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
   const [attemptsUsed, setAttemptsUsed] = useState(0);
 
   useEffect(() => {
+    if (serverPath) return;
     const savedAttempts = Number(localStorage.getItem(attemptStorageKey));
     setAttemptsUsed(Number.isFinite(savedAttempts) ? savedAttempts : 0);
     setActiveQuestionIndex(0);
-  }, [attemptStorageKey]);
+  }, [attemptStorageKey, serverPath]);
 
   // Chọn đáp án trắc nghiệm
   const handleSelectOption = (questionId: string, optionIdx: number) => {
@@ -253,33 +294,53 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
           if (!confirmSubmit) return;
         }
       } else {
-        toast.warning(
-          'Đã hết thời gian! Bài làm được thu tự động và chỉ chấm điểm phần trắc nghiệm.',
-        );
+        toast.warning('Đã hết thời gian! Hệ thống đang tự động nộp bài.');
       }
 
+      if (locked.current || !mounted.current) return;
+      locked.current = true;
+      setSendError('');
       setIsSubmitting(true);
 
       try {
-        let earnedPoints = 0;
-        let totalMaxPoints = 0;
-
-        for (const q of questions) {
-          if (q.type === 'MULTIPLE_CHOICE') {
-            const qPoints = q.points || 10;
-            totalMaxPoints += qPoints;
-            const chosen = selectedAnswers[q.id];
-            const correctIdx = Number(q.correctAnswer);
-            if (chosen !== undefined && chosen === correctIdx) {
-              earnedPoints += qPoints;
-            }
+        const result = new QuizResult(
+          new Quiz(quizData?.title ?? '', questions, quizKey || lectureTitle),
+          studentId,
+          attemptsUsed + 1,
+        );
+        result.submit(selectedAnswers, essayAnswers);
+        if (serverPath && !session)
+          throw new Error('Vui lòng mở lại bài kiểm tra.');
+        if (serverPath && session) {
+          const saved = await quizResults.submit(
+            session.id,
+            result.answers.map((answer, i) => {
+              const q = questions[i];
+              const choice = selectedAnswers[q.id];
+              return q.type === 'ESSAY'
+                ? {
+                    questionId: String(q.id),
+                    answerText: answer.answerText,
+                  }
+                : {
+                    questionId: String(q.id),
+                    selectedOptionId: q.originalIndexes?.[choice] ?? choice,
+                  };
+            }),
+          );
+          if (!mounted.current) return;
+          setLatest(saved);
+          setIsSubmitted(true);
+          setAttemptsUsed(saved.attempt);
+          if (saved.status === 'GRADED') {
+            setCalculatedScorePercent(saved.percent ?? 0);
+            setIsPassed(!!saved.passed);
+            onCompleteQuiz?.(saved.percent ?? 0, !!saved.passed);
           }
+          return;
         }
-
-        const scorePercent =
-          totalMaxPoints > 0
-            ? Math.round((earnedPoints / totalMaxPoints) * 100)
-            : 0;
+        const { possible: totalMaxPoints, percent: scorePercent } =
+          result.automaticScore();
         const passed =
           totalMaxPoints > 0 && scorePercent >= passingScorePercent;
 
@@ -293,14 +354,27 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
         if (onCompleteQuiz) {
           onCompleteQuiz(scorePercent, passed);
         }
+      } catch (err) {
+        locked.current = false;
+        const message =
+          (err as Error).message || 'Chưa gửi được bài. Vui lòng thử lại.';
+        setSendError(message);
+        toast.error(message);
       } finally {
         setIsSubmitting(false);
       }
     },
     [
+      serverPath,
+      session,
       isSubmitting,
       isSubmitted,
       questions,
+      essayAnswers,
+      quizData,
+      quizKey,
+      lectureTitle,
+      studentId,
       selectedAnswers,
       passingScorePercent,
       onCompleteQuiz,
@@ -317,39 +391,33 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
 
   useEffect(() => {
     if (!hasStarted || isSubmitted || isSubmitting) return;
-
-    const timer = setInterval(() => {
-      setSecondsRemaining((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          submitRef.current(true); // Tự động nộp khi hết giờ
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [hasStarted, isSubmitted, isSubmitting]);
-
-  // Làm lại bài
-  const handleRetakeQuiz = () => {
-    if (isExpired) {
-      toast.error(
-        'Cổng vào bài kiểm tra đã đóng, bạn không thể bắt đầu lượt thi mới lúc này.',
-      );
+    if (secondsRemaining <= 0) {
+      if (!sendError) void submitRef.current(true);
       return;
     }
-    setSelectedAnswers({});
-    setEssayAnswers({});
-    setAttemptQuestions(null);
-    setIsSubmitted(false);
-    setCalculatedScorePercent(0);
-    setIsPassed(false);
-    setActiveQuestionIndex(0);
-    setSecondsRemaining(timeLimitMinutes * 60);
-    setHasStarted(false);
-  };
+    const timer = setInterval(
+      () =>
+        setSecondsRemaining(
+          Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000)),
+        ),
+      1000,
+    );
+    return () => clearInterval(timer);
+  }, [hasStarted, isSubmitted, isSubmitting, secondsRemaining, sendError]);
+
+  if (serverPath && !hasStarted && historyCount !== 0) {
+    return (
+      <div className="quiz-player-container">
+        {history}
+        {historyCount !== null && (
+          <p>
+            Bạn đã nộp bài kiểm tra này. Mở bài trong lịch sử để xem câu trả
+            lời, điểm và nhận xét.
+          </p>
+        )}
+      </div>
+    );
+  }
 
   // =========================================================================
   // TRƯỜNG HỢP 1: CHƯA ĐẾN GIỜ MỞ ĐỀ (NOT YET OPEN)
@@ -358,6 +426,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
     const diffMs = availableFrom.getTime() - now.getTime();
     return (
       <div className="quiz-player-container">
+        {history}
         <div className="quiz-scheduled-gate-box not-open">
           <div className="scheduled-icon-wrap">
             <IconlyTimeCircle size={44} color="#7c3aed" />
@@ -417,6 +486,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
   if (isExpired && !hasStarted && !isSubmitted && availableUntil) {
     return (
       <div className="quiz-player-container">
+        {history}
         <div className="quiz-scheduled-gate-box expired">
           <div className="scheduled-icon-wrap expired-icon">
             <IconlyClose size={44} color="#ef4444" />
@@ -458,6 +528,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
   if (!hasStarted && !isSubmitted) {
     return (
       <div className="quiz-player-container">
+        {history}
         <div className="quiz-start-screen">
           <h1 className="quiz-start-title">
             {quizData?.title || `Bài kiểm tra: ${lectureTitle}`}
@@ -467,6 +538,13 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
             <p className="quiz-start-desc">{quizData.description}</p>
           )}
 
+          {serverPath && questions.some((q) => q.type === 'ESSAY') && (
+            <p>
+              Trắc nghiệm được chấm ngay. Giảng viên sẽ chấm tự luận và nhận xét
+              từng câu. Điểm cả bài quyết định kết quả hoàn thành.
+            </p>
+          )}
+          {serverPath && <p>Mỗi học viên chỉ được nộp bài một lần.</p>}
           <div className="quiz-exam-guidelines">
             <h3 className="guidelines-heading">Quy chế & Thông số bài thi:</h3>
             <div className="guidelines-grid">
@@ -522,17 +600,38 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
             <button
               type="button"
               className="btn-start-exam-now"
-              onClick={() => {
+              disabled={starting}
+              onClick={async () => {
+                let remaining = timeLimitMinutes * 60;
+                if (serverPath) {
+                  setStarting(true);
+                  try {
+                    const started = await quizResults.start(serverPath);
+                    remaining = started.remaining ?? remaining;
+                    setSession(started);
+                    setAttemptsUsed(started.attempt - 1);
+                  } catch (err) {
+                    toast.error((err as Error).message);
+                    return;
+                  } finally {
+                    setStarting(false);
+                  }
+                }
                 setAttemptQuestions(
                   quizData?.shuffleQuestions === false
                     ? sourceQuestions
                     : shuffleForAttempt(sourceQuestions),
                 );
                 setHasStarted(true);
-                setSecondsRemaining(timeLimitMinutes * 60);
+                deadline.current = Date.now() + remaining * 1000;
+                setSecondsRemaining(remaining);
               }}
             >
-              <span>Bắt đầu làm bài thi ({timeLimitMinutes} phút)</span>
+              {starting ? (
+                'Đang mở đề…'
+              ) : (
+                <span>Bắt đầu làm bài thi ({timeLimitMinutes} phút)</span>
+              )}
             </button>
           </div>
         </div>
@@ -546,10 +645,19 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
   const timerMinutes = Math.floor(secondsRemaining / 60);
   const timerSecs = secondsRemaining % 60;
   const isUrgent = secondsRemaining < 180 && !isSubmitted; // Dưới 3 phút
-  const canRetake = maxRetakes === 0 || attemptsUsed <= maxRetakes;
+  const finalPass = latest?.passed ?? isPassed;
 
   return (
     <div className="quiz-player-container">
+      {isSubmitted && history}
+      {sendError && (
+        <div role="alert">
+          {sendError}{' '}
+          <button onClick={() => void handleSubmitQuiz(false)}>
+            Gửi lại bài
+          </button>
+        </div>
+      )}
       {/* Quiz Header & Live Timer Bar */}
       <div className="quiz-player-header">
         <div className="quiz-header-top-row">
@@ -583,23 +691,46 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
       {/* Result Banner khi đã nộp bài */}
       {isSubmitted && (
         <div
-          className={`quiz-result-banner ${isPassed ? 'result-passed' : 'result-failed'}`}
+          className={`quiz-result-banner ${pending ? 'qr-pending' : finalPass ? 'result-passed' : 'result-failed'}`}
         >
           <div className="result-info-box">
             <p className="result-score-text">
-              Điểm của bạn: <strong>{calculatedScorePercent}%</strong>
-            </p>
-            <div className="result-action-buttons">
-              {!isExpired && canRetake && (
-                <button
-                  type="button"
-                  className="btn-retake-quiz"
-                  onClick={handleRetakeQuiz}
-                >
-                  Làm lại bài kiểm tra
-                </button>
+              {pending ? (
+                <>
+                  <strong>Chờ giảng viên chấm tự luận</strong>
+                  <br />
+                  Đã lưu bài.{' '}
+                  {latest?.answers.some(
+                    (a) => a.type === 'MULTIPLE_CHOICE',
+                  ) && <>Điểm trắc nghiệm: {latest.totalScore} điểm. </>}
+                  Kết quả cuối cùng sẽ có trong lịch sử.
+                </>
+              ) : (
+                <>
+                  {finalPass ? 'Đạt' : 'Chưa đạt'} · Điểm của bạn:{' '}
+                  <strong>{latest?.percent ?? calculatedScorePercent}%</strong>
+                </>
               )}
-              {isPassed && onNextLecture && (
+            </p>
+            {latest &&
+              latest.answers.some((a) => a.type === 'MULTIPLE_CHOICE') && (
+                <p>
+                  Trắc nghiệm đúng{' '}
+                  {
+                    latest.answers.filter(
+                      (a) => a.type === 'MULTIPLE_CHOICE' && (a.score ?? 0) > 0,
+                    ).length
+                  }
+                  /
+                  {
+                    latest.answers.filter((a) => a.type === 'MULTIPLE_CHOICE')
+                      .length
+                  }{' '}
+                  câu
+                </p>
+              )}
+            <div className="result-action-buttons">
+              {finalPass && onNextLecture && (
                 <button
                   type="button"
                   className="btn-next-lecture"
@@ -699,7 +830,11 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
                           type="button"
                           className={`mc-option-btn ${optionStateClass}`}
                           onClick={() => handleSelectOption(q.id, optIdx)}
-                          disabled={isSubmitted}
+                          disabled={
+                            isSubmitted ||
+                            isSubmitting ||
+                            secondsRemaining === 0
+                          }
                         >
                           <span className="opt-letter">{optLetter}</span>
                           <span className="opt-text">{optText}</span>
@@ -724,20 +859,43 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
                   <div className="essay-answer-box">
                     <textarea
                       className="essay-input-area"
-                      placeholder="Nhập câu trả lời để tự đối chiếu với đáp án mẫu sau khi nộp bài..."
+                      placeholder="Nhập câu trả lời của bạn…"
                       rows={4}
                       value={essayAnswers[q.id] || ''}
                       onChange={(e) => handleEssayChange(q.id, e.target.value)}
-                      disabled={isSubmitted}
+                      disabled={
+                        isSubmitted || isSubmitting || secondsRemaining === 0
+                      }
                     />
 
+                    {!allowQuestionNavigation &&
+                      !isSubmitted &&
+                      idx < questions.length - 1 && (
+                        <button
+                          type="button"
+                          className="btn-next-lecture"
+                          onClick={() => setActiveQuestionIndex(idx + 1)}
+                        >
+                          Câu tiếp theo
+                        </button>
+                      )}
                     {isSubmitted && (
                       <div className="essay-self-review-panel">
-                        <strong>Tự luận – tự đối chiếu</strong>
-                        <p>
-                          Phần này không được chấm tự động và không tính vào
-                          điểm trắc nghiệm.
-                        </p>
+                        {serverPath ? (
+                          <strong>
+                            {pending
+                              ? 'Đã gửi giảng viên chấm'
+                              : 'Xem điểm và nhận xét trong lịch sử bài làm'}
+                          </strong>
+                        ) : (
+                          <>
+                            <strong>Tự luận – tự đối chiếu</strong>
+                            <p>
+                              Phần này không được chấm tự động và không tính vào
+                              điểm trắc nghiệm.
+                            </p>
+                          </>
+                        )}
                         {q.sampleAnswer && (
                           <div className="essay-sample-box">
                             <strong>Đáp án mẫu / tiêu chí tham khảo:</strong>{' '}

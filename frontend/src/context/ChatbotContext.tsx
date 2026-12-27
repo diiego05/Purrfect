@@ -2,65 +2,56 @@ import React, {
   createContext,
   useContext,
   useState,
+  useRef,
   type FC,
   type ReactNode,
 } from 'react';
 
+import { useAuth } from './AuthContext';
+
+const CHATBOT_PATH = '/ai-chat';
+
 interface ChatbotContextType {
   isOpen: boolean;
-  isMinimized: boolean;
   inputText: string;
   setInputText: React.Dispatch<React.SetStateAction<string>>;
   openChat: () => void;
   closeChat: () => void;
   toggleChat: () => void;
-  setIsMinimized: React.Dispatch<React.SetStateAction<boolean>>;
   askWithPrompt: (prompt: string) => void;
 }
 
 const ChatbotContext = createContext<ChatbotContextType | undefined>(undefined);
 
 export const ChatbotProvider: FC<{ children: ReactNode }> = ({ children }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [isMinimized, setIsMinimized] = useState(false);
+  const { currentPath, navigate } = useAuth();
+  const isOpen = currentPath.split('?')[0].replace(/\/+$/, '') === CHATBOT_PATH;
+  const previousPath = useRef('/');
   const [inputText, setInputText] = useState('');
 
   const openChat = () => {
-    setIsOpen(true);
-    setIsMinimized(false);
+    if (isOpen) return;
+    previousPath.current = location.pathname + location.search + location.hash;
+    navigate(CHATBOT_PATH);
   };
 
-  const closeChat = () => {
-    setIsOpen(false);
-  };
-
-  const toggleChat = () => {
-    setIsOpen((prev) => {
-      if (!prev) {
-        setIsMinimized(false);
-        return true;
-      }
-      return false;
-    });
-  };
+  const closeChat = () => navigate(previousPath.current);
+  const toggleChat = isOpen ? closeChat : openChat;
 
   const askWithPrompt = (prompt: string) => {
     setInputText(prompt);
-    setIsOpen(true);
-    setIsMinimized(false);
+    openChat();
   };
 
   return (
     <ChatbotContext.Provider
       value={{
         isOpen,
-        isMinimized,
         inputText,
         setInputText,
         openChat,
         closeChat,
         toggleChat,
-        setIsMinimized,
         askWithPrompt,
       }}
     >
