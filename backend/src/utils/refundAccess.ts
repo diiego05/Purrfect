@@ -52,7 +52,7 @@ export function accessedLecturesByEnrollment(
         : m.lectureId ||
           (m.sectionIndex != null && m.lectureIndex != null
             ? `${m.sectionIndex}-${m.lectureIndex}`
-            : m.lectureTitle);
+            : undefined);
     if (!key) continue;
     const enrollment = `${userId}_${courseId}`;
     const lectures = enrollments.get(enrollment) ?? new Set<string>();
