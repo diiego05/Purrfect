@@ -100,14 +100,14 @@ export const evaluateRefundConditions = async (
     keyName: 'MAX_REFUND_TIMES_PER_USER',
   });
   const maxRefunds = maxRefundsConfig
-    ? parseInt(maxRefundsConfig.valueText) || 3
+    ? Number.parseInt(maxRefundsConfig.valueText) || 3
     : 3;
 
   const rateConfig = await SystemConfig.findOne({
     keyName: 'PURR_POINT_RATE_VND',
   });
   const pointConversionRate = rateConfig
-    ? parseInt(rateConfig.valueText) || 1000
+    ? Number.parseInt(rateConfig.valueText) || 1000
     : 1000;
   const estimatedPoints =
     order.refundPoints ?? Math.floor((order.amount || 0) / pointConversionRate);
@@ -613,7 +613,7 @@ export async function processAdminRefund(
       keyName: 'PURR_POINT_RATE_VND',
     });
     const vndPerPoint = rateConfig
-      ? Math.max(1, parseInt(rateConfig.valueText) || 1000)
+      ? Math.max(1, Number.parseInt(rateConfig.valueText) || 1000)
       : 1000;
     const pointsToAdd =
       order?.refundPoints ?? Math.floor(refundRequest.amount / vndPerPoint);

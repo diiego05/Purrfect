@@ -155,8 +155,9 @@ export async function getApplications(filters: ParsedQs) {
   if (statusFilter && statusFilter !== 'all') {
     filter.status = statusFilter.toUpperCase();
   }
-  if (search) {
-    const reg = new RegExp(search.trim(), 'i');
+  if (typeof search === 'string' && search.trim()) {
+    const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const reg = new RegExp(escaped, 'i');
     filter.$or = [
       { fullName: reg },
       { email: reg },
@@ -165,8 +166,11 @@ export async function getApplications(filters: ParsedQs) {
     ];
   }
 
-  const pageNum = Math.max(1, parseInt(pageStr, 10) || 1);
-  const limitNum = Math.min(50, Math.max(1, parseInt(limitStr, 10) || 20));
+  const pageNum = Math.max(1, Number.parseInt(pageStr, 10) || 1);
+  const limitNum = Math.min(
+    50,
+    Math.max(1, Number.parseInt(limitStr, 10) || 20),
+  );
   const skip = (pageNum - 1) * limitNum;
 
   const [applications, total, pendingCount, approvedCount, rejectedCount] =

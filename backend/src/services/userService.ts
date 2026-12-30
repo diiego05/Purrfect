@@ -4,6 +4,7 @@ import type { UserRole, UserStatus } from '../models/User';
 import { User } from '../models/User';
 
 import bcrypt from 'bcryptjs';
+import crypto from 'node:crypto';
 import type { ParsedQs } from 'qs';
 import type { IUser } from '../models/User';
 import { ServiceError } from '../utils/ServiceError';
@@ -186,7 +187,7 @@ export async function updateUserPoints(
   const { points, mode = 'SET' } = input;
 
   const numPoints = Number(points);
-  if (isNaN(numPoints)) {
+  if (Number.isNaN(numPoints)) {
     throw new ServiceError(400, {
       success: false,
       message: 'Điểm PurrPoint không hợp lệ',
@@ -247,7 +248,7 @@ export async function createUser(input: Record<string, any>) {
     });
   }
 
-  const rawPassword = password || 'Purrfect@2026';
+  const rawPassword = password || crypto.randomBytes(24).toString('base64url');
   const passwordHash = await bcrypt.hash(rawPassword, 10);
 
   const newUser = await User.create({
@@ -315,7 +316,13 @@ export const seedDefaultUsersIfEmpty = async (): Promise<void> => {
   try {
     const count = await User.countDocuments();
     if (count < 3) {
-      const defaultPasswordHash = await bcrypt.hash('Purrfect@2026', 10);
+      const defaultPassword = process.env.DEFAULT_USER_PASSWORD;
+      if (!defaultPassword) {
+        throw new Error(
+          'DEFAULT_USER_PASSWORD must be configured before seeding users',
+        );
+      }
+      const defaultPasswordHash = await bcrypt.hash(defaultPassword, 10);
 
       const sampleUsers: SampleUserItem[] = [
         {

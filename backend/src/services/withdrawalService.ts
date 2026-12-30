@@ -25,8 +25,8 @@ const getMinWithdrawalAmount = async (): Promise<number> => {
       keyName: 'MIN_WITHDRAWAL_AMOUNT',
     });
     if (config && config.valueText) {
-      const val = parseFloat(config.valueText);
-      if (!isNaN(val) && val >= 0) return val;
+      const val = Number.parseFloat(config.valueText);
+      if (!Number.isNaN(val) && val >= 0) return val;
     }
   } catch (err) {
     console.warn('Lỗi lấy MIN_WITHDRAWAL_AMOUNT:', err);

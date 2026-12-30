@@ -744,11 +744,17 @@ export async function getCourses(filters: ParsedQs) {
       filter.instructorId = new mongoose.Types.ObjectId(
         targetInstructor as string,
       );
-    } else {
+    } else if (
+      typeof targetInstructor === 'string' &&
+      targetInstructor.trim()
+    ) {
+      const escapedInstructor = targetInstructor
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const insUser = await User.findOne({
         $or: [
-          { fullName: { $regex: targetInstructor as string, $options: 'i' } },
-          { name: { $regex: targetInstructor as string, $options: 'i' } },
+          { fullName: { $regex: escapedInstructor, $options: 'i' } },
+          { name: { $regex: escapedInstructor, $options: 'i' } },
         ],
       });
       if (insUser) {
@@ -757,10 +763,10 @@ export async function getCourses(filters: ParsedQs) {
     }
   }
 
-  if (category && category !== 'all') {
-    let cat = await Category.findOne({ slug: category as string });
-    if (!cat && mongoose.Types.ObjectId.isValid(category as string)) {
-      cat = await Category.findById(category as string);
+  if (typeof category === 'string' && category && category !== 'all') {
+    let cat = await Category.findOne({ slug: { $eq: category } });
+    if (!cat && mongoose.Types.ObjectId.isValid(category)) {
+      cat = await Category.findById(new mongoose.Types.ObjectId(category));
     }
     if (cat) {
       filter.categoryId = cat._id;
@@ -810,8 +816,8 @@ export async function getCourses(filters: ParsedQs) {
     sortOption = { price: -1 };
   }
 
-  const pageNum = parseInt(page as string, 10) || 1;
-  const limitNum = parseInt(limit as string, 10) || 12;
+  const pageNum = Number.parseInt(page as string, 10) || 1;
+  const limitNum = Number.parseInt(limit as string, 10) || 12;
   const skip = (pageNum - 1) * limitNum;
 
   const pageIds = ranked?.slice(skip, skip + limitNum);
@@ -959,10 +965,13 @@ export async function getPublicInstructorCourses(
     );
   }
   if (!instructor) {
+    const escapedName = instructorId
+      .trim()
+      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     instructor = await User.findOne({
       $or: [
-        { fullName: { $regex: new RegExp(`^${instructorId}$`, 'i') } },
-        { name: { $regex: new RegExp(`^${instructorId}$`, 'i') } },
+        { fullName: { $regex: new RegExp(`^${escapedName}$`, 'i') } },
+        { name: { $regex: new RegExp(`^${escapedName}$`, 'i') } },
       ],
     }).select(
       '_id fullName name email avatarUrl avatar headline bio role createdAt',

@@ -54,19 +54,25 @@ async function quote(userId: string, ids: unknown, code?: string) {
     new Set(ids).size !== ids.length
   )
     throw new CheckoutError('Danh sách khóa học không hợp lệ.');
-  const courses = await Course.find({ _id: { $in: ids }, status: 'PUBLISHED' })
+  const courseObjectIds = (ids as string[]).map(
+    (id) => new mongoose.Types.ObjectId(id),
+  );
+  const courses = await Course.find({
+    _id: { $in: courseObjectIds },
+    status: 'PUBLISHED',
+  })
     .sort({ _id: 1 })
     .lean();
   const count = await CartItem.countDocuments({
     userId,
-    courseId: { $in: ids },
+    courseId: { $in: courseObjectIds },
   });
   if (count !== ids.length || courses.length !== ids.length)
     throw new CheckoutError('Giỏ hàng đã thay đổi. Vui lòng tải lại.');
   if (
     await Order.exists({
       userId,
-      courseId: { $in: ids },
+      courseId: { $in: courseObjectIds },
       status: { $in: ['PAID', 'REFUND_PENDING', 'REFUNDED'] },
     })
   )

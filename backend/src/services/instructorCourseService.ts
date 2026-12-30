@@ -197,13 +197,14 @@ export async function getInstructorCourses(
   const filter: Record<string, unknown> = { ...scope };
 
   // Lọc theo trạng thái
-  if (status && status !== 'ALL') {
-    filter.status = status;
+  if (typeof status === 'string' && status && status !== 'ALL') {
+    filter.status = { $eq: status };
   }
 
   // Tìm kiếm theo tên
   if (search && typeof search === 'string' && search.trim()) {
-    filter.title = { $regex: search.trim(), $options: 'i' };
+    const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    filter.title = { $regex: escaped, $options: 'i' };
   }
 
   const courses = await Course.find(filter)
@@ -1486,13 +1487,17 @@ export async function toggleBlockStudent(
   }
 
   if (
-    studentId &&
-    courseId &&
+    typeof studentId === 'string' &&
+    typeof courseId === 'string' &&
     mongoose.Types.ObjectId.isValid(studentId) &&
     mongoose.Types.ObjectId.isValid(courseId)
   ) {
     await UserInteraction.updateMany(
-      { userId: studentId, courseId, actionType: 'ENROLL' },
+      {
+        userId: new mongoose.Types.ObjectId(studentId),
+        courseId: new mongoose.Types.ObjectId(courseId),
+        actionType: 'ENROLL',
+      },
       { $set: { 'metadata.isBlocked': shouldBlock } },
     );
   }
@@ -1534,23 +1539,32 @@ export async function removeStudentFromCourse(
   }
 
   // Xóa UserInteraction & Order thật nếu có
-  if (enrollmentId && mongoose.Types.ObjectId.isValid(enrollmentId)) {
-    await UserInteraction.deleteOne({ _id: enrollmentId });
-    await Order.deleteOne({ _id: enrollmentId });
+  if (
+    typeof enrollmentId === 'string' &&
+    mongoose.Types.ObjectId.isValid(enrollmentId)
+  ) {
+    const enrollmentObjectId = new mongoose.Types.ObjectId(enrollmentId);
+    await UserInteraction.deleteOne({ _id: enrollmentObjectId });
+    await Order.deleteOne({ _id: enrollmentObjectId });
   }
 
   if (
-    studentId &&
-    courseId &&
+    typeof studentId === 'string' &&
+    typeof courseId === 'string' &&
     mongoose.Types.ObjectId.isValid(studentId) &&
     mongoose.Types.ObjectId.isValid(courseId)
   ) {
+    const studentObjectId = new mongoose.Types.ObjectId(studentId);
+    const courseObjectId = new mongoose.Types.ObjectId(courseId);
     // Xóa toàn bộ dữ liệu tương tác của học viên trong khóa học (ghi danh,
     // tiến độ, đánh giá...) để lần ghi danh sau không dùng lại dữ liệu cũ.
-    await UserInteraction.deleteMany({ userId: studentId, courseId });
+    await UserInteraction.deleteMany({
+      userId: studentObjectId,
+      courseId: courseObjectId,
+    });
     await Order.deleteMany({
-      userId: studentId,
-      courseId,
+      userId: studentObjectId,
+      courseId: courseObjectId,
     });
     // Bài làm là dữ liệu học tập gắn với lần ghi danh. Xóa khi học viên bị loại
     // để lần ghi danh sau bắt đầu một lịch sử mới.
@@ -1561,8 +1575,14 @@ export async function removeStudentFromCourse(
         import('../models/LectureNote'),
       ]);
     await Promise.all([
-      QuizResult.deleteMany({ studentId, courseId }),
-      Certificate.deleteMany({ userId: studentId, courseId }),
+      QuizResult.deleteMany({
+        studentId: studentObjectId,
+        courseId: courseObjectId,
+      }),
+      Certificate.deleteMany({
+        userId: studentObjectId,
+        courseId: courseObjectId,
+      }),
       LectureNote.deleteMany({ userId: studentId, courseId }),
     ]);
   }

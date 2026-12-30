@@ -27,8 +27,11 @@ export async function getReports(filters: ParsedQs) {
     filter.targetType = targetTypeFilter.toUpperCase();
   }
 
-  const pageNum = Math.max(1, parseInt(pageStr, 10) || 1);
-  const limitNum = Math.min(50, Math.max(1, parseInt(limitStr, 10) || 20));
+  const pageNum = Math.max(1, Number.parseInt(pageStr, 10) || 1);
+  const limitNum = Math.min(
+    50,
+    Math.max(1, Number.parseInt(limitStr, 10) || 20),
+  );
   const skip = (pageNum - 1) * limitNum;
 
   const [reports, total, pendingCount, resolvedCount, dismissedCount] =

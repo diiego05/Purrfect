@@ -116,16 +116,16 @@ export async function updateConfigs(
   // Validate business rules
   for (const item of updates) {
     if (item.keyName === 'COMMISSION_RATE_PERCENT') {
-      const val = parseFloat(item.valueText);
-      if (isNaN(val) || val < 0 || val > 100) {
+      const val = Number.parseFloat(item.valueText);
+      if (Number.isNaN(val) || val < 0 || val > 100) {
         throw new ServiceError(400, {
           message: 'Tỷ lệ hoa hồng phải nằm trong khoảng 0 đến 100.',
         });
       }
     }
     if (item.keyName === 'MIN_WITHDRAWAL_AMOUNT') {
-      const val = parseFloat(item.valueText);
-      if (isNaN(val) || val < 0) {
+      const val = Number.parseFloat(item.valueText);
+      if (Number.isNaN(val) || val < 0) {
         throw new ServiceError(400, {
           message: 'Số tiền rút tối thiểu phải lớn hơn hoặc bằng 0.',
         });

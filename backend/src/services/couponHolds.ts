@@ -15,7 +15,7 @@ export async function claimLateCoupon(code: string, session: ClientSession) {
 
 function expiredHoldFilter(code: string) {
   return {
-    couponCode: code,
+    couponCode: { $eq: String(code) },
     status: 'PENDING' as const,
     couponReserved: true,
     createdAt: { $lt: new Date(Date.now() - 16 * 60000) },

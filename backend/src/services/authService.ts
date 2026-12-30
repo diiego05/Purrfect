@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { User as Account } from '../domain/accounts';
 import cloudinary from '../config/cloudinary';
 
@@ -31,7 +32,7 @@ export const generateTokens = async (
     expiresIn: '7d',
   });
   const refreshToken = jwt.sign(
-    { id: userId, email, nonce: Math.random().toString(36).substring(2) },
+    { id: userId, email, nonce: crypto.randomBytes(16).toString('hex') },
     refreshSecret,
     { expiresIn: '30d' },
   );
@@ -97,7 +98,7 @@ export async function resendRegisterOtp(input: Record<string, any>) {
     }
   }
 
-  const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+  const otpCode = crypto.randomInt(100000, 1000000).toString();
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 phút
 
   await Otp.updateMany(
@@ -343,7 +344,7 @@ export async function forgotPassword(input: Record<string, any>) {
     });
   }
 
-  const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+  const otpCode = crypto.randomInt(100000, 1000000).toString();
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 phút
 
   await Otp.updateMany(
@@ -557,7 +558,7 @@ export async function checkEmail(input: Record<string, any>) {
   }
 
   // Email chưa có trên hệ thống -> Sinh mã OTP và gửi về email
-  const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+  const otpCode = crypto.randomInt(100000, 1000000).toString();
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 phút
 
   await Otp.updateMany(
@@ -676,14 +677,14 @@ export async function updateProfile(
 }
 
 export async function renewAccessToken(refreshToken: string | undefined) {
-  if (!refreshToken) {
+  if (typeof refreshToken !== 'string' || !refreshToken) {
     throw new ServiceError(400, {
       success: false,
       message: 'Thiếu refresh token',
     });
   }
 
-  const tokenDoc = await RefreshToken.findOne({ token: refreshToken });
+  const tokenDoc = await RefreshToken.findOne({ token: { $eq: refreshToken } });
   if (!tokenDoc || tokenDoc.expiresAt < new Date()) {
     throw new ServiceError(401, {
       success: false,
@@ -800,8 +801,8 @@ export async function authenticateGoogleUser(
 }
 
 export async function revokeRefreshToken(refreshToken?: string) {
-  if (refreshToken) {
-    await RefreshToken.deleteOne({ token: refreshToken });
+  if (typeof refreshToken === 'string' && refreshToken) {
+    await RefreshToken.deleteOne({ token: { $eq: refreshToken } });
   }
 }
 

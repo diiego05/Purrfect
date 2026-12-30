@@ -24,8 +24,9 @@ export async function getAllCoupons(filters: ParsedQs) {
 
   const filter: Record<string, unknown> = {};
 
-  if (search && search.trim()) {
-    const regex = new RegExp(search.trim(), 'i');
+  if (typeof search === 'string' && search.trim()) {
+    const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(escaped, 'i');
     filter.$or = [{ code: regex }, { description: regex }];
   }
 
@@ -115,7 +116,7 @@ export async function createCoupon(
   }
 
   const numDiscountValue = Number(discountValue);
-  if (isNaN(numDiscountValue) || numDiscountValue <= 0) {
+  if (Number.isNaN(numDiscountValue) || numDiscountValue <= 0) {
     throw new ServiceError(400, {
       message: 'Giá trị giảm giá phải lớn hơn 0.',
     });
@@ -137,7 +138,7 @@ export async function createCoupon(
   const startDate = new Date(validFrom);
   const endDate = new Date(validTo);
 
-  if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
     throw new ServiceError(400, { message: 'Định dạng ngày không hợp lệ.' });
   }
 
@@ -268,7 +269,7 @@ export async function updateCoupon(
   const finalValue =
     discountValue !== undefined ? Number(discountValue) : coupon.discountValue;
 
-  if (isNaN(finalValue) || finalValue <= 0) {
+  if (Number.isNaN(finalValue) || finalValue <= 0) {
     throw new ServiceError(400, {
       message: 'Giá trị giảm giá phải lớn hơn 0.',
     });
@@ -287,7 +288,7 @@ export async function updateCoupon(
   const startDate = validFrom ? new Date(validFrom) : coupon.validFrom;
   const endDate = validTo ? new Date(validTo) : coupon.validTo;
 
-  if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
     throw new ServiceError(400, { message: 'Định dạng ngày không hợp lệ.' });
   }
 
@@ -419,7 +420,7 @@ export async function validateCoupon(input: {
   }
 
   const numOrderAmount = Number(orderAmount);
-  if (isNaN(numOrderAmount) || numOrderAmount < 0) {
+  if (Number.isNaN(numOrderAmount) || numOrderAmount < 0) {
     throw new ServiceError(400, {
       valid: false,
       message: 'Giá trị đơn hàng không hợp lệ.',

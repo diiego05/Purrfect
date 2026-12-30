@@ -89,7 +89,7 @@ function GradeForm({ result, done }: { result: Attempt; done: () => void }) {
           Tổng dự kiến {Number(total.toFixed(4))}/{result.maxScore} điểm ·{' '}
           {Math.round((total / result.maxScore) * 100)}%
         </strong>
-        <button disabled={busy} className="qr-primary">
+        <button type="submit" disabled={busy} className="qr-primary">
           {busy ? 'Đang lưu…' : 'Lưu và trả điểm'}
         </button>
       </footer>

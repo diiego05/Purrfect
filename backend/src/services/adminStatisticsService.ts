@@ -67,7 +67,9 @@ export async function getAdminStatistics(filters: ParsedQs) {
   const systemNow = new Date();
   const systemYear = systemNow.getFullYear();
   const currentYear =
-    !isNaN(requestedYear) && requestedYear >= 2020 && requestedYear <= 2035
+    !Number.isNaN(requestedYear) &&
+    requestedYear >= 2020 &&
+    requestedYear <= 2035
       ? requestedYear
       : systemYear;
   const currentMonthNum =
@@ -86,7 +88,7 @@ export async function getAdminStatistics(filters: ParsedQs) {
     if (cfg && cfg.valueText) {
       commissionPercent = Math.max(
         0,
-        Math.min(100, parseFloat(cfg.valueText) || 15),
+        Math.min(100, Number.parseFloat(cfg.valueText) || 15),
       );
     }
   } catch {

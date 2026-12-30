@@ -25,7 +25,12 @@ const ChatbotContext = createContext<ChatbotContextType | undefined>(undefined);
 
 export const ChatbotProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const { currentPath, navigate } = useAuth();
-  const isOpen = currentPath.split('?')[0].replace(/\/+$/, '') === CHATBOT_PATH;
+  const pathWithoutQuery = currentPath.split('?')[0];
+  const normalizedPath =
+    pathWithoutQuery === '/'
+      ? pathWithoutQuery
+      : `/${pathWithoutQuery.split('/').filter(Boolean).join('/')}`;
+  const isOpen = normalizedPath === CHATBOT_PATH;
   const previousPath = useRef('/');
   const [inputText, setInputText] = useState('');
 

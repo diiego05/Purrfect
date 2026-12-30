@@ -922,9 +922,11 @@ async function* persistedAnswerStream(
 }
 
 export async function studentChatHistory(studentId: string, courseId: unknown) {
-  const filter: Record<string, unknown> = { studentId: studentId };
-  if (courseId) {
-    filter.courseId = courseId;
+  const filter: Record<string, unknown> = {
+    studentId: { $eq: String(studentId) },
+  };
+  if (typeof courseId === 'string' && courseId.trim()) {
+    filter.courseId = { $eq: courseId.trim() };
   }
 
   const messages = await ChatMessage.find(filter)
