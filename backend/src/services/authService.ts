@@ -684,7 +684,16 @@ export async function renewAccessToken(refreshToken: string | undefined) {
     });
   }
 
-  if (!/^[A-Za-z0-9._~-]{20,512}$/.test(refreshToken)) {
+  // Keep the token as a primitive string and reject MongoDB operator syntax.
+  // JWT implementations may use different alphabets/lengths, so validation
+  // must not impose a format that is stricter than the token provider.
+  if (
+    refreshToken.length < 3 ||
+    refreshToken.length > 4096 ||
+    refreshToken.includes('$') ||
+    refreshToken.includes('{') ||
+    refreshToken.includes('}')
+  ) {
     throw new ServiceError(401, {
       success: false,
       message: 'Refresh token không hợp lệ hoặc đã hết hạn',
