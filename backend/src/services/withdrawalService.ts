@@ -395,12 +395,12 @@ export async function createWithdrawalRequest(
   }
 
   // Tính toán số dư khả dụng thực tế dựa trên các đơn đã cleared
-  return mongoose.connection.transaction(async (session) => {
+  const run = async (session?: mongoose.ClientSession) => {
     // Serialize balance checks for the same instructor. A conflicting transaction retries with a fresh snapshot.
     const owner = await User.updateOne(
       { _id: instructorId },
       { $inc: { withdrawalRevision: 1 } },
-      { session },
+      session ? { session } : {},
     );
     if (!owner.matchedCount)
       throw new ServiceError(404, {
@@ -411,12 +411,11 @@ export async function createWithdrawalRequest(
       session,
     );
 
-    const withdrawals = await WithdrawalRequest.find({
+    const withdrawalQuery = WithdrawalRequest.find({
       instructorId: new mongoose.Types.ObjectId(instructorId),
-    })
-      .session(session)
-      .select('amount status')
-      .lean();
+    });
+    if (session) withdrawalQuery.session(session);
+    const withdrawals = await withdrawalQuery.select('amount status').lean();
     const wallet = new InstructorWallet(
       breakdown.totalRevenue,
       breakdown.clearedRevenue,
@@ -450,7 +449,7 @@ export async function createWithdrawalRequest(
       status: 'PENDING',
     });
     new InstructorWithdrawal(withdrawalRequest).submit();
-    await withdrawalRequest.save({ session });
+    await withdrawalRequest.save(session ? { session } : undefined);
 
     return {
       success: true,
@@ -458,7 +457,25 @@ export async function createWithdrawalRequest(
         'Yêu cầu rút tiền của bạn đã được gửi thành công và đang chờ Admin duyệt.',
       withdrawalRequest,
     };
-  });
+  };
+
+  // MongoDB standalone (the usual local development setup) does not support
+  // transactions. Keep the real transaction in production/replica sets, but
+  // allow local withdrawal requests to work like the other payment flows.
+  const hello = await mongoose.connection.db!.admin().command({ hello: 1 });
+  if (!hello.setName && hello.msg !== 'isdbgrid' && !hello.isreplicaset)
+    return run();
+  try {
+    return await mongoose.connection.transaction(run);
+  } catch (error) {
+    // Some MongoDB/proxy versions do not expose topology information through
+    // `hello`, but still reject transactions. Retry once without a session.
+    // This is only a fallback for the explicit standalone transaction error;
+    // all other errors must keep their original behavior.
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.includes('Transaction numbers are only allowed')) return run();
+    throw error;
+  }
 }
 
 export async function getAdminWithdrawals(filters: {

@@ -23,20 +23,20 @@ it('rejects malformed ids before querying', async () => {
 });
 
 it.each([
-  [true, true, false, true],
-  [false, true, true, false],
-  [false, false, true, true],
-  [false, false, false, false],
-])(
-  'paid %s refunded %s enrolled %s',
-  async (paid, blocked, enrolled, expected) => {
-    db.orders.mockImplementation(({ status }) => ({
-      lean: () => (status === 'PAID' ? paid : blocked),
-    }));
-    db.enrollment.mockReturnValue({ lean: () => enrolled });
-    expect(await hasValidCourseEnrollment(id, id)).toBe(expected);
-  },
-);
+  ['PAID', false, true],
+  ['REFUNDED', true, false],
+  ['OTHER', true, true],
+  ['OTHER', false, false],
+])('order status %s enrolled %s', async (status, enrolled, expected) => {
+  db.orders.mockImplementation(() => ({
+    sort() {
+      return this;
+    },
+    lean: () => ({ status }),
+  }));
+  db.enrollment.mockReturnValue({ lean: () => enrolled });
+  expect(await hasValidCourseEnrollment(id, id)).toBe(expected);
+});
 
 it('does not award completion for empty courses', async () => {
   for (const course of [{}, { sections: [] }]) {

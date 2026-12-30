@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { courseScorer } from '../src/utils/courseSearch';
+import { courseScorer, courseSearchPattern } from '../src/utils/courseSearch';
 
 it.each([
   ['lap trinh', 'Lập trình căn bản'],
@@ -27,4 +27,12 @@ it('ranks exact titles above typos and description matches', () => {
   expect(score('React')).toBeGreaterThan(score('React cơ bản'));
   expect(score('React cơ bản')).toBeGreaterThan(score('Recat'));
   expect(score('Recat')).toBeGreaterThan(score('Frontend', 'React'));
+  expect(score('Frontend', 'Recat library')).toBe(40);
+});
+
+it('builds case- and accent-insensitive regex patterns', () => {
+  expect(courseSearchPattern('   ').test('anything')).toBe(false);
+  expect(courseSearchPattern('lap trinh').test('Lập trình')).toBe(true);
+  expect(courseSearchPattern('tét').test('test')).toBe(true);
+  expect(courseSearchPattern('c++').test('Học C++')).toBe(true);
 });

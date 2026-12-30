@@ -372,7 +372,7 @@
 .category-select-card {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
+  gap: 12px;
   padding: 20px;
   background-color: #ffffff;
   border: 1.5px solid #e5e7eb;
@@ -393,24 +393,6 @@
   border-color: #111111;
   background-color: #eff6ff;
   box-shadow: 0 4px 12px rgba(17, 17, 17, 0.12);
-}
-
-.category-card-icon-wrap {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background-color: #f1f5f9;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-  flex-shrink: 0;
-  transition: all 0.2s ease;
-}
-
-.category-select-card.selected .category-card-icon-wrap {
-  background-color: #111111;
-  color: #ffffff;
 }
 
 .category-card-content {

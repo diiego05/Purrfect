@@ -4,6 +4,7 @@ import cloudinary from '../config/cloudinary';
 import mongoose from 'mongoose';
 
 import { Course, ILecture, ISection } from '../models/Course';
+import { Skill } from '../models/Skill';
 
 import { User } from '../models/User';
 
@@ -33,6 +34,50 @@ const slugify = (text: string): string => {
     .replace(/-+/g, '-')
     .trim();
 };
+
+async function syncCourseSkills(
+  categoryId: mongoose.Types.ObjectId | string | null | undefined,
+  skillNames: string[],
+) {
+  if (!categoryId || !skillNames.length) return [];
+  const names = [
+    ...new Set(skillNames.map((name) => name.trim()).filter(Boolean)),
+  ];
+  const ids = [];
+  for (const name of names) {
+    const slug = slugify(name) || 'skill';
+    const scopedSlug = `${slug}-${String(categoryId).slice(-6)}`;
+    // A skill is unique by slug + category. Reuse an existing row when the
+    // same skill was created earlier under a different casing/name.
+    let skill = await Skill.findOne({
+      categoryId,
+      $or: [
+        { slug: scopedSlug },
+        {
+          name: {
+            $regex: `^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`,
+            $options: 'i',
+          },
+        },
+      ],
+    });
+    if (!skill) {
+      try {
+        skill = await Skill.findOneAndUpdate(
+          { categoryId, slug: scopedSlug },
+          { $setOnInsert: { slug: scopedSlug, name } },
+          { upsert: true, returnDocument: 'after' },
+        );
+      } catch (error: any) {
+        if (error?.code !== 11000) throw error;
+        skill = await Skill.findOne({ categoryId, slug: scopedSlug });
+      }
+    }
+    if (!skill) throw new Error(`Không thể đồng bộ kỹ năng: ${name}`);
+    ids.push(skill._id);
+  }
+  return ids;
+}
 
 /**
  * 1. Lấy danh sách khóa học của Giảng viên (kèm thống kê KPI)
@@ -376,6 +421,10 @@ export async function createCourseDraft(
     isDeleted: false,
   });
 
+  newCourse.skillIds = await syncCourseSkills(
+    newCourse.categoryId,
+    newCourse.skillNames || [],
+  );
   await newCourse.save();
   void invalidateHomeCourseListsCache();
 
@@ -457,35 +506,6 @@ export async function updateCourse(
     });
   }
 
-  // Khóa đã phát hành có một bản công khai riêng. Lưu nháp chỉ ghi phần
-  // chỉnh sửa, tuyệt đối không thay đổi status/nội dung bản đang bán.
-  if (course.status === 'PUBLISHED' && status === 'DRAFT') {
-    course.draftData = {
-      title,
-      shortDescription,
-      description,
-      learningOutcomes,
-      skillNames,
-      categoryId,
-      level,
-      skillIds,
-      thumbnailUrl,
-      price: newPrice,
-      discountPrice: newDiscountPrice > 0 ? newDiscountPrice : undefined,
-      durationHours: newDurationHours,
-      sections,
-      savedAt: new Date().toISOString(),
-    };
-    course.markModified('draftData');
-    await course.save();
-    return {
-      success: true,
-      message:
-        'Đã lưu bản chỉnh sửa nháp. Khóa học đang phát hành không bị thay đổi.',
-      data: course,
-    };
-  }
-
   const updatedTitle = title && title.trim() ? title.trim() : undefined;
   if (shortDescription !== undefined) {
     course.shortDescription = shortDescription.trim();
@@ -530,11 +550,28 @@ export async function updateCourse(
 
   // Cập nhật Sections & Lectures
   if (Array.isArray(sections)) {
-    course.sections = sections;
+    // The editor can send newly-created sections/lectures without a Mongo id
+    // (or with an empty string). Let Mongoose generate ids instead of trying
+    // to cast an empty value and failing the whole course update.
+    const normalizedSections = sections.map((section: any) => {
+      const normalized = { ...section };
+      if (!normalized._id || !mongoose.Types.ObjectId.isValid(normalized._id))
+        delete normalized._id;
+      normalized.lectures = Array.isArray(normalized.lectures)
+        ? normalized.lectures.map((lecture: any) => {
+            const item = { ...lecture };
+            if (!item._id || !mongoose.Types.ObjectId.isValid(item._id))
+              delete item._id;
+            return item;
+          })
+        : [];
+      return normalized;
+    });
+    course.sections = normalizedSections;
 
     // Tự động tính lại tổng thời lượng
     let totalMinutes = 0;
-    sections.forEach((sec: ISection) => {
+    normalizedSections.forEach((sec: ISection) => {
       if (Array.isArray(sec.lectures)) {
         sec.lectures.forEach((lec: ILecture) => {
           totalMinutes += Number(lec.durationMinutes) || 0;
@@ -551,10 +588,17 @@ export async function updateCourse(
   }
 
   // Nếu giảng viên chọn "Lưu nháp" (Alt flow 7a)
-  if (status === 'DRAFT') {
+  if (status === 'DRAFT' && course.status !== 'PUBLISHED') {
     course.status = 'DRAFT';
   }
 
+  course.skillIds = await syncCourseSkills(
+    course.categoryId,
+    course.skillNames || [],
+  );
+  if (course.status === 'PUBLISHED') {
+    course.draftData = undefined;
+  }
   await course.save();
   void invalidateHomeCourseListsCache();
 

@@ -413,7 +413,7 @@ export async function createRefundRequest(
     notes: notes?.trim() || '',
     status: decision.status,
   });
-  await mongoose.connection.transaction(async (session) => {
+  const persistRefundRequest = async (session?: mongoose.ClientSession) => {
     const claimed = await Order.updateOne(
       { _id: order._id, status: 'PAID' },
       {
@@ -422,12 +422,17 @@ export async function createRefundRequest(
           refundPoints: evaluation.estimatedPoints,
         },
       },
-      { session },
+      session ? { session } : undefined,
     );
     if (!claimed.modifiedCount)
       throw new ServiceError(409, { message: 'Đơn hàng đã được xử lý.' });
-    await refundRequest.save({ session });
-  });
+    await refundRequest.save(session ? { session } : undefined);
+  };
+
+  // Tạo yêu cầu hoàn tiền dùng conditional update để claim đơn hàng. Cách này
+  // chạy được cả trên MongoDB standalone, nơi không hỗ trợ transaction. Điều
+  // kiện status: PAID vẫn ngăn hai request cùng lúc tạo yêu cầu trùng nhau.
+  await persistRefundRequest();
 
   const requesterName = studentName;
   await Promise.all([
@@ -613,7 +618,7 @@ export async function processAdminRefund(
     const pointsToAdd =
       order?.refundPoints ?? Math.floor(refundRequest.amount / vndPerPoint);
 
-    const approved = await mongoose.connection.transaction(async (session) => {
+    const approveWithoutTransaction = async () => {
       const approval = new RefundDecision(
         { status: refundRequest.status },
         String(refundRequest.orderId),
@@ -630,13 +635,13 @@ export async function processAdminRefund(
             ...(adminNotes ? { adminNotes: adminNotes.trim() } : {}),
           },
         },
-        { session },
+        undefined,
       );
       if (!claimed.modifiedCount) return false;
       const updated = await Order.updateOne(
         { _id: refundRequest.orderId, status: 'REFUND_PENDING' },
         { $set: { status: 'REFUNDED' } },
-        { session },
+        undefined,
       );
       if (!updated.modifiedCount)
         throw new Error('Trạng thái đơn hoàn tiền đã thay đổi.');
@@ -644,7 +649,7 @@ export async function processAdminRefund(
         const credited = await User.updateOne(
           { _id: refundRequest.userId },
           { $inc: { purrPoints: pointsToAdd } },
-          { session },
+          undefined,
         );
         if (!credited.matchedCount)
           throw new Error('Không tìm thấy tài khoản nhận điểm.');
@@ -655,10 +660,11 @@ export async function processAdminRefund(
           courseId: refundRequest.courseId,
           actionType: 'ENROLL',
         },
-        { session },
+        undefined,
       );
       return true;
-    });
+    };
+    const approved = await approveWithoutTransaction();
     if (!approved) {
       throw new ServiceError(409, { message: 'Yêu cầu đã được xử lý.' });
     }

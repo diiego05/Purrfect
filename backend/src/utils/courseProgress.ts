@@ -29,17 +29,18 @@ export const hasValidCourseEnrollment = async (
 
   const userObjectId = new mongoose.Types.ObjectId(userId);
   const courseObjectId = new mongoose.Types.ObjectId(courseId);
-  const blockedOrder = await Order.findOne({
+  const latestOrder = await Order.findOne({
     userId: userObjectId,
     courseId: courseObjectId,
-    status: { $in: ['REFUND_PENDING', 'REFUNDED'] },
-  }).lean();
+  })
+    .sort({ createdAt: -1 })
+    .lean();
 
-  const paidOrder = await Order.findOne({
-    userId: userObjectId,
-    courseId: courseObjectId,
-    status: 'PAID',
-  }).lean();
+  const blockedOrder =
+    latestOrder && ['REFUND_PENDING', 'REFUNDED'].includes(latestOrder.status)
+      ? latestOrder
+      : null;
+  const paidOrder = latestOrder?.status === 'PAID' ? latestOrder : null;
 
   if (paidOrder || blockedOrder)
     return Enrollment.isAccessible(

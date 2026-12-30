@@ -191,14 +191,17 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
     <QuizHistory
       path={serverPath}
       latest={latest}
+      showAnswers={quizData?.showAnswersAfterSubmit ?? true}
       onPassed={passedFromHistory}
       onGraded={setLatest}
       onLoaded={setHistoryCount}
     />
   ) : null;
 
-  const passingScorePercent = quizData?.passingScore || 80;
-  const timeLimitMinutes = quizData?.timeLimitMinutes || 15;
+  const passingScorePercent = quizData?.passingScore ?? 80;
+  const timeLimitMinutes = quizData?.timeLimitMinutes ?? 15;
+  const maxAttempts = Math.max(0, quizData?.maxRetakes ?? 1);
+  const showAnswersAfterSubmit = quizData?.showAnswersAfterSubmit ?? true;
   const allowQuestionNavigation = quizData?.allowQuestionNavigation ?? true;
   const attemptStorageKey = `purrfect.quiz-attempts.${quizKey || lectureTitle}`;
 
@@ -405,14 +408,20 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
     return () => clearInterval(timer);
   }, [hasStarted, isSubmitted, isSubmitting, secondsRemaining, sendError]);
 
-  if (serverPath && !hasStarted && historyCount !== 0) {
+  if (
+    serverPath &&
+    !hasStarted &&
+    historyCount !== null &&
+    maxAttempts > 0 &&
+    historyCount >= maxAttempts
+  ) {
     return (
       <div className="quiz-player-container">
         {history}
         {historyCount !== null && (
           <p>
-            Bạn đã nộp bài kiểm tra này. Mở bài trong lịch sử để xem câu trả
-            lời, điểm và nhận xét.
+            Bạn đã sử dụng đủ {maxAttempts} lần làm bài. Mở lịch sử để xem câu
+            trả lời, điểm và nhận xét.
           </p>
         )}
       </div>
@@ -544,7 +553,14 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
               từng câu. Điểm cả bài quyết định kết quả hoàn thành.
             </p>
           )}
-          {serverPath && <p>Mỗi học viên chỉ được nộp bài một lần.</p>}
+          {serverPath && (
+            <p>
+              Số lần làm bài:{' '}
+              {quizData?.maxRetakes && quizData.maxRetakes > 0
+                ? quizData.maxRetakes
+                : 'không giới hạn'}
+            </p>
+          )}
           <div className="quiz-exam-guidelines">
             <h3 className="guidelines-heading">Quy chế & Thông số bài thi:</h3>
             <div className="guidelines-grid">
@@ -787,7 +803,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
               <div
                 key={q.id || idx}
                 className={`quiz-question-card ${
-                  isSubmitted
+                  isSubmitted && showAnswersAfterSubmit
                     ? isMC
                       ? isCorrect
                         ? 'card-correct'
@@ -813,7 +829,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
 
                       let optionStateClass = '';
                       if (isSubmitted) {
-                        if (isTheCorrectOne) {
+                        if (showAnswersAfterSubmit && isTheCorrectOne) {
                           optionStateClass = 'opt-is-correct';
                         } else if (isSelected && !isTheCorrectOne) {
                           optionStateClass = 'opt-is-wrong';
@@ -838,11 +854,13 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
                         >
                           <span className="opt-letter">{optLetter}</span>
                           <span className="opt-text">{optText}</span>
-                          {isSubmitted && isTheCorrectOne && (
-                            <span className="opt-status-icon icon-success">
-                              <IconlyTick size={16} color="#16a34a" />
-                            </span>
-                          )}
+                          {isSubmitted &&
+                            showAnswersAfterSubmit &&
+                            isTheCorrectOne && (
+                              <span className="opt-status-icon icon-success">
+                                <IconlyTick size={16} color="#16a34a" />
+                              </span>
+                            )}
                           {isSubmitted && isSelected && !isTheCorrectOne && (
                             <span className="opt-status-icon icon-error">
                               <IconlyClose size={16} color="#dc2626" />
@@ -896,7 +914,7 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
                             </p>
                           </>
                         )}
-                        {q.sampleAnswer && (
+                        {showAnswersAfterSubmit && q.sampleAnswer && (
                           <div className="essay-sample-box">
                             <strong>Đáp án mẫu / tiêu chí tham khảo:</strong>{' '}
                             {q.sampleAnswer}
@@ -908,15 +926,18 @@ export const QuizPlayer: React.FC<QuizPlayerProps> = ({
                 )}
 
                 {/* Giải thích của AI khi nộp bài */}
-                {isSubmitted && isMC && q.explanation && (
-                  <div className="ai-explanation-box">
-                    <div className="ai-exp-header">
-                      <IconlyDocument size={15} color="#111111" />
-                      <span>Giải thích</span>
+                {isSubmitted &&
+                  showAnswersAfterSubmit &&
+                  isMC &&
+                  q.explanation && (
+                    <div className="ai-explanation-box">
+                      <div className="ai-exp-header">
+                        <IconlyDocument size={15} color="#111111" />
+                        <span>Giải thích</span>
+                      </div>
+                      <p className="ai-exp-content">{q.explanation}</p>
                     </div>
-                    <p className="ai-exp-content">{q.explanation}</p>
-                  </div>
-                )}
+                  )}
               </div>
             );
           })}

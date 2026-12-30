@@ -1,5 +1,11 @@
 import { it, expect } from 'vitest';
-import { Quiz, QuizResult } from '../src/domain/quiz';
+import {
+  Quiz,
+  QuizAnswer,
+  QuizOption,
+  QuizQuestion,
+  QuizResult,
+} from '../src/domain/quiz';
 it('grades weighted choices separately from manual essays', () => {
   const quiz = new Quiz('Exam', [
     {
@@ -71,4 +77,57 @@ it('leaves manual answers pending until graded', () => {
   result.finalizeGrading('instructor');
   expect(result.instructorId).toBe('instructor');
   expect(result.totalScore).toBe(7);
+});
+
+it('covers option marking, question management, and validation/error guards', () => {
+  const opt = new QuizOption('q1', 0, 'A', false);
+  opt.markCorrect();
+  expect(opt.isCorrect).toBe(true);
+  opt.unmarkCorrect();
+  expect(opt.isCorrect).toBe(false);
+
+  const q1 = new QuizQuestion({
+    id: 'q1',
+    type: 'MULTIPLE_CHOICE',
+    question: 'Pick one',
+    explanation: 'exp',
+    options: ['A', 'B'],
+    correctAnswer: 0,
+    points: 5,
+  });
+  expect(q1.setGradingMode('INVALID')).toBe(false);
+  expect(q1.setGradingMode('MANUAL')).toBe(true);
+  expect(q1.setGradingMode('AUTO')).toBe(true);
+
+  const quiz = new Quiz('Extra', []);
+  quiz.addQuestion(q1);
+  const q2 = new QuizQuestion({
+    id: 'q2',
+    type: 'ESSAY',
+    question: 'Explain',
+    explanation: '',
+    points: 10,
+  });
+  quiz.addQuestion(q2);
+  expect(quiz.getTotalScore()).toBe(15);
+  expect(q2.orderIndex).toBe(1);
+
+  quiz.removeQuestion(q1);
+  expect(quiz.questions).toHaveLength(1);
+  expect(q2.orderIndex).toBe(0);
+
+  const foreignOption = new QuizOption('other', 0, 'Z', true);
+  const ans = new QuizAnswer(q1);
+  expect(() => ans.selectOption(foreignOption)).toThrow('Invalid option');
+  expect(() => ans.assignScore(-1, '')).toThrow(RangeError);
+  expect(() => ans.assignScore(100, '')).toThrow(RangeError);
+  expect(() => ans.assignScore(Number.NaN, '')).toThrow(RangeError);
+
+  const essayAns = new QuizAnswer(q2);
+  expect(essayAns.autoGrade()).toBe(false);
+
+  const unanswered = new QuizResult(quiz);
+  expect(unanswered.calculateTotalScore()).toBe(0);
+  unanswered.submit({}, {});
+  expect(unanswered.answers[0].answerText).toBe('');
 });

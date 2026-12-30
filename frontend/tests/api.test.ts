@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest';
-import { parseApiJson, parseJsonSafe } from '../src/utils/api';
+import {
+  parseApiJson,
+  parseJsonSafe,
+  parseRequestResult,
+} from '../src/utils/api';
 
 it('accepts a no-content response', async () => {
   expect(await parseJsonSafe(new Response(null, { status: 204 }))).toEqual({});
@@ -23,4 +27,21 @@ it('uses the API error message or a safe fallback', async () => {
   expect(await parseApiJson(Response.json({ ok: true }), 'Fallback')).toEqual({
     ok: true,
   });
+});
+it('validates success flag in parseRequestResult', async () => {
+  expect(
+    await parseRequestResult(
+      Response.json({ success: true, id: 1 }),
+      'Fallback',
+    ),
+  ).toEqual({ success: true, id: 1 });
+  await expect(
+    parseRequestResult(
+      Response.json({ success: false, message: 'Failed' }),
+      'Fallback',
+    ),
+  ).rejects.toThrow('Failed');
+  await expect(
+    parseRequestResult(Response.json({ success: false }), 'Fallback'),
+  ).rejects.toThrow('Fallback');
 });

@@ -25,6 +25,7 @@ export interface IQuizData {
   availableUntil?: string; // Thời điểm kết thúc hạn nộp (ISO string e.g. 2026-11-20T22:00)
   timeLimitMinutes?: number; // Thời gian làm bài (phút, ví dụ 15, 30, 45, 60)
   shuffleQuestions?: boolean;
+  showAnswersAfterSubmit?: boolean; // Hiển thị đáp án đúng khi xem lại sau khi nộp
   maxRetakes?: number; // 0 = không giới hạn số lần làm lại
   allowQuestionNavigation?: boolean; // Cho phép chuyển tự do giữa các câu
 }

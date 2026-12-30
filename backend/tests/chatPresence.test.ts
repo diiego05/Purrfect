@@ -63,7 +63,10 @@ it('tracks the last socket, reconnects and shared admin availability only for au
         reconnection: false,
       });
       clients.push(socket);
-      await once(socket, 'connect');
+      await new Promise<void>((resolve, reject) => {
+        socket.once('connect', () => resolve());
+        socket.once('connect_error', reject);
+      });
       return socket;
     };
     const viewer = await connect(a);

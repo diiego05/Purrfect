@@ -524,6 +524,10 @@ export const seedCoursesIfEmpty = async () => {
   }
 };
 export async function getHomeCourses(actor: IUser | undefined) {
+  console.info('[HomeCourses] Request', {
+    userId: actor?._id ? String(actor._id) : null,
+    authenticated: Boolean(actor),
+  });
   await seedCoursesIfEmpty();
 
   let forYou: ICourse[] = [];

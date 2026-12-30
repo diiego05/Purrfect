@@ -2,7 +2,13 @@ import { useEffect, useState } from 'react';
 import { quizResults, type Attempt } from '../../services/quizResults';
 import './QuizReview.css';
 
-export function AttemptReview({ result }: { result: Attempt }) {
+export function AttemptReview({
+  result,
+  showAnswers = true,
+}: {
+  result: Attempt;
+  showAnswers?: boolean;
+}) {
   return (
     <div className="qr-answers">
       {result.answers.map((a, i) => (
@@ -30,7 +36,9 @@ export function AttemptReview({ result }: { result: Attempt }) {
                   ? 'Không trả lời'
                   : a.options[a.selectedOptionId]}
               </p>
-              <p>Đáp án đúng: {a.options[a.correctAnswer ?? -1]}</p>
+              {showAnswers && (
+                <p>Đáp án đúng: {a.options[a.correctAnswer ?? -1]}</p>
+              )}
               {a.explanation && <p>{a.explanation}</p>}
             </>
           )}
@@ -45,12 +53,14 @@ export function QuizHistory({
   onPassed,
   onGraded,
   onLoaded,
+  showAnswers = true,
 }: {
   path: string;
   latest: Attempt | null;
   onPassed?: (percent: number) => void;
   onGraded: (row: Attempt) => void;
   onLoaded: (count: number) => void;
+  showAnswers?: boolean;
 }) {
   const [rows, setRows] = useState<Attempt[]>([]);
   const [error, setError] = useState('');
@@ -105,7 +115,7 @@ export function QuizHistory({
             {r.gradedAt &&
               ' · Đã chấm ' + new Date(r.gradedAt).toLocaleString('vi-VN')}
           </p>
-          <AttemptReview result={r} />
+          <AttemptReview result={r} showAnswers={showAnswers} />
         </details>
       ))}
     </aside>

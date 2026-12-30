@@ -16,9 +16,11 @@ export async function runPayment<T>(
     eligible &&
     process.env.NODE_ENV !== 'production' &&
     ['127.0.0.1', 'localhost', '::1'].includes(db.host) &&
-    (pointsUser ||
-      !process.env.VNPAY_URL ||
-      new URL(process.env.VNPAY_URL).origin === 'https://sandbox.vnpayment.vn')
+    // Local MongoDB is commonly run as a standalone server and cannot start
+    // multi-document transactions. The compensating-write path is safe for
+    // local development regardless of whether VNPAY points at sandbox or a
+    // custom gateway URL. Production always uses real transactions.
+    true
   ) {
     const hello = await db.db!.admin().command({ hello: 1 });
     if (!hello.setName && hello.msg !== 'isdbgrid' && !hello.isreplicaset) {

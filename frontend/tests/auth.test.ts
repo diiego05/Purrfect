@@ -94,3 +94,86 @@ it('clears an expired session when refresh fails', async () => {
   expect((await authFetch('/api/auth/me')).status).toBe(401);
   expect(getAccessToken()).toBeNull();
 });
+it('clears tokens when refresh returns unsuccessful JSON', async () => {
+  setTokens('old.jwt.sig');
+  request
+    .mockResolvedValueOnce(new Response(null, { status: 401 }))
+    .mockResolvedValueOnce(Response.json({ success: false }, { status: 401 }));
+  expect((await authFetch('/api/auth/me')).status).toBe(401);
+  expect(getAccessToken()).toBeNull();
+});
+it('handles storage errors gracefully when setting and clearing tokens', () => {
+  vi.stubGlobal('sessionStorage', {
+    getItem: () => {
+      throw new Error('blocked');
+    },
+    setItem: () => {
+      throw new Error('blocked');
+    },
+    removeItem: () => {
+      throw new Error('blocked');
+    },
+  });
+  vi.stubGlobal('localStorage', {
+    removeItem: () => {
+      throw new Error('blocked');
+    },
+  });
+  setTokens('valid.jwt.sig');
+  expect(getAccessToken()).toBe('valid.jwt.sig');
+  clearTokens();
+  expect(getAccessToken()).toBeNull();
+});
+it('calls all remaining authApi endpoints', async () => {
+  request.mockImplementation(async () => Response.json({ success: true }));
+  expect((await authApi.checkEmail('a@example.test')).success).toBe(true);
+  expect((await authApi.resendRegisterOtp('a@example.test')).success).toBe(
+    true,
+  );
+  expect(
+    (await authApi.verifyRegisterOtp('a@example.test', '123456')).success,
+  ).toBe(true);
+  expect((await authApi.forgotPassword('a@example.test')).success).toBe(true);
+  expect((await authApi.verifyOtp('a@example.test', '123456')).success).toBe(
+    true,
+  );
+  expect(
+    (await authApi.resetPassword('a@example.test', '123456', 'newpass'))
+      .success,
+  ).toBe(true);
+  expect(
+    (await authApi.setGooglePassword('a@example.test', 'newpass')).success,
+  ).toBe(true);
+  expect((await authApi.getGoogleAuthUrl()).success).toBe(true);
+  expect((await authApi.updateProfile({ fullName: 'Test User' })).success).toBe(
+    true,
+  );
+
+  request.mockResolvedValueOnce(
+    Response.json({ success: false, message: 'Bad credentials' }),
+  );
+  expect((await authApi.login('a@example.test', 'wrong')).success).toBe(false);
+  expect(getAccessToken()).toBeNull();
+
+  request.mockResolvedValueOnce(
+    Response.json({ success: true, accessToken: 'otp.jwt.sig' }),
+  );
+  await authApi.register({
+    email: 'a@example.test',
+    fullName: 'Test',
+    password: 'example',
+    otpCode: '654321',
+  });
+  expect(getAccessToken()).toBe('otp.jwt.sig');
+
+  request.mockResolvedValueOnce(Response.json({ success: false }));
+  expect(
+    (
+      await authApi.register({
+        email: 'a@example.test',
+        fullName: 'Test',
+        password: 'example',
+      })
+    ).success,
+  ).toBe(false);
+});

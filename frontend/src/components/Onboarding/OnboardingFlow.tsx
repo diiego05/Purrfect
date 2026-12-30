@@ -6,20 +6,12 @@ import {
 } from '../../services/onboardingApi';
 import {
   IconlySearch,
-  IconlyCode,
-  IconlyAiChip,
-  IconlyPalette,
   IconlyGraph,
-  IconlyDigital,
-  IconlyDocument,
   IconlyDiscovery,
   IconlyWork,
   IconlyAward,
   IconlyTick,
   IconlySwap,
-  IconlyChat,
-  IconlyWallet,
-  IconlyHeart,
 } from './IconlyIcons';
 import type {
   OnboardingCategory,
@@ -103,31 +95,6 @@ const SKILL_LEVELS = [
     desc: 'Muốn đào sâu kỹ thuật chuyên sâu, làm chủ kiến trúc và nâng tầm sự nghiệp.',
   },
 ];
-
-// Iconly Category Icons (Bước 2)
-const renderCategoryIcon = (slug: string, isSelected: boolean) => {
-  const color = isSelected ? '#ffffff' : '#111111';
-  switch (slug) {
-    case 'development':
-      return <IconlyCode size={24} color={color} />;
-    case 'ai-data':
-      return <IconlyAiChip size={24} color={color} />;
-    case 'design':
-      return <IconlyPalette size={24} color={color} />;
-    case 'business':
-      return <IconlyGraph size={24} color={color} />;
-    case 'digital-skills':
-      return <IconlyDigital size={24} color={color} />;
-    case 'languages':
-      return <IconlyChat size={24} color={color} />;
-    case 'finance':
-      return <IconlyWallet size={24} color={color} />;
-    case 'health-wellness':
-      return <IconlyHeart size={24} color={color} />;
-    default:
-      return <IconlyDocument size={24} color={color} />;
-  }
-};
 
 // Iconly Level Icons (Bước 4)
 const renderLevelIcon = (id: string, isSelected: boolean) => {
@@ -258,12 +225,13 @@ export const OnboardingFlow: React.FC = () => {
     setIsSubmitting(true);
     try {
       const goalObj = SEASON_GOALS.find((g) => g.id === selectedGoal);
-      await saveOnboardingSurvey({
+      const savedSurvey = await saveOnboardingSurvey({
         primaryGoal: goalObj ? goalObj.title : 'Khám phá',
         interestedCategoryIds: selectedCategoryIds,
         interestedSkillIds: selectedSkillIds,
         skillLevel: selectedLevel,
       });
+      console.info('[Onboarding] Survey saved:', savedSurvey);
       updateUser({ onboardingCompleted: true });
       try {
         await refreshUser();
@@ -337,7 +305,7 @@ export const OnboardingFlow: React.FC = () => {
                 padding: '14px 40px',
                 fontSize: '16px',
               }}
-              onClick={() => navigate('/')}
+              onClick={() => window.location.assign('/')}
             >
               Bắt đầu khám phá ngay
             </button>
@@ -501,9 +469,6 @@ export const OnboardingFlow: React.FC = () => {
                       aria-checked={isSelected}
                       tabIndex={0}
                     >
-                      <div className="category-card-icon-wrap">
-                        {renderCategoryIcon(cat.slug, isSelected)}
-                      </div>
                       <div className="category-card-content">
                         <div className="category-card-name">{cat.name}</div>
                         <div className="category-card-desc">

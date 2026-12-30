@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { Category } from '../models/Category';
 
 import { Skill } from '../models/Skill';
+import { Course } from '../models/Course';
 
 import { OnboardingSurvey } from '../models/OnboardingSurvey';
 
@@ -107,11 +108,93 @@ export const seedSkillsIfEmpty = async () => {
     console.error('[Onboarding] Lỗi khi seed skills:', err);
   }
 };
+
+// Đồng bộ skill do giảng viên nhập trong khóa học vào dữ liệu onboarding.
+const syncInstructorSkillsToOnboarding = async () => {
+  const courses = await Course.find({
+    categoryId: { $ne: null },
+  })
+    .select('categoryId skillNames')
+    .lean();
+
+  const draftCourses = await Course.find({
+    categoryId: { $ne: null },
+    draftData: { $exists: true },
+  })
+    .select('categoryId draftData')
+    .lean();
+
+  for (const course of [...courses, ...draftCourses]) {
+    const data = (course as any).draftData || course;
+    if (!course.categoryId || !Array.isArray(data.skillNames)) continue;
+    for (const rawName of data.skillNames) {
+      const name = String(rawName || '').trim();
+      if (!name) continue;
+      const slug = name
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+      await Skill.findOneAndUpdate(
+        {
+          categoryId: course.categoryId,
+          name: {
+            $regex: `^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`,
+            $options: 'i',
+          },
+        },
+        {
+          $setOnInsert: {
+            slug: `${slug || 'skill'}-${String(course.categoryId).slice(-6)}`,
+          },
+        },
+        { upsert: true },
+      );
+    }
+  }
+};
 export async function getOnboardingData() {
   await seedSkillsIfEmpty();
+  // Lỗi đồng bộ skill không được làm hỏng toàn bộ API onboarding.
+  try {
+    await syncInstructorSkillsToOnboarding();
+  } catch (err) {
+    console.error('[Onboarding] Lỗi đồng bộ skill từ khóa học:', err);
+  }
 
   const categories = await Category.find().sort({ createdAt: 1 }).lean();
   const skills = await Skill.find().lean();
+  const courses = await Course.find({ categoryId: { $ne: null } })
+    .select('categoryId skillNames draftData')
+    .lean();
+
+  const directCourseSkills = new Map<
+    string,
+    { id: string; name: string; slug: string; categoryId: string }
+  >();
+  for (const course of courses) {
+    const data = (course as any).draftData || course;
+    const categoryId = String(course.categoryId || '');
+    if (!categoryId || !Array.isArray(data.skillNames)) continue;
+    for (const rawName of data.skillNames) {
+      const name = String(rawName || '').trim();
+      if (!name) continue;
+      const slug = name
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+      const key = `${categoryId}:${name.toLowerCase()}`;
+      directCourseSkills.set(key, {
+        id: `course-skill-${categoryId}-${slug}`,
+        name,
+        slug,
+        categoryId,
+      });
+    }
+  }
 
   // Map skills grouped by categoryId
   const skillsWithCategory = skills.map((s) => ({
@@ -129,7 +212,18 @@ export async function getOnboardingData() {
       slug: c.slug,
       description: c.description || '',
     })),
-    skills: skillsWithCategory,
+    skills: [
+      ...skillsWithCategory.filter((skill) => skill.id && skill.name),
+      ...[...directCourseSkills.values()].filter(
+        (courseSkill) =>
+          !skillsWithCategory.some(
+            (skill) =>
+              skill.categoryId === courseSkill.categoryId &&
+              String(skill.name || '').toLowerCase() ===
+                courseSkill.name.toLowerCase(),
+          ),
+      ),
+    ],
   };
 }
 
@@ -176,6 +270,23 @@ export async function saveOnboardingSurvey(
     },
     { upsert: true, new: true },
   );
+
+  const savedCategories = await Category.find({
+    _id: { $in: validCatIds },
+  })
+    .select('_id name slug')
+    .lean();
+  console.info('[Onboarding] Saved survey', {
+    userId: String(userId),
+    categoryIds: validCatIds.map(String),
+    categories: savedCategories.map((category) => ({
+      id: String(category._id),
+      name: category.name,
+      slug: category.slug,
+    })),
+    skillIds: validSkillIds.map(String),
+    skillLevel: skillLevel || 'Beginner',
+  });
 
   // Cập nhật trạng thái người dùng đã hoàn thành onboarding
   await User.findByIdAndUpdate(userId, { onboardingCompleted: true });

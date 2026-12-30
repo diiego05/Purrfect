@@ -903,8 +903,14 @@ const QuizForm: React.FC<AiQuizGeneratorProps> = ({
   const [shuffleOnAttempt, setShuffleOnAttempt] = useState<boolean>(
     initialQuizData?.shuffleQuestions ?? true,
   );
+  const [showAnswersAfterSubmit, setShowAnswersAfterSubmit] = useState<boolean>(
+    initialQuizData?.showAnswersAfterSubmit ?? true,
+  );
   const [passingScore, setPassingScore] = useState<number>(
     initialQuizData?.passingScore || 80,
+  );
+  const [maxRetakes, setMaxRetakes] = useState<number>(
+    initialQuizData?.maxRetakes ?? 1,
   );
   const [availableFrom, setAvailableFrom] = useState<string>(
     initialQuizData?.availableFrom || '',
@@ -1358,11 +1364,13 @@ const QuizForm: React.FC<AiQuizGeneratorProps> = ({
       title: topic.trim() || 'Bài kiểm tra kiến thức',
       description: `Bài kiểm tra gồm ${questions.length} câu hỏi đánh giá mức độ tiếp thu bài học.`,
       passingScore,
+      maxRetakes: Math.max(0, Math.floor(maxRetakes || 0)),
       availableFrom: isScheduled && availableFrom ? availableFrom : undefined,
       availableUntil:
         isScheduled && availableUntil ? availableUntil : undefined,
       timeLimitMinutes: timeLimitMinutes || 15,
       shuffleQuestions: shuffleOnAttempt,
+      showAnswersAfterSubmit,
       allowQuestionNavigation,
       questions,
     });
@@ -1468,7 +1476,23 @@ const QuizForm: React.FC<AiQuizGeneratorProps> = ({
             transition: 'all 0.15s ease',
           }}
         >
-          Tạo bằng AI từ tài liệu
+          <span>Tạo bằng AI từ tài liệu</span>
+          <span
+            style={{
+              display: 'inline-block',
+              marginLeft: '6px',
+              padding: '2px 6px',
+              borderRadius: '999px',
+              background: '#ede9fe',
+              color: '#7c3aed',
+              fontSize: '10px',
+              fontWeight: 700,
+              lineHeight: 1.2,
+              verticalAlign: 'middle',
+            }}
+          >
+            Thử nghiệm
+          </span>
         </button>
         <button
           type="button"
@@ -2329,9 +2353,40 @@ const QuizForm: React.FC<AiQuizGeneratorProps> = ({
               <span style={{ fontSize: '12px', color: '#64748b' }}>%</span>
             </div>
 
-            <span style={{ fontSize: '12.5px', color: '#334155' }}>
-              Mỗi học viên được nộp bài một lần.
-            </span>
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+              }}
+            >
+              <span
+                style={{
+                  fontSize: '12.5px',
+                  color: '#334155',
+                  fontWeight: 600,
+                }}
+              >
+                Số lần làm bài:
+              </span>
+              <input
+                type="number"
+                min={0}
+                value={maxRetakes}
+                onChange={(e) =>
+                  setMaxRetakes(Math.max(0, Number(e.target.value) || 0))
+                }
+                className="editor-form-input"
+                style={{
+                  width: '60px',
+                  padding: '4px 6px',
+                  textAlign: 'center',
+                }}
+              />
+              <span style={{ fontSize: '12px', color: '#64748b' }}>
+                {maxRetakes === 0 ? '(Không giới hạn)' : 'lần'}
+              </span>
+            </div>
 
             <label
               style={{
@@ -2379,6 +2434,30 @@ const QuizForm: React.FC<AiQuizGeneratorProps> = ({
                 }}
               />
               Xáo trộn câu hỏi và đáp án
+            </label>
+
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                color: '#334155',
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={showAnswersAfterSubmit}
+                onChange={(e) => setShowAnswersAfterSubmit(e.target.checked)}
+                style={{
+                  width: '15px',
+                  height: '15px',
+                  accentColor: '#111111',
+                }}
+              />
+              Hiện đáp án khi xem lại
             </label>
           </div>
         </div>

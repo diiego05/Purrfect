@@ -174,7 +174,9 @@ export const optionalAuthenticateToken = async (
     const token =
       authHeader && authHeader.startsWith('Bearer ')
         ? authHeader.split(' ')[1]
-        : null;
+        : (req as any).cookies?.accessToken ||
+          (req as any).cookies?.purr_access_token ||
+          null;
 
     if (token) {
       const secret =

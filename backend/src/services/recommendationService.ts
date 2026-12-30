@@ -56,7 +56,10 @@ async function callPythonAIService(
 ): Promise<string[] | null> {
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 1500);
+    // Recommendation includes the full course catalog and interaction history;
+    // 1.5s caused the service to fall back to the generic "for you" list before
+    // it could recalculate a newly saved onboarding profile.
+    const timeout = setTimeout(() => controller.abort(), 10000);
 
     const res = await fetch(`${AI_SERVICE_URL}/api/v1/recommend`, {
       method: 'POST',
@@ -159,6 +162,16 @@ export async function getPersonalizedRecommendations(
           .lean(),
       ]);
 
+    console.info('[Recommendation] Input profile', {
+      userId,
+      categoryIds: (survey?.interestedCategoryIds || []).map(String),
+      categorySlugs: onboardingCategories.map((category) =>
+        String(category.slug),
+      ),
+      skillSlugs: onboardingSkills.map((skill) => String(skill.slug)),
+      courseCount: allCourses.length,
+    });
+
     const pythonPayload = {
       user_id: userId,
       onboarding: survey
@@ -209,6 +222,13 @@ export async function getPersonalizedRecommendations(
         .map((id) => courseMap.get(id))
         .filter(Boolean) as unknown as ICourse[];
       if (recommended.length > 0) {
+        console.info('[Recommendation] AI result', {
+          userId,
+          recommended: recommended.map((course) => ({
+            title: course.title,
+            category: (course.categoryId as { slug?: string } | null)?.slug,
+          })),
+        });
         return recommended;
       }
     }

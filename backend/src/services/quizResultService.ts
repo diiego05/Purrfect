@@ -95,8 +95,16 @@ export async function startQuiz(
     409,
   );
   const previous = await QuizResult.findOne(filter).sort({ attempt: -1 });
-  if (previous?.status === 'STARTED' && previous.attempt > 1)
-    throw new ServiceError(409, { message: 'Bạn đã nộp bài kiểm tra này.' });
+  const maxAttempts = Math.max(0, Number(quiz.maxRetakes ?? 1));
+  if (
+    previous &&
+    previous.status !== 'STARTED' &&
+    maxAttempts > 0 &&
+    previous.attempt >= maxAttempts
+  )
+    throw new ServiceError(409, {
+      message: `Bạn đã sử dụng đủ ${maxAttempts} lần làm bài.`,
+    });
   // Opening a second tab must not invalidate the first tab's answers or reset its timer.
   if (
     previous?.status === 'STARTED' &&
@@ -113,12 +121,7 @@ export async function startQuiz(
     );
     return { id: previous.id, attempt: previous.attempt, remaining };
   }
-  requireThat(
-    !previous || previous.status === 'STARTED',
-    'Bạn đã nộp bài kiểm tra này. Mỗi học viên chỉ được nộp một lần.',
-    409,
-  );
-  const attempt = 1;
+  const attempt = previous?.attempt ? previous.attempt + 1 : 1;
   const answers = quiz.questions.map(snapshot);
   requireThat(
     new Set(answers.map((a) => a.questionId)).size === answers.length,
@@ -137,7 +140,7 @@ export async function startQuiz(
     ),
     answers,
     maxScore: answers.reduce((n, a) => n + a.maxScore, 0),
-    passingScore: quiz.passingScore || 80,
+    passingScore: quiz.passingScore ?? 80,
   };
   // A TTL sweep can lag behind the expiration time.
   if (previous?.status === 'STARTED')
@@ -197,7 +200,6 @@ export async function submitQuiz(actor: IUser, id: string, input: unknown) {
   requireThat(result, 'Không tìm thấy lượt làm bài.', 404);
   await enrolled(actor, String(result.courseId), String(result.quizId));
   if (result.status !== 'STARTED') return result;
-  requireThat(result.attempt === 1, 'Bạn đã nộp bài kiểm tra này.', 409);
   requireThat(
     result.expiresAt && result.expiresAt >= new Date(),
     'Lượt làm bài đã hết hạn.',

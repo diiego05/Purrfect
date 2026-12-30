@@ -422,30 +422,30 @@ export async function checkEnrollment(
     if (c) targetCourseId = c._id.toString();
   }
 
-  const refundOrBlockedOrder = await Order.findOne({
+  // Quyền học phải dựa trên đơn hàng mới nhất. Nếu học viên từng hoàn tiền
+  // một đơn cũ rồi mua lại bằng tiền hoặc PurrPoint, đơn PAID mới phải được
+  // ưu tiên thay vì bị đơn REFUNDED cũ khóa quyền học.
+  const latestOrder = await Order.findOne({
     userId,
     courseId: targetCourseId,
-    status: { $in: ['REFUND_PENDING', 'REFUNDED'] },
-  });
-  if (refundOrBlockedOrder) {
+  }).sort({ createdAt: -1 });
+
+  if (
+    latestOrder &&
+    ['REFUND_PENDING', 'REFUNDED'].includes(latestOrder.status)
+  ) {
     return {
       isEnrolled: false,
-      refundStatus: refundOrBlockedOrder.status,
+      refundStatus: latestOrder.status,
       message:
-        refundOrBlockedOrder.status === 'REFUND_PENDING'
+        latestOrder.status === 'REFUND_PENDING'
           ? 'Quyền truy cập phòng học tạm thời bị khóa do đơn hàng đang chờ xét duyệt hoàn tiền.'
           : 'Đơn hàng này đã được hoàn tiền.',
     };
   }
 
-  const paidOrder = await Order.findOne({
-    userId,
-    courseId: targetCourseId,
-    status: 'PAID',
-  });
-
-  if (paidOrder) {
-    return { isEnrolled: true, order: paidOrder };
+  if (latestOrder?.status === 'PAID') {
+    return { isEnrolled: true, order: latestOrder };
   }
 
   // Kiểm tra tương tác ENROLL dự phòng

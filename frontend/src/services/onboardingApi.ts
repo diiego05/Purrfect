@@ -9,6 +9,24 @@ import { parseApiJson, parseJsonSafe } from '../utils/api';
 const COURSE_API_BASE = '/api/courses';
 const AUTH_API_BASE = '/api/auth';
 
+type RawOnboardingCategory = {
+  id?: string;
+  _id?: string;
+  name?: string;
+  title?: string;
+  slug?: string;
+  description?: string;
+};
+
+type RawOnboardingSkill = {
+  id?: string;
+  _id?: string;
+  name?: string;
+  slug?: string;
+  categoryId?: string;
+  category?: { _id?: string };
+};
+
 /**
  * Lấy dữ liệu danh mục & kỹ năng để hiển thị trên màn hình Onboarding
  */
@@ -17,11 +35,29 @@ export const fetchOnboardingData =
     try {
       const res = await fetch(`${COURSE_API_BASE}/onboarding-data`);
       if (!res.ok) throw new Error('Không thể tải dữ liệu định hướng');
-      const data = await parseJsonSafe<OnboardingDataResponse>(
-        res,
-        'Không thể tải dữ liệu định hướng',
-      );
-      return data;
+      const raw = await parseJsonSafe<
+        OnboardingDataResponse & { data?: OnboardingDataResponse }
+      >(res, 'Không thể tải dữ liệu định hướng');
+      const data = raw.data || raw;
+      return {
+        ...data,
+        categories: ((data.categories || []) as RawOnboardingCategory[])
+          .map((category) => ({
+            id: String(category.id || category._id || ''),
+            name: String(category.name || category.title || '').trim(),
+            slug: String(category.slug || '').trim(),
+            description: String(category.description || '').trim(),
+          }))
+          .filter((category) => category.id && category.name),
+        skills: ((data.skills || []) as RawOnboardingSkill[])
+          .map((skill) => ({
+            id: String(skill.id || skill._id || ''),
+            name: String(skill.name || '').trim(),
+            slug: String(skill.slug || '').trim(),
+            categoryId: String(skill.categoryId || skill.category?._id || ''),
+          }))
+          .filter((skill) => skill.id && skill.name && skill.categoryId),
+      };
     } catch (error) {
       console.warn(
         '[OnboardingApi] Lỗi khi tải dữ liệu onboarding, dùng fallback:',

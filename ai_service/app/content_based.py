@@ -16,7 +16,10 @@ logger = logging.getLogger("purrfect.ai.content_based")
 # Trọng số chuẩn hóa (Tổng chính xác = 1.00)
 # Đảm bảo điểm số không bao giờ bị tràn > 1.00, giữ nguyên độ phân biệt xếp hạng
 WEIGHT_BASE_SIM = 0.40      # Độ tương đồng văn bản ngữ nghĩa (TF-IDF Cosine)
-WEIGHT_CATEGORY = 0.25      # Trùng khớp danh mục quan tâm
+# A selected onboarding category is a hard preference. Without this stronger
+# signal, title similarity and old interactions could keep returning the same
+# courses after the user changed direction.
+WEIGHT_CATEGORY = 1.00      # Trùng khớp danh mục quan tâm
 WEIGHT_SKILLS = 0.20        # Tỷ lệ kỹ năng mục tiêu trùng khớp
 WEIGHT_LEVEL = 0.10         # Trùng khớp cấp độ học viên (Beginner/Intermediate/Advanced)
 WEIGHT_RATING = 0.05        # Điểm chất lượng khóa học thực tế (nếu đã có đánh giá thật)
@@ -225,8 +228,8 @@ class ContentBasedRecommender:
             sim_idx = id_to_idx.get(cid)
             base_sim = float(similarities[sim_idx]) if sim_idx is not None and sim_idx < len(similarities) else 0.0
 
-            # --- Structured Bonus Components (Tổng tối đa = 0.60) ---
-            # a. Khớp danh mục (+0.25)
+            # --- Structured Bonus Components ---
+            # a. Khớp danh mục (+1.00), intentionally dominant for onboarding
             c_cat = str(c.get("category_slug") or "").strip().lower()
             cat_bonus = WEIGHT_CATEGORY if (c_cat and c_cat in user_cat_set) else 0.0
 
@@ -257,9 +260,8 @@ class ContentBasedRecommender:
                 # Khóa mới chưa có đánh giá -> bonus = 0 để công bằng với khóa có đánh giá thật
                 rating_bonus = 0.0
 
-            # Tổng điểm Content-Based:
-            # = 0.40 * base_sim + 0.25 (cat) + 0.20 (skill) + 0.10 (level) + 0.05 (rating)
-            # Tổng tối đa đúng bằng 1.0000, không bị bão hòa, xếp hạng phân biệt rõ rệt
+            # Tổng điểm Content-Based; category is intentionally dominant so a
+            # changed onboarding direction is visible immediately.
             final_cb_score = (
                 WEIGHT_BASE_SIM * base_sim
                 + cat_bonus

@@ -146,7 +146,10 @@ export const fetchHomeCourses = async (
   tokenOverride?: string,
 ): Promise<HomeCoursesData> => {
   try {
-    const token = tokenOverride || getAccessToken();
+    // AuthContext can briefly hold an old token after onboarding/login refresh.
+    // Use the current storage token first so /courses/home is authenticated as
+    // the same user who just saved the survey.
+    const token = getAccessToken() || tokenOverride;
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
@@ -154,9 +157,15 @@ export const fetchHomeCourses = async (
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const res = await fetch(`${API_BASE}/home`, {
+    const refreshQuery = token ? `?recommendationRefresh=${Date.now()}` : '';
+    console.info('[HomeCourses] Fetching homepage', {
+      authenticated: Boolean(token),
+      url: `${API_BASE}/home${refreshQuery}`,
+    });
+    const res = await fetch(`${API_BASE}/home${refreshQuery}`, {
       headers,
       credentials: 'include',
+      cache: 'no-store',
     });
 
     if (!res.ok) {
@@ -173,8 +182,9 @@ export const fetchHomeCourses = async (
     }
 
     throw new Error(data.message || 'Không thể tải dữ liệu khóa học');
-  } catch {
-    return getFallbackCourses();
+  } catch (error) {
+    console.error('[HomeCourses] Failed to load personalized courses:', error);
+    throw error;
   }
 };
 
