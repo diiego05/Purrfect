@@ -684,7 +684,13 @@ export async function renewAccessToken(refreshToken: string | undefined) {
     });
   }
 
-  const tokenDoc = await RefreshToken.findOne({ token: { $eq: refreshToken } });
+  if (!/^[A-Za-z0-9._~-]{20,512}$/.test(refreshToken)) {
+    throw new ServiceError(401, {
+      success: false,
+      message: 'Refresh token không hợp lệ hoặc đã hết hạn',
+    });
+  }
+  const tokenDoc = await RefreshToken.findOne({ token: refreshToken });
   if (!tokenDoc || tokenDoc.expiresAt < new Date()) {
     throw new ServiceError(401, {
       success: false,

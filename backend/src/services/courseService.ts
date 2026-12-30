@@ -764,14 +764,14 @@ export async function getCourses(filters: ParsedQs) {
   }
 
   if (typeof category === 'string' && category && category !== 'all') {
-    let cat = await Category.findOne({ slug: { $eq: category } });
-    if (!cat && mongoose.Types.ObjectId.isValid(category)) {
-      cat = await Category.findById(new mongoose.Types.ObjectId(category));
-    }
-    if (cat) {
-      filter.categoryId = cat._id;
-    } else {
+    if (!/^[a-z0-9-]{1,100}$/.test(category)) {
       filter.categoryId = new mongoose.Types.ObjectId();
+    } else {
+      let cat = await Category.findOne({ slug: category });
+      if (!cat && mongoose.Types.ObjectId.isValid(category)) {
+        cat = await Category.findById(new mongoose.Types.ObjectId(category));
+      }
+      filter.categoryId = cat?._id ?? new mongoose.Types.ObjectId();
     }
   }
 

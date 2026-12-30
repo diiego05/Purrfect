@@ -16,10 +16,11 @@ export async function getAllUsers(filters: ParsedQs) {
 
   if (search && typeof search === 'string' && search.trim()) {
     const term = search.trim();
+    const escapedTerm = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     query.$or = [
-      { fullName: { $regex: term, $options: 'i' } },
-      { email: { $regex: term, $options: 'i' } },
-      { phoneNumber: { $regex: term, $options: 'i' } },
+      { fullName: { $regex: escapedTerm, $options: 'i' } },
+      { email: { $regex: escapedTerm, $options: 'i' } },
+      { phoneNumber: { $regex: escapedTerm, $options: 'i' } },
     ];
   }
 

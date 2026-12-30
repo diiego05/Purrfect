@@ -480,6 +480,12 @@ export async function getGatewayOrderInfo(rawOrderCode: string | string[]) {
       message: 'Thiếu mã đơn hàng.',
     });
   }
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(orderCode)) {
+    throw new ServiceError(400, {
+      success: false,
+      message: 'Mã đơn hàng không hợp lệ.',
+    });
+  }
 
   const order = await Order.findOne({ orderCode }).populate(
     'courseId',
@@ -517,6 +523,12 @@ export async function completeGatewayPayment(input: {
     throw new ServiceError(400, {
       success: false,
       message: 'Thiếu mã đơn hàng.',
+    });
+  }
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(orderCode)) {
+    throw new ServiceError(400, {
+      success: false,
+      message: 'Mã đơn hàng không hợp lệ.',
     });
   }
 

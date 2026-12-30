@@ -63,7 +63,7 @@ export interface AIDailyStabilityItem {
   status: 'OPTIMAL' | 'NORMAL' | 'DEGRADED';
 }
 export async function getAdminStatistics(filters: ParsedQs) {
-  const requestedYear = parseInt(String(filters.year || ''), 10);
+  const requestedYear = Number.parseInt(String(filters.year || ''), 10);
   const systemNow = new Date();
   const systemYear = systemNow.getFullYear();
   const currentYear =

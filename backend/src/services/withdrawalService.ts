@@ -485,7 +485,10 @@ export async function getAdminWithdrawals(filters: {
   const { status, search } = filters;
   const query: Record<string, any> = {};
 
-  if (status && status !== 'ALL') {
+  if (
+    status &&
+    ['PENDING', 'APPROVED', 'REJECTED', 'COMPLETED'].includes(String(status))
+  ) {
     query.status = status;
   }
 

@@ -41,13 +41,20 @@ export async function toggleWishlist(
   if (!courseId) {
     throw new ServiceError(400, { message: 'Thiếu mã khóa học (courseId).' });
   }
+  if (!mongoose.Types.ObjectId.isValid(courseId)) {
+    throw new ServiceError(400, { message: 'Mã khóa học không hợp lệ.' });
+  }
+  const safeCourseId = new mongoose.Types.ObjectId(courseId);
 
-  const course = await Course.findById(courseId);
+  const course = await Course.findById(safeCourseId);
   if (!course) {
     throw new ServiceError(404, { message: 'Không tìm thấy khóa học này.' });
   }
 
-  const existing = await WishlistItem.findOne({ userId, courseId });
+  const existing = await WishlistItem.findOne({
+    userId,
+    courseId: safeCourseId,
+  });
 
   if (existing) {
     await WishlistItem.findByIdAndDelete(existing._id);
